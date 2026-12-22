@@ -3,7 +3,7 @@ const nodes={}
 const node=q=>nodes[q]??={setAttribute(){},classList:{toggle(){return true}},elements:{},showModal(){},close(){}}
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(type,fn){this[type]=fn},body:node('body')},window:{scrollTo(){}}})
 const run=s=>vm.runInContext(s,env)
-for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','files','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 const click=dataset=>env.document.click({target:{closest:()=>({dataset})}})
 const before=run('sum(wallet())')
 assert.equal((node('#view').innerHTML.match(/class="meter"/g)||[]).length,3)
@@ -30,3 +30,6 @@ assert.throws(()=>run("validateBackup(JSON.stringify({...snapshot(),accounts:[]}
 run("schedules[0].label='<img src=x>';draw()")
 click({page:3});assert(!node('#view').innerHTML.includes('<img src=x>'))
 console.log('Pockets, valuation, catch-up, backup validation and escaping passed')
+assert.deepEqual(evaluate(`csvRows('a;b;c\\r\\n"hello; world";"a""b";-1200')`),[['a','b','c'],['hello; world','a"b','-1200']])
+assert.equal(run("documentLink('javascript:alert(1)')"),'')
+assert.equal(run("annualTable().length"),13)

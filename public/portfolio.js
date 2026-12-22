@@ -21,7 +21,7 @@ function accountPanel(values){
  const distribution=`<section><h2>Vagyonmegoszlás</h2>
  <svg class="ring money" viewBox="0 0 160 160" aria-hidden="true"><g fill="none" stroke-width="16" transform="rotate(-90 80 80)"><circle cx="80" cy="80" r="64" stroke="var(--line)"/>${ring}</g>
  <text x="80" y="76" text-anchor="middle" fill="currentColor" font-size="10">Teljes vagyon</text>
- <text x="80" y="94" text-anchor="middle" fill="currentColor" font-size="11">${money(sum(parts))}</text></svg>
+ <text x="80" y="94" text-anchor="middle" fill="currentColor" font-size="11">${money(sum(parts)-debtTotal())}</text></svg>
  ${['Bank · szabad','Készpénz','Perselyek','Befektetések és deviza'].map((name,i)=>`<div class="line"><u style="background:${palette[i]}"></u><span>${name}</span>${amount(parts[i])}</div>`).join('')}
  ${parts.some(n=>n<0)?'<small>A kördiagram csak a pozitív kategóriákat ábrázolja.</small>':''}</section>`
  const cards=accounts.map((a,i)=>{
@@ -39,8 +39,8 @@ function accountPanel(values){
  }).join('')
  return `<div class="tools"><button data-bank="-1">＋ Számla vagy készpénz</button><button data-asset="-1">＋ Deviza vagy befektetés</button></div>
  <div class="grid portfolio"><div class="stack">${cards}</div><div class="stack">${distribution}
- <section><h2>Devizák és befektetések</h2><p class="note">Kézi árfolyam · az egységár forintban értendő.</p>
- ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<button data-asset="${i}">Módosítás</button></div>`).join('')}
+ <section><h2>Devizák és befektetések</h2><p class="note">Árfolyam forintban · Frankfurter, kriptónál Coinbase és Frankfurter. A dátum a devizaárfolyam napja.</p>
+ ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date} · ${a.code?safe(a.code)+(a.checked===today?'':' (frissítésre vár)'):'kézi'}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<button data-asset="${i}">Módosítás</button><button data-feature="sale${i}">Eladás</button></div>`).join('')}
  <button class="link" data-asset="-1">＋ Eszköz hozzáadása</button></section></div></div>`
 }
 const textField=(label,value='')=>`<label>${label}<input required maxlength="60" name="label" value="${safe(value)}"></label>`
@@ -74,10 +74,11 @@ function bankEditor(i){
 function assetEditor(i){
  const a=assets[i]||{type:0,name:'',units:1,price:1}
  const input=(key,label)=>`<label>${label}<input type="number" step="any" required min="0" max="1000000000000" name="${key}" value="${a[key]}"></label>`
- editor('Eszköz értékelése',choice('type','Típus',assetTypes,a.type)+textField('Megnevezés vagy kód',a.name)+input('units','Mennyiség')+input('price','Egységár forintban')+'<small>Eladáskor csökkentsd a mennyiséget, és külön rögzítsd a beérkezett pénzt. Az átértékelés önmagában nem módosítja a bankszámlát.</small>',d=>{
+ editor('Eszköz értékelése',choice('type','Típus',assetTypes,a.type)+textField('Megnevezés vagy kód',a.name)+input('units','Mennyiség')+input('price','Kézi vagy induló egységár forintban')+choice('quote','Árfolyam',codes.map(c=>c||'Kézi'),Math.max(0,codes.indexOf(a.code)))+'<small>Eladáshoz használd az Eladás gombot. Az átértékelés önmagában nem módosítja a bankszámlát.</small>',d=>{
   if(+d.price<=0||d.units*d.price>1e13)return 'Ellenőrizd a mennyiséget és az egységárat.'
-  const item={type:+d.type,name:d.label,units:+d.units,price:+d.price,date:today}
+  const item={code:codes[+d.quote],type:+d.type,name:d.label,units:+d.units,price:+d.price,date:today}
   if(i<0)assets.push(item);else assets[i]=item
+  if(item.code)dailyQuotes()
  })
 }
 function portfolioAction(d){

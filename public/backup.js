@@ -1,5 +1,5 @@
 function snapshot(){
- return {format:'CaptainFolio-4',accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}}
+ return {format:'CaptainFolio-4',preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}}
 }
 function validateBackup(text){
  const b=JSON.parse(text)
@@ -32,14 +32,22 @@ function validateBackup(text){
   requireValid(e.kind==='expense'&&integer(e.status,2)&&integer(e.rule,b.schedules.length-1)&&!seen.has(key))
   seen.add(key)
  }
+ b.debts??=[]
+ requireValid(Array.isArray(b.debts)&&b.debts.every(d=>name(d.name)&&integer(d.amount)))
+ const pref=b.preferences||{}
+ requireValid(!pref.avatar||typeof pref.avatar==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(pref.avatar)&&pref.avatar.length<150000)
+ b.preferences={name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
+ for(const a of b.assets)requireValid(!a.code||codes.includes(a.code))
+ for(const e of [...b.entries,...b.trash])requireValid(!e.url||documentLink(e.url))
  b.plan=parsePlan(JSON.stringify(b.plan))
  return b
 }
 function restoreBackup(b){
- for(const [key,list] of Object.entries({accounts,assets,entries,queue,schedules,targets,trash})){
+ for(const [key,list] of Object.entries({debts,accounts,assets,entries,queue,schedules,targets,trash})){
   list.length=0
   for(const item of b[key])list.push(item)
  }
+ Object.assign(preferences,b.preferences)
  plan=b.plan;selectedMonth=0;page=0;draw()
 }
 function reminder(){

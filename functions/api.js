@@ -1,0 +1,83 @@
+// Same-origin Cloudflare Pages gateway. Only the Supabase publishable key is used.
+const ACCESS='__Host-cf-access', REFRESH='__Host-cf-refresh'
+const cookie=(key,value)=>key+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(value?3600:0)
+export async function onRequest({request,env}){
+ const headers=new Headers({'Cache-Control':'private, no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'})
+ const reply=(status,data={})=>new Response(JSON.stringify(data),{status,headers})
+ const origin=new URL(request.url).origin
+ if(request.method!=='POST'||request.headers.get('Origin')!==origin||request.headers.get('Content-Type')!=='application/json')return reply(403)
+ if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY||origin!==env.APP_ORIGIN)return reply(503)
+ const base=env.SUPABASE_URL.replace(/\/$/,'')
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base))return reply(503)
+ const updateCookies=(a='',r='')=>{
+  headers.append('Set-Cookie',cookie(ACCESS,a))
+  headers.append('Set-Cookie',cookie(REFRESH,r))
+ }
+ const expire=()=>{updateCookies();return reply(401)}
+ try{
+  if(+request.headers.get('Content-Length')>10000000)return reply(413)
+  const data=await request.json(),action=data.action
+  const cookies=Object.fromEntries((request.headers.get('Cookie')||'').split('; ').map(s=>s.split('=')))
+  let access=decodeURIComponent(cookies[ACCESS]||''),refresh=decodeURIComponent(cookies[REFRESH]||'')
+  const call=async(path,method='GET',body,token='')=>{
+   const h={apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}
+   if(token)h.Authorization='Bearer '+token
+   if(method==='PATCH')h.Prefer='return=representation'
+   return fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'error'})
+  }
+  const auth=(path,body)=>call('/auth/v1/'+path,'POST',body)
+  if(action==='logout'){
+   updateCookies()
+   if(access)await call('/auth/v1/logout?scope=local','POST',{},access)
+   return reply(200)
+  }
+  if(action==='reset'){
+   const res=await auth('recover?redirect_to='+encodeURIComponent(origin+'/'),{email:data.email})
+   return reply(res.status===429?429:res.status>=500?502:200)
+  }
+  if(action==='recover'){
+   if(!data.token||!data.password||data.password.length<12)return reply(400)
+   const result=await call('/auth/v1/user','PUT',{password:data.password},data.token)
+   if(!result.ok)return reply(400)
+   await call('/auth/v1/logout','POST',{},data.token)
+   updateCookies();return reply(200)
+  }
+  async function getSession(grant,body){
+   const result=await auth('token?grant_type='+grant,body)
+   if(!result.ok)return false
+   const session=await result.json()
+   access=session.access_token;refresh=session.refresh_token
+   return !!access&&!!refresh
+  }
+  if(action==='login'){
+   if(!await getSession('password',{email:data.email,password:data.password}))return expire()
+  }
+  if(!access||!refresh)return expire()
+  const table='/rest/v1/captain_state'
+  const check=()=>call(table+'?select=revision'+(['login','load'].includes(action)?',payload':''),'GET',null,access)
+  let result=await check()
+  if(result.status===401&&await getSession('refresh_token',{refresh_token:refresh}))result=await check()
+  if(!result.ok)return result.status===401?expire():reply(502)
+  const [row]=await result.json()
+  if(!row)return expire()
+  updateCookies(access,refresh)
+  if(['login','load','touch'].includes(action))return reply(200,row)
+  if(action==='password'){
+   if(typeof data.password!=='string'||data.password.length<12)return reply(400)
+   const res=await call('/auth/v1/user','PUT',{password:data.password},access)
+   if(!res.ok)return reply(400)
+   await call('/auth/v1/logout','POST',{},access)
+   updateCookies();return reply(200)
+  }
+  if(action==='save'){
+   if(!Number.isSafeInteger(data.revision)||data.payload?.format!=='CaptainFolio-4')return reply(400)
+   if(row.revision!==data.revision)return reply(409)
+   const patch=await call(table+'?revision=eq.'+data.revision+'&select=revision','PATCH',
+    {revision:data.revision+1,payload:data.payload,updated_at:new Date().toISOString()},access)
+   if(!patch.ok)return reply(502)
+   const [updated]=await patch.json()
+   return updated?reply(200,updated):reply(409)
+  }
+  return reply(400)
+ }catch{return reply(502)}
+}

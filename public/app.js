@@ -40,7 +40,7 @@ const wallet=()=>balances(accounts,entries)
 const net=e=>e.kind==='income'?e.amount:e.kind==='expense'?-e.amount:0
 const monthly=kind=>sum(entries.filter(e=>e.date.startsWith(month)&&e.kind===kind).map(e=>e.amount))
 const sorted=()=>entries.map((item,id)=>({...item,id})).reverse().sort((a,b)=>b.date.localeCompare(a.date))
-const form=$('form'),dialog=$('dialog')
+const form=$('dialog form'),dialog=$('dialog')
 function gauge(name,value,target,color){
  const ratio=value/target, large=ratio>1&&name===labels[0]
  if(large)color='var(--red)'
@@ -51,7 +51,7 @@ function gauge(name,value,target,color){
  return '<section class="dial"><h2>'+name+'</h2><svg class="meter" viewBox="0 0 220 121" aria-hidden="true"><g fill="none" stroke-width="12" stroke-linecap="round"><path stroke="var(--line)" d="M23 103 A87 87 0 0 1 197 103"/><path d="M23 103 A87 87 0 0 1 197 103" stroke="'+color+'" stroke-dasharray="'+position*87*Math.PI+' 400"/></g>'+ticks+'<circle cx="0" cy="0" transform="translate('+point(position,87)+')" r="7" stroke="'+color+'" stroke-width="3" fill="var(--paper)"/><text x="110" y="99" text-anchor="middle" fill="currentColor" font-family="Georgia" font-size="33">'+Math.round(ratio*100)+'%</text></svg><small class="money">'+money(value)+' / '+money(target)+'</small></section>'
 }
 function graph(){
- const points=[sum(accounts.map(a=>a.opening))+assetValue()]
+ const points=[sum(accounts.map(a=>a.opening))+assetValue()-debtTotal()]
  for(const e of sorted().reverse())points.push(points[points.length-1]+net(e))
  const high=Math.max(...points),low=Math.min(...points)
  const coords=points.map((v,i)=>[i*600/(points.length-1||1),120-106*(v-low)/(high-low||1)])
@@ -62,12 +62,12 @@ function accountsView(){
  return '<section><div class="spread"><h2>Számláim</h2>'+(page===0?go(1,'Összes'):'<button data-bank="-1">＋ Számla</button>')+'</div>'+wallet().map((n,i)=>'<div class="line">'+badge([8,1,4,7][i]??1)+'<span>'+safe(accounts[i].name)+'<small>'+(accounts[i].type===2?'Elkülönítve':'Szabadon elérhető')+'</small></span>'+amount(n)+'</div>').join('')+'</section>'
 }
 function rows(items){
- return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+categories[e.category])+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
+ return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+categories[e.category])+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
  today=localDate(new Date());month=today.slice(0,7)
  refreshQueue()
- const values=wallet(),total=sum(values)+assetValue(),spent=monthly('expense'),income=monthly('income')
+ const values=wallet(),total=sum(values)+assetValue()-debtTotal(),spent=monthly('expense'),income=monthly('income')
  const metrics=[['Szabad egyenleg',sum(values.filter((v,i)=>accounts[i].type!==2))],['Havi bevétel',income],['Havi kiadás',spent]]
  const dials='<div class="dials">'+[spent,values[2],values[3]].map((v,i)=>gauge(labels[i],v,targets[i],['var(--teal)','var(--gold)','var(--teal)'][i])).join('')+'</div>'
  const hero='<section class="hero"><div><small>Teljes vagyon</small><strong class="money">'+money(total)+'</strong></div>'+graph()+(assets.length?'<small>A grafikon az eszközöket végig a jelenlegi értékükön mutatja.</small>':'')+'<div class="metrics">'+metrics.map(([label,n])=>'<div><small>'+label+'</small><span class="value money">'+money(n)+'</span></div>').join('')+'</div></section>'
@@ -80,9 +80,11 @@ function draw(){
  if(page===2)html='<section><div class="tools"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
  if(page===3)html=subscriptions()
  if(page===4)html=planTabs()+(annual?annualView():'<section><div class="spread"><h2>Havi keret és célok</h2><button data-action="limits">Célok módosítása</button></div>'+dials+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+name+'</span>'+amount(n)+'</div>').join('')+'</section>')
- if(page===5)html=backupPanel()+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A demó csak a megnyitott lapon tárolja a változtatásokat. Kizárólag mintaadatokat használj.</p></section>'
+ if(page===5)html=backupPanel()+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejléc alatt látod. Helyi módban letöltéssel menthetsz.</p></section>'
  $('#view').innerHTML=reminder()+html
- if(page===2)for(const el of document.querySelectorAll('.tools>*'))el.oninput=()=>$('#list').innerHTML=rows(sorted().filter(e=>e.label.toLowerCase().includes($('#search').value.toLowerCase())&&(!$('#filter').value||e.kind===$('#filter').value)&&(!$('#category').value||e.category===Number($('#category').value))))
+ if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
+ if(typeof sync==='function')sync()
+ if(page===2)for(const el of document.querySelectorAll('.tools input,.tools select'))el.oninput=()=>$('#list').innerHTML=rows(filtered())
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
 const numberField=(key,label,value,min=1)=>'<label>'+label+' (Ft)<input name="'+key+'" type="number" min="'+min+'" max="999999999" value="'+value+'" required></label>'
@@ -92,7 +94,7 @@ function openForm(mode,id=-1){
  const select=(key,label,names)=>'<label>'+label+'<select name="'+key+'">'+options(names)+'</select></label>'
  const name='<label>Megnevezés<input name="label" maxlength="60" required></label>'
  const names=accounts.map(a=>a.type===2?accounts[a.parent].name+' · '+a.name:a.name)
- const content=mode==='limits'?labels.map((label,i)=>numberField('target'+i,label,targets[i])).join(''):mode==='account'?name+numberField('amount','Nyitóegyenleg',0,0):'<label>Típus<select name="kind"><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select></label>'+name+numberField('amount','Összeg',item.amount)+'<label>Dátum<input name="date" type="date" max="'+today+'" required></label>'+select('account','Számla',names)+select('target','Célszámla',names)+select('category','Kategória',categories)
+ const content=mode==='limits'?labels.map((label,i)=>numberField('target'+i,label,targets[i])).join(''):mode==='account'?name+numberField('amount','Nyitóegyenleg',0,0):'<label>Típus<select name="kind"><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select></label>'+name+numberField('amount','Összeg',item.amount)+'<label>Dátum<input name="date" type="date" max="'+today+'" required></label>'+select('account','Számla',names)+select('target','Célszámla',names)+select('category','Kategória',categories)+'<label>Dokumentum (HTTPS)<input type="url" name="url" maxlength="1500" value="'+safe(item.url||'')+'"></label>'
  $('#fields').innerHTML='<h2>'+(mode==='limits'?'Célok módosítása':mode==='account'?'Új számla':id<0?'Új tranzakció':'Szerkesztés')+'</h2>'+content
  $('[role=alert]').textContent=''
  if(mode==='entry'){
@@ -110,6 +112,7 @@ function openForm(mode,id=-1){
   if(mode==='entry'){
    for(const key of ['account','target','amount','category'])data[key]=Number(data[key])
    if(data.kind==='transfer'&&data.account===data.target){error.textContent='Válassz másik célszámlát.';return}
+   if(data.url&&!documentLink(data.url)){error.textContent='HTTPS-hivatkozást adj meg.';return}
    const previous=wallet(),next=entries.slice()
    if(edit<0)next.push(data);else next[edit]=data
    if(data.kind==='transfer'&&balances(accounts,next)[data.account]<Math.min(0,previous[data.account])){
@@ -148,7 +151,7 @@ $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()
 $('#help').onclick=()=>{page=5;draw()}
 document.onkeydown=e=>{
- if(dialog.open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea'))return
+ if(document.body.classList?.contains?.('locked')||dialog.open||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea'))return
  const id={n:'add',p:'mask',s:'theme','?':'help'}[e.key.toLowerCase()]
  if(id)$('#'+id).click()
 }

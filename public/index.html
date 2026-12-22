@@ -1,12 +1,16 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CaptainFolio</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<aside><div class="brand"><i></i>CaptainFolio</div><nav></nav>
-<footer><button id="theme" role="switch" aria-checked="false" title="Sötét mód (S)">Sötét mód<b></b></button>
+<body class="locked">
+<aside><div class="brand"><i></i>CaptainFolio</div><div id="identity"></div><nav></nav>
+<footer><button id="signout">Kijelentkezés</button><button id="theme" role="switch" aria-checked="false" title="Sötét mód (S)">Sötét mód<b></b></button>
 <button id="mask" role="switch" aria-checked="false" title="Összegek elrejtése (P)">Összegek elrejtése<b></b></button>
 <button id="help">Mentés és súgó <kbd>?</kbd></button></footer></aside>
 <main><header><div><small id="date"></small><h1>Áttekintés</h1></div><button class="primary" id="add" title="Új tranzakció (N)">＋ Új tranzakció</button></header>
-<div id="view"></div><p class="note">Demó fiktív adatokkal. A módosítások újratöltéskor elvesznek.</p></main>
+<div class="spread sync"><small id="sync" role="status"></small><button id="retry" class="link">Újrapróbálás</button></div><div id="view"></div></main>
 <dialog><form><div id="fields"></div><p role="alert"></p><div class="spread"><button type="button" id="cancel">Mégse</button><button class="primary">Mentés</button></div></form></dialog>
-<script src="ledger.js"></script><script src="forecast.js"></script><script src="planner.js"></script><script src="portfolio.js"></script><script src="subscriptions.js"></script><script src="backup.js"></script><script src="app.js"></script></body></html>
+<div id="gate"><section><div class="brand"><i></i>CaptainFolio</div><h1>Belépés</h1>
+<form id="login"><label>E-mail-cím<input id="email" type="email" autocomplete="username" required></label><label>Jelszó<input id="pass" type="password" autocomplete="current-password" required></label>
+<button id="enter" class="primary">Bejelentkezés</button> <button type="button" class="link" id="reset">Elfelejtett jelszó</button></form>
+<p id="authText" role="status"></p></section></div>
+<script src="ledger.js"></script><script src="forecast.js"></script><script src="planner.js"></script><script src="portfolio.js"></script><script src="subscriptions.js"></script><script src="backup.js"></script><script src="files.js"></script><script src="features.js"></script><script src="app.js"></script><script src="cloud.js"></script></body></html>
