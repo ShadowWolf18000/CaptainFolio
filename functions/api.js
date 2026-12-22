@@ -14,6 +14,7 @@ export async function onRequest({request,env}){
   headers.append('Set-Cookie',cookie(REFRESH,r))
  }
  const expire=()=>{updateCookies();return reply(401)}
+ let stage='parse-request'
  try{
   if(+request.headers.get('Content-Length')>10000000)return reply(413)
   const data=await request.json(),action=data.action
@@ -23,7 +24,10 @@ export async function onRequest({request,env}){
    const h={apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}
    if(token)h.Authorization='Bearer '+token
    if(method==='PATCH')h.Prefer='return=representation'
-   return fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'error'})
+   stage=path.startsWith('/auth/v1/token')?'auth-token':path.startsWith('/rest/v1/')?'database': 'auth-other'
+   const response=await fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'error'})
+   if(!response.ok)console.warn('CaptainFolio upstream status',stage,response.status)
+   return response
   }
   const auth=(path,body)=>call('/auth/v1/'+path,'POST',body)
   if(action==='logout'){
@@ -79,5 +83,5 @@ export async function onRequest({request,env}){
    return updated?reply(200,updated):reply(409)
   }
   return reply(400)
- }catch{return reply(502)}
+ }catch(error){console.error('CaptainFolio gateway failure',stage,error instanceof TypeError?'TypeError':error instanceof SyntaxError?'SyntaxError':'OtherError');return reply(502)}
 }
