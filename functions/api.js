@@ -25,7 +25,12 @@ export async function onRequest({request,env}){
    if(token)h.Authorization='Bearer '+token
    if(method==='PATCH')h.Prefer='return=representation'
    stage=path.startsWith('/auth/v1/token')?'auth-token':path.startsWith('/rest/v1/')?'database': 'auth-other'
-   const response=await fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'error'})
+   const response=await fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'manual'})
+   // Never forward credentials or tokens to a redirect target.
+   if(response.status>=300&&response.status<400){
+    console.warn('CaptainFolio blocked redirect',stage,response.status)
+    throw new Error('Unexpected upstream redirect')
+   }
    if(!response.ok)console.warn('CaptainFolio upstream status',stage,response.status)
    return response
   }
@@ -54,6 +59,7 @@ export async function onRequest({request,env}){
    return !!access&&!!refresh
   }
   if(action==='login'){
+   if(typeof data.password!=='string'||!data.password||typeof data.email!=='string'||!data.email.trim())return reply(400)
    if(!await getSession('password',{email:data.email,password:data.password}))return expire()
   }
   if(!access||!refresh)return expire()

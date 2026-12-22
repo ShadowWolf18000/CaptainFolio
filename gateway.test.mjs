@@ -37,3 +37,26 @@ assert.equal(await (await worker.fetch(new Request(env.APP_ORIGIN+'/'),{ASSETS:a
 assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+'/api'),{ASSETS:assets})).status,403)
 assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+'/api',{method:'POST',headers:{Origin:env.APP_ORIGIN,'Content-Type':'application/json'},body:'{}'}),{ASSETS:assets})).status,503)
 console.log('Workers route tests passed')
+const mock=globalThis.fetch
+const credentials={email:'test@example.test',password:'fake'}
+let requests=0,mode='ok'
+globalThis.fetch=async (url,options)=>{
+ requests++
+ if(options.redirect==='error')throw new TypeError('Unsupported redirect mode')
+ assert.equal(options.redirect,'manual')
+ if(mode==='redirect')return Response.redirect('https://other.test/',307)
+ if(mode==='invalid')return Response.json({}, {status:400})
+ return mock(url,options)
+}
+assert.equal((await post('login',{...credentials,password:''})).status,400)
+assert.equal(requests,0)
+assert.equal((await post('login',credentials)).status,200)
+assert.equal(requests,2)
+mode='invalid'
+assert.equal((await post('login',credentials)).status,401)
+mode='redirect'
+const blocked=await post('login',credentials)
+assert.equal(blocked.status,502)
+assert.equal(blocked.headers.has('Set-Cookie'),false)
+assert.equal(requests,4)
+console.log('Workers compatibility, empty password, invalid credentials and redirect checks passed')
