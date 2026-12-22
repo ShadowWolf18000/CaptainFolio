@@ -1,5 +1,5 @@
 function snapshot(){
- return {format:'CaptainFolio-4',preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}}
+ return {format:'CaptainFolio-4',categories,preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}}
 }
 function validateBackup(text){
  const b=JSON.parse(text)
@@ -7,6 +7,8 @@ function validateBackup(text){
  const integer=(n,max=999999999)=>Number.isInteger(n)&&n>=0&&n<=max
  const name=s=>typeof s==='string'&&s.trim().length>0&&s.length<=60
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&localDate(new Date(s+'T12:00:00'))===s
+ b.categories??=[...defaultCategories]
+ requireValid(Array.isArray(b.categories)&&b.categories.length>=8&&b.categories.length<=60&&b.categories.every(name))
  requireValid(b.format==='CaptainFolio-4')
  for(const key of ['accounts','assets','entries','queue','schedules','targets','trash'])requireValid(Array.isArray(b[key])&&b[key].length<=20000)
  requireValid(b.targets.length===3&&b.targets.every(v=>integer(v)&&v>0))
@@ -15,11 +17,11 @@ function validateBackup(text){
   requireValid(name(a.name)&&integer(a.opening)&&integer(a.type,2))
   if(i<4)requireValid(a.type===[0,1,2,2][i])
   if(a.type===2)requireValid(integer(a.parent,i-1)&&b.accounts[a.parent].type===0)
-  else requireValid(integer(a.shade,4)&&typeof a.last==='string'&&/^(\d{4})?$/.test(a.last))
+  else requireValid(a.parent===undefined&&integer(a.shade,4)&&typeof a.last==='string'&&/^(\d{4})?$/.test(a.last))
  })
  for(const a of b.assets)requireValid(name(a.name)&&integer(a.type,4)&&date(a.date)&&Number.isFinite(a.units)&&a.units>=0&&Number.isFinite(a.price)&&a.price>0&&a.units*a.price<=1e13)
  for(const e of [...b.entries,...b.trash,...b.queue,...b.schedules]){
-  requireValid(name(e.label)&&integer(e.account,b.accounts.length-1)&&integer(e.category,categories.length-1)&&integer(e.amount)&&e.amount>0)
+  requireValid(name(e.label)&&integer(e.account,b.accounts.length-1)&&integer(e.category,b.categories.length-1)&&integer(e.amount)&&e.amount>0)
  }
  for(const s of b.schedules)requireValid((!s.end||date(s.end))&&date(s.start)&&s.start>='2000-01-01'&&s.start<='2099-12-31'&&[1,12].includes(s.interval)&&typeof s.paused==='boolean')
  for(const e of [...b.entries,...b.trash,...b.queue]){
@@ -43,7 +45,7 @@ function validateBackup(text){
  return b
 }
 function restoreBackup(b){
- for(const [key,list] of Object.entries({debts,accounts,assets,entries,queue,schedules,targets,trash})){
+ for(const [key,list] of Object.entries({categories,debts,accounts,assets,entries,queue,schedules,targets,trash})){
   list.length=0
   for(const item of b[key])list.push(item)
  }

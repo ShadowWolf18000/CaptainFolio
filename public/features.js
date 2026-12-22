@@ -15,7 +15,7 @@ function enhance(){
   if(preferences.hideQueue){const grid=view.querySelector('.grid:last-child');grid.lastElementChild.remove();grid.style.gridTemplateColumns='1fr'}
  }
  if(page===1){
-  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','＋ Tartozás'))
+  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','＋ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Tartozások</h2>'+debts.map((d,i)=>'<div class="line"><span>'+safe(d.name)+'</span>'+amount(-d.amount,'neg')+featureButton('debt'+i,'Módosítás')+'</div>').join('')+'<p class="note">A fennálló tartozás csökkenti a nettó vagyont. A törlesztést külön könyveld és frissítsd a tartozást.</p></section>')
  }
  if(page===2){
@@ -29,7 +29,7 @@ function enhance(){
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és az átvezetések nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
  }
  if(page===5){
-  view.insertAdjacentHTML('afterbegin','<section class="backup"><h2>Profil és áttekintés</h2><div class="tools">'+featureButton('profile','Testreszabás')+featureButton('photo','Profilkép feltöltése')+featureButton('clear','Kép törlése')+'</div>'+(location.protocol==='https:'?'<label>Új jelszó<input id="passwordChange" autocomplete="new-password" type="password" minlength="12" required></label>'+featureButton('password','Jelszó módosítása'):'')+'</section>')
+  view.insertAdjacentHTML('afterbegin','<section class="backup"><h2>Profil és áttekintés</h2><div class="tools">'+featureButton('profile','Testreszabás')+featureButton('categories','Kategóriák')+featureButton('photo','Profilkép feltöltése')+featureButton('clear','Kép törlése')+'</div>'+(location.protocol==='https:'?'<label>Új jelszó<input id="passwordChange" autocomplete="new-password" type="password" minlength="12" required></label>'+featureButton('password','Jelszó módosítása'):'')+'</section>')
  }
  $('#identity').innerHTML=(preferences.avatar?'<img alt="" src="'+safe(preferences.avatar)+'">':'')+safe(preferences.name)
 }
@@ -109,6 +109,8 @@ document.addEventListener('click',e=>{
  if(id==='excel')download('CaptainFolio-2027.xlsx',workbook(annualTable()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
  if(id==='csv')exportCsv()
  if(id==='import')importCsv()
+ if(id==='categories')categoryEditor()
+ if(id==='balances')balanceCsv()
  if(id==='photo')photo()
  if(id==='clear'){preferences.avatar='';draw()}
  if(id==='cost')editor('Kiadási sor',textField('Megnevezés'),d=>{
@@ -154,4 +156,39 @@ function calendarEditor(){
    download('CaptainFolio.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CaptainFolio//HU','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@captainfolio','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+d.date.replaceAll('-',''),'SUMMARY:'+title,'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar')
   }
  })
+}
+function categoryEditor(){
+ const fields=categories.map((s,i)=>'<label>Kategória '+(i+1)+'<input name="category'+i+'" maxlength="40" value="'+safe(s)+'" required></label>').join('')
+ editor('Kategóriák',fields+'<label>Új kategória<input maxlength="40" name="extra"></label><small>Az átnevezés a korábbi tételeken is megjelenik.</small>',d=>{
+  const names=categories.map((s,i)=>d['category'+i].trim())
+  if(d.extra.trim())names.push(d.extra.trim())
+  if(names.some(v=>!v)||new Set(names).size!==names.length||names.length>60)return 'Legfeljebb 60 különböző nevet adj meg.'
+  categories.splice(0,categories.length,...names)
+ })
+}
+function balanceCsv(){
+ const field=document.createElement('input')
+ field.type='file';field.accept='.csv'
+ field.onchange=async()=>{
+  if(!field.files[0])return
+  try{
+   if(field.files[0].size>100000)throw Error('Túl nagy fájl.')
+   const [header,...data]=csvRows(await field.files[0].text())
+   if(header.length!==2)throw Error('Két oszlop szükséges. Számlanév és aktuális egyenleg, fejlécsorral.')
+   const current=wallet(),seen=new Set()
+   const changes=data.map(([name,value],i)=>{
+    const matches=accounts.filter(a=>a.name===name)
+    const index=accounts.indexOf(matches[0])
+    const target=Number(value?.replace(/\s|Ft/gi,'').replace(',','.'))
+    const opening=accounts[index]?.opening+target-current[index]
+    if(!value||matches.length!==1||seen.has(name)||!Number.isSafeInteger(opening)||opening<0||opening>999999999)throw Error('Hibás vagy ismételt név, összeg vagy negatív nyitóegyenleg a(z) '+(i+2)+'. sor után.')
+    seen.add(name)
+    return {index,opening,target}
+   })
+   editor('Egyenlegek egyeztetése','<p>A feltüntetett egyenlegek a perselyek nélküli összegek. A mentés a nyitóegyenlegeket korrigálja, így a korábbi egyenlegek is módosulnak.</p>'+changes.map(c=>'<div class="line"><span>'+safe(accounts[c.index].name)+'</span>'+amount(current[c.index])+' → '+amount(c.target)+'</div>').join(''),()=>{
+    changes.forEach(c=>accounts[c.index].opening=c.opening)
+   })
+  }catch(error){alert(error.message)}
+ }
+ field.click()
 }

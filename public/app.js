@@ -12,7 +12,8 @@ const paths = [
 const icon = i => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'
 const pages=['Áttekintés','Számlák','Tranzakciók','Esedékes','Tervező','Mentés és súgó']
 const accounts=[{name:'Főszámla',opening:553000,type:0,shade:0,last:'4826'},{name:'Készpénz',opening:84000,type:1,shade:2,last:''},{name:'Utazási persely',opening:200000,type:2,parent:0},{name:'Vésztartalék',opening:225000,type:2,parent:0}]
-const categories=['Élelmiszer','Otthon','Közlekedés','Szabadidő','Egészség','Digitális szolgáltatás','Munka','Egyéb']
+const defaultCategories=['Élelmiszer','Otthon','Közlekedés','Szabadidő','Egészség','Digitális szolgáltatás','Munka','Egyéb']
+const categories=[...defaultCategories]
 const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const now=new Date()
 let today=localDate(now),month=today.slice(0,7)
@@ -62,10 +63,11 @@ function accountsView(){
  return '<section><div class="spread"><h2>Számláim</h2>'+(page===0?go(1,'Összes'):'<button data-bank="-1">＋ Számla</button>')+'</div>'+wallet().map((n,i)=>'<div class="line">'+badge([8,1,4,7][i]??1)+'<span>'+safe(accounts[i].name)+'<small>'+(accounts[i].type===2?'Elkülönítve':'Szabadon elérhető')+'</small></span>'+amount(n)+'</div>').join('')+'</section>'
 }
 function rows(items){
- return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+categories[e.category])+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
+ return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
  today=localDate(new Date());month=today.slice(0,7)
+ $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
  refreshQueue()
  const values=wallet(),total=sum(values)+assetValue()-debtTotal(),spent=monthly('expense'),income=monthly('income')
  const metrics=[['Szabad egyenleg',sum(values.filter((v,i)=>accounts[i].type!==2))],['Havi bevétel',income],['Havi kiadás',spent]]
@@ -79,7 +81,7 @@ function draw(){
  if(page===1)html=accountPanel(values)
  if(page===2)html='<section><div class="tools"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
  if(page===3)html=subscriptions()
- if(page===4)html=planTabs()+(annual?annualView():'<section><div class="spread"><h2>Havi keret és célok</h2><button data-action="limits">Célok módosítása</button></div>'+dials+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+name+'</span>'+amount(n)+'</div>').join('')+'</section>')
+ if(page===4)html=planTabs()+(annual?annualView():'<section><div class="spread"><h2>Havi keret és célok</h2><button data-action="limits">Célok módosítása</button></div>'+dials+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+safe(name)+'</span>'+amount(n)+'</div>').join('')+'</section>')
  if(page===5)html=backupPanel()+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejléc alatt látod. Helyi módban letöltéssel menthetsz.</p></section>'
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
@@ -146,7 +148,7 @@ document.addEventListener('click',event=>{
  draw()
 })
 for(const [id,cls] of [['theme','dark'],['mask','mask']])$('#'+id).onclick=e=>e.currentTarget.setAttribute('aria-checked',String(document.body.classList.toggle(cls)))
-$('#date').textContent=now.toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
+$('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
 $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()
 $('#help').onclick=()=>{page=5;draw()}

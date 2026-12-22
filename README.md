@@ -20,3 +20,5 @@ The application uses a single versioned JSON snapshot for a small personal ledge
 
 ## Verification
 Node 24, no package install. Run `node test.cjs`, `node smoke.cjs`, and `node gateway.test.mjs`. DOM and gateway tests use mocks. These tests are separate from live provider checks.
+
+Use the separate balance CSV importer for an exact two-column header and rows such as `Account name;12000`. It matches unique account names, adjusts opening values after preview and expects balances excluding pockets. Manual category renaming updates all historical records. Run `node session.test.cjs` to check the client save queue and stale revisions with a mocked endpoint.
