@@ -1,0 +1,9 @@
+.env*
+private/
+*.csv
+*.xlsx
+*.json
+*.backup
+*.enc
+node_modules/
+.wrangler/
