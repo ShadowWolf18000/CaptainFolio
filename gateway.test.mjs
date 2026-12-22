@@ -31,3 +31,9 @@ conflict=true
 assert.equal((await save(4)).status,409)
 assert.equal((await post('logout',{},cookie)).headers.getSetCookie().length,2)
 console.log('Gateway mocks passed')
+const {default:worker}=await import('./worker.js')
+const assets={fetch:()=>new Response('asset')}
+assert.equal(await (await worker.fetch(new Request(env.APP_ORIGIN+'/'),{ASSETS:assets})).text(),'asset')
+assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+'/api'),{ASSETS:assets})).status,403)
+assert.equal((await worker.fetch(new Request(env.APP_ORIGIN+'/api',{method:'POST',headers:{Origin:env.APP_ORIGIN,'Content-Type':'application/json'},body:'{}'}),{ASSETS:assets})).status,503)
+console.log('Workers route tests passed')
