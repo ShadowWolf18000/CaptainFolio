@@ -1,4 +1,4 @@
-# CaptainFolio 0.2
+# CaptainFolio 0.3
 Hungarian personal finance interface with synthetic HUF data. Open public/index.html locally. No build or installation is required.
 
 ## Cloudflare Pages
@@ -12,3 +12,8 @@ This is an in-memory demo. Reload resets every change. The privacy switch only b
 
 ## Verification
 Run `node test.cjs` and `node smoke.cjs` with Node 24. The smoke checks use a simulated DOM. Separately check the actual desktop and mobile layouts, switches and transaction forms in a browser before release.
+
+## Annual planner
+Open Tervező for a fictional 2027 forecast. Choose a month to change paid hours and minutes for A and B, shared net hourly rate, other income, spending and the total month-end reserve. January receives the starting salary. Pay is rounded to whole HUF once per month and received in the following month. December earnings are reported separately for January 2028. The reserve is a snapshot each month, never a cash outflow. A negative free balance is a shortfall against the reserve. The chart and table show month-end figures and cannot detect intra-month shortages.
+
+Terv mentése exports only the annual forecast as unencrypted JSON. Betöltés validates and replaces that plan after confirmation. Neither action updates the current ledger. The public site contains synthetic examples only. Keep backups private. The demo has no network API and no automatic saving.
