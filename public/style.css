@@ -57,3 +57,25 @@ th button{border:none;background:transparent;padding:5px;color:var(--teal)}
 summary{cursor:pointer;padding:14px 0;color:var(--teal);font-weight:600}
 @media(min-width:961px) and (max-width:1300px){.grid:has(#detail){grid-template-columns:1fr}}
 @media(max-width:590px){td,th{font-size:12px;padding:9px 5px}.annual .metrics{grid-template-columns:1fr 1fr}.annual .metrics div:first-child{grid-column:auto}.annual .metrics div:last-child{grid-column:span 2}}
+.stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.portfolio{align-items:start;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.bank{padding:14px}
+.plastic{border-radius:17px;padding:22px;color:white;background:radial-gradient(circle at 110% 0%,transparent 35%,#ffffff20 35.2%,transparent 35.6%,transparent 41%,#ffffff19 41.3%,transparent 41.7%),linear-gradient(125deg,#10282085,#061e2985),var(--shade)}
+.plastic strong{font-size:clamp(23px,2.4vw,36px);display:block;margin:4px 0 23px}
+.plastic small{color:#ffffffdf}
+.plastic .spread:first-child{margin-bottom:20px}
+.plastic .spread span{overflow-wrap:anywhere;flex:1}
+.plastic button{color:white;background:#0001;border-color:#fff5}
+.bank .line,.bank details{margin-inline:8px}
+.ring{display:block;width:195px;margin:15px auto}
+.line u{width:11px;height:11px;border-radius:4px}
+.line button,.plastic button{font-size:13px;padding:8px 10px}
+.line:has(button){flex-wrap:wrap}
+.line:has(button) span{min-width:110px}
+.line svg{flex-shrink:0}
+a{color:var(--teal)}
+@media(max-width:1100px){.portfolio{grid-template-columns:1fr}}
+@media(max-width:590px){.plastic{padding:15px}.line button{padding:7px}.line:has(button) span{min-width:45%}}
+.backup{margin-bottom:20px}.notice{background:var(--pale);padding:14px;border-radius:12px}
+.mask input[name=last]{filter:blur(8px)}
+.notice{margin-bottom:16px;font-size:13px}

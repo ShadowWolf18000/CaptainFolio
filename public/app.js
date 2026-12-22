@@ -10,11 +10,12 @@ const paths = [
 'M3 9l9-6 9 6z M5 12v6m7-6v6m7-6v6M3 21h18'
 ]
 const icon = i => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'
-const pages=['Áttekintés','Számlák','Tranzakciók','Esedékes','Tervező','Gyorsbillentyűk']
-const accounts=[{name:'Főszámla',opening:553000},{name:'Készpénz',opening:84000},{name:'Utazási persely',opening:200000},{name:'Vésztartalék',opening:225000}]
+const pages=['Áttekintés','Számlák','Tranzakciók','Esedékes','Tervező','Mentés és súgó']
+const accounts=[{name:'Főszámla',opening:553000,type:0,shade:0,last:'4826'},{name:'Készpénz',opening:84000,type:1,shade:2,last:''},{name:'Utazási persely',opening:200000,type:2,parent:0},{name:'Vésztartalék',opening:225000,type:2,parent:0}]
 const categories=['Élelmiszer','Otthon','Közlekedés','Szabadidő','Egészség','Digitális szolgáltatás','Munka','Egyéb']
 const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-const now=new Date(), today=localDate(now), month=today.slice(0,7)
+const now=new Date()
+let today=localDate(now),month=today.slice(0,7)
 const daysAgo=n=>localDate(new Date(now.getFullYear(),now.getMonth(),now.getDate()-n))
 const thisMonth=n=>daysAgo(Math.min(now.getDate()-1,n))
 const money=n=>new Intl.NumberFormat('hu-HU').format(n)+' Ft'
@@ -31,7 +32,9 @@ const entries=[
  ['Fizetés',405000,6,0,15],['Lakhatás',-112000,1,0,13],['Uszodabérlet',-18700,4,0,10],['Bevásárlás',-21400,0,0,7],['Vonatjegy',-11200,2,0,4],['Kávézó',-2600,3,1,2],['Fordítás',34000,6,0,1],['Piac',-7200,0,1,0]
 ].map(([label,n,category,account,days],index)=>({kind:n>0?'income':'expense',amount:Math.abs(n),label,category,account,date:index<4?daysAgo(days):thisMonth(days)}))
 entries.push({label:'Utazási megtakarítás',amount:30000,account:0,target:2,kind:'transfer',date:today,category:7})
-const queue=[['Zenei előfizetés',2490,3],['Internet',6900,1],['Felhőtárhely',1250,5]].map(([label,amount,category],i)=>({label,amount,category,date:daysAgo(3-i),kind:'expense',account:0,status:0}))
+const schedules=['Spotify','YouTube Premium','Google Cloud'].map((label,id)=>({
+ label,amount:[2490,3290,1250][id],start:daysAgo(3-id),account:0,category:id?5:3,interval:1,paused:false
+}))
 const trash=[]
 const wallet=()=>balances(accounts,entries)
 const net=e=>e.kind==='income'?e.amount:e.kind==='expense'?-e.amount:0
@@ -48,39 +51,37 @@ function gauge(name,value,target,color){
  return '<section class="dial"><h2>'+name+'</h2><svg class="meter" viewBox="0 0 220 121" aria-hidden="true"><g fill="none" stroke-width="12" stroke-linecap="round"><path stroke="var(--line)" d="M23 103 A87 87 0 0 1 197 103"/><path d="M23 103 A87 87 0 0 1 197 103" stroke="'+color+'" stroke-dasharray="'+position*87*Math.PI+' 400"/></g>'+ticks+'<circle cx="0" cy="0" transform="translate('+point(position,87)+')" r="7" stroke="'+color+'" stroke-width="3" fill="var(--paper)"/><text x="110" y="99" text-anchor="middle" fill="currentColor" font-family="Georgia" font-size="33">'+Math.round(ratio*100)+'%</text></svg><small class="money">'+money(value)+' / '+money(target)+'</small></section>'
 }
 function graph(){
- const points=[sum(accounts.map(a=>a.opening))]
+ const points=[sum(accounts.map(a=>a.opening))+assetValue()]
  for(const e of sorted().reverse())points.push(points[points.length-1]+net(e))
  const high=Math.max(...points),low=Math.min(...points)
  const coords=points.map((v,i)=>[i*600/(points.length-1||1),120-106*(v-low)/(high-low||1)])
  const line=coords.map(p=>p.join(',')).join(' ')
- return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Teljes vagyon tranzakciónként, időrendben"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#9adac6" stop-opacity=".38"/><stop offset="1" stop-color="#9adac6" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="#fff" opacity=".14" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="#abe4ce" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#fae1a4"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
+ return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Számlaegyenlegek tranzakciónként, az eszközök mai értékével"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#9adac6" stop-opacity=".38"/><stop offset="1" stop-color="#9adac6" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="#fff" opacity=".14" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="#abe4ce" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#fae1a4"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
 }
 function accountsView(){
- return '<section><div class="spread"><h2>Számláim</h2>'+(page===0?go(1,'Összes'):'<button data-action="account">＋ Számla</button>')+'</div>'+wallet().map((n,i)=>'<div class="line">'+badge([8,1,4,7][i]??1)+'<span>'+safe(accounts[i].name)+'<small>'+([2,3].includes(i)?'Elkülönítve':'Szabadon elérhető')+'</small></span>'+amount(n)+'</div>').join('')+'</section>'
+ return '<section><div class="spread"><h2>Számláim</h2>'+(page===0?go(1,'Összes'):'<button data-bank="-1">＋ Számla</button>')+'</div>'+wallet().map((n,i)=>'<div class="line">'+badge([8,1,4,7][i]??1)+'<span>'+safe(accounts[i].name)+'<small>'+(accounts[i].type===2?'Elkülönítve':'Szabadon elérhető')+'</small></span>'+amount(n)+'</div>').join('')+'</section>'
 }
 function rows(items){
- return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+'<small>'+e.date.slice(5).replace('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+categories[e.category])+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
-}
-function due(){
- const pending=queue.map((e,i)=>({...e,i})).filter(e=>!e.status)
- return '<section><div class="spread"><h2>Jóváhagyásra vár</h2>'+(page===0?go(3,'Megnyitás'):'')+'</div>'+pending.map(e=>'<div class="line">'+badge(3)+'<span>'+e.label+'<small>'+e.date+'</small></span>'+amount(e.amount)+(page===3?'<button data-accept="'+e.i+'">Jóváhagyás</button><button data-skip="'+e.i+'">Kihagyás</button>':'')+'</div>').join('')+(pending.length?'':'<p>Minden tételt feldolgoztál.</p>')+'</section>'
+ return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+categories[e.category])+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
- const values=wallet(),total=sum(values),spent=monthly('expense'),income=monthly('income')
- const metrics=[['Szabad egyenleg',total-values[2]-values[3]],['Havi bevétel',income],['Havi kiadás',spent]]
+ today=localDate(new Date());month=today.slice(0,7)
+ refreshQueue()
+ const values=wallet(),total=sum(values)+assetValue(),spent=monthly('expense'),income=monthly('income')
+ const metrics=[['Szabad egyenleg',sum(values.filter((v,i)=>accounts[i].type!==2))],['Havi bevétel',income],['Havi kiadás',spent]]
  const dials='<div class="dials">'+[spent,values[2],values[3]].map((v,i)=>gauge(labels[i],v,targets[i],['var(--teal)','var(--gold)','var(--teal)'][i])).join('')+'</div>'
- const hero='<section class="hero"><div><small>Teljes vagyon</small><strong class="money">'+money(total)+'</strong></div>'+graph()+'<div class="metrics">'+metrics.map(([label,n])=>'<div><small>'+label+'</small><span class="value money">'+money(n)+'</span></div>').join('')+'</div></section>'
+ const hero='<section class="hero"><div><small>Teljes vagyon</small><strong class="money">'+money(total)+'</strong></div>'+graph()+(assets.length?'<small>A grafikon az eszközöket végig a jelenlegi értékükön mutatja.</small>':'')+'<div class="metrics">'+metrics.map(([label,n])=>'<div><small>'+label+'</small><span class="value money">'+money(n)+'</span></div>').join('')+'</div></section>'
  const overview='<div class="grid">'+hero+accountsView()+'</div>'
  $('nav').innerHTML=pages.slice(0,5).map((name,i)=>'<button data-page="'+i+'" class="'+(page===i?'active':'')+'">'+icon(i)+name+'</button>').join('')
  $('h1').textContent=pages[page]
  let html=''
  if(page===0)html=overview+dials+'<div class="grid"><section><div class="spread"><h2>Legutóbbi tételek</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'+due()+'</div>'
- if(page===1)html=overview+'<p>Az átvezetés mindkét számla egyenlegét módosítja. A teljes vagyon változatlan marad.</p>'
+ if(page===1)html=accountPanel(values)
  if(page===2)html='<section><div class="tools"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
- if(page===3)html=due()+'<p>Csak a jóváhagyott kiadások csökkentik a főszámla egyenlegét.</p>'
+ if(page===3)html=subscriptions()
  if(page===4)html=planTabs()+(annual?annualView():'<section><div class="spread"><h2>Havi keret és célok</h2><button data-action="limits">Célok módosítása</button></div>'+dials+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+name+'</span>'+amount(n)+'</div>').join('')+'</section>')
- if(page===5)html='<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A demó csak a megnyitott lapon tárolja a változtatásokat. Kizárólag mintaadatokat használj.</p></section>'
- $('#view').innerHTML=html
+ if(page===5)html=backupPanel()+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A demó csak a megnyitott lapon tárolja a változtatásokat. Kizárólag mintaadatokat használj.</p></section>'
+ $('#view').innerHTML=reminder()+html
  if(page===2)for(const el of document.querySelectorAll('.tools>*'))el.oninput=()=>$('#list').innerHTML=rows(sorted().filter(e=>e.label.toLowerCase().includes($('#search').value.toLowerCase())&&(!$('#filter').value||e.kind===$('#filter').value)&&(!$('#category').value||e.category===Number($('#category').value))))
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
@@ -90,7 +91,7 @@ function openForm(mode,id=-1){
  const item=entries[id]||{kind:'expense',date:today,amount:'',label:'',category:0,account:0,target:2}
  const select=(key,label,names)=>'<label>'+label+'<select name="'+key+'">'+options(names)+'</select></label>'
  const name='<label>Megnevezés<input name="label" maxlength="60" required></label>'
- const names=accounts.map(a=>a.name)
+ const names=accounts.map(a=>a.type===2?accounts[a.parent].name+' · '+a.name:a.name)
  const content=mode==='limits'?labels.map((label,i)=>numberField('target'+i,label,targets[i])).join(''):mode==='account'?name+numberField('amount','Nyitóegyenleg',0,0):'<label>Típus<select name="kind"><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Átvezetés</option></select></label>'+name+numberField('amount','Összeg',item.amount)+'<label>Dátum<input name="date" type="date" max="'+today+'" required></label>'+select('account','Számla',names)+select('target','Célszámla',names)+select('category','Kategória',categories)
  $('#fields').innerHTML='<h2>'+(mode==='limits'?'Célok módosítása':mode==='account'?'Új számla':id<0?'Új tranzakció':'Szerkesztés')+'</h2>'+content
  $('[role=alert]').textContent=''
@@ -105,10 +106,15 @@ function openForm(mode,id=-1){
   const data=Object.fromEntries(new FormData(form)),error=$('[role=alert]')
   if(mode!=='limits'&&!data.label.trim()){error.textContent='Adj meg egy nevet.';return}
   if(mode==='limits')targets.forEach((v,i)=>targets[i]=Number(data['target'+i]))
-  if(mode==='account')accounts.push({name:data.label,opening:Number(data.amount)})
+  
   if(mode==='entry'){
    for(const key of ['account','target','amount','category'])data[key]=Number(data[key])
    if(data.kind==='transfer'&&data.account===data.target){error.textContent='Válassz másik célszámlát.';return}
+   const previous=wallet(),next=entries.slice()
+   if(edit<0)next.push(data);else next[edit]=data
+   if(data.kind==='transfer'&&balances(accounts,next)[data.account]<Math.min(0,previous[data.account])){
+    error.textContent='Nincs elég pénz a kiválasztott számlán.';return
+   }
    if(edit<0)entries.push(data);else entries[edit]=data
   }
   dialog.close();if(page===5)page=0;draw()
@@ -119,6 +125,9 @@ document.addEventListener('click',event=>{
  const button=event.target.closest('button')
  if(!button||dialog.open)return
  const d=button.dataset
+ if(['bank','pocket','move','fill','asset'].some(k=>k in d))return portfolioAction(d)
+ if(['pause','adjust','sub'].some(k=>k in d))return subscriptionAction(d)
+ if(d.backup!==undefined)return backupAction(d.backup)
  if(d.plan!==undefined)return planAction(d.plan)
  if(d.page!==undefined){page=Number(d.page);window.scrollTo(0,0)}
  else if(d.action)return openForm(d.action)
@@ -127,8 +136,9 @@ document.addEventListener('click',event=>{
  else if(d.restore!==undefined)entries.push(...trash.splice(Number(d.restore),1))
  else if(d.accept!==undefined||d.skip!==undefined){
   const item=queue[Number(d.accept??d.skip)]
-  if(!item.status&&d.accept!==undefined)entries.push({...item})
-  item.status=1
+  if(item.status)return
+  if(d.accept!==undefined)entries.push({...item})
+  item.status=d.accept!==undefined?1:2
  }else return
  draw()
 })
