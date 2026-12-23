@@ -300,4 +300,4 @@ document.addEventListener('pointermove',event=>{
  lightTarget=[event.clientX/window.innerWidth*2-1,1-event.clientY/window.innerHeight*2]
  wakeDials()
 })
-;(globalThis.loadedParts??=[]).push('0.28.0')
+;(globalThis.loadedParts??=[]).push('0.28.1')

@@ -704,8 +704,18 @@ aside button svg *{transform-box:view-box}
 .sliding>i{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/var(--count,4));border-radius:99px;transform:translateX(calc(100%*var(--at,0)));transition:transform .42s cubic-bezier(.4,0,.15,1);
  background:linear-gradient(200deg,#ffffff3d,transparent 55%),color-mix(in srgb,var(--action) 90%,transparent);box-shadow:inset -1px 1px 1px #ffffff70,inset 1px -1px 1px #ffffff2e,0 4px 10px -4px var(--drop)}
 .dark .sliding>i{background:linear-gradient(200deg,#fff,transparent 60%),color-mix(in srgb,var(--action) 88%,#8a7768)}
-.sliding>button{position:relative;transition:color .25s}
-.sliding>.active,.dark .sliding>.active{background:none;box-shadow:none}
+/* The marker lies over the labels and carries its own copy of them (nameMarker in motion.js). */
+.sliding>i{overflow:hidden;z-index:1;pointer-events:none;font-style:normal;color:var(--on-action)}
+.sliding>i>b{position:absolute;inset:0 auto 0 0;width:calc(100%*var(--count,4));display:grid;grid-template-columns:repeat(var(--count,4),minmax(0,1fr));align-items:center;text-align:center;white-space:nowrap;
+ transform:translateX(calc(-100%/var(--count,4)*var(--at,0)));transition:transform .42s cubic-bezier(.4,0,.15,1)}
+.sliding>button{white-space:nowrap}
+/* As strong as the rule for the dark theme, which would paint the chosen button before the marker gets there. */
+.tab.sliding>button.active:not(#x){background:none;box-shadow:none;color:inherit}
+/* Under a row of tabs the old content leaves sideways while the new one comes in. */
+.leaving{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+main.turning{position:relative}
+body:has(.turning){overflow-x:clip}
+section.turning{position:relative;overflow:hidden}
 
 /* Side menu marker. Each item is 46 pixels tall with 4 between them. */
 @media(min-width:801px){
@@ -718,7 +728,7 @@ aside button svg *{transform-box:view-box}
  nav button{position:relative;transition:color .3s}
  aside nav button:is(.active,.active:hover),.dark aside nav button:is(.active,.active:hover){background:none;box-shadow:none}
 }
-@media(prefers-reduced-motion:reduce){nav::before,.sliding>i{transition:none!important}}
+@media(prefers-reduced-motion:reduce){nav::before,.sliding>i,.sliding>i>b{transition:none!important}}
 
 /* Icon buttons */
 .line .row-actions{min-width:0}
@@ -881,14 +891,14 @@ aside button svg *{transform-box:view-box}
 .stop.last:not(.first) span{left:auto;right:0;translate:14px 0;text-align:right}
 .stop b{display:block;font:400 16px/1.25 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stop span span{position:static;translate:none;display:inline;font-size:inherit}
-@media(max-width:620px){.purchase-form{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form label:first-child{grid-column:1/-1}.plan-bar .tab button{padding:9px 8px}}
+@media(max-width:620px){.purchase-form{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form label:first-child{grid-column:1/-1}.plan-bar .tab button{padding:9px 2px;font-size:12px}}
 /* Monthly summary */
 .cost-bar .spread small:not(:first-child){margin-left:4px}
 .cost-bar small.pos,.line>small.pos{color:var(--green)}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.28.0"}
+:root{--release:"0.28.1"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */

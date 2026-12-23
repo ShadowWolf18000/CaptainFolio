@@ -196,3 +196,7 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 - `cornered(panel, button)` in `transactions.js` curves the top right corner of a panel round a button. It is used for the goals, the accounts and the month of the plan. A mask cuts the corner, so the shadow sits on the wrapper.
 - Dials face straight ahead and no longer swing when a page opens. Only scrolling tips them. The watch glass has a curved, clearly visible edge.
 - Deposit and withdraw show a coin going into or out of a pocket. The account icons on the overview open the accounts page. The header no longer says that the data was loaded.
+
+## 0.28.1 — Tabs that really slide
+- The chosen tab is no longer painted before the marker gets there (dark theme), its label changes colour under the edge of the marker, and what stands under the tabs turns sideways with it.
+- With the pointer over the side menu the mouse wheel steps through the pages.
