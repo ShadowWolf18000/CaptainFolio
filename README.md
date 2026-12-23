@@ -1,4 +1,4 @@
-# CaptainFolio 0.7
+# CaptainFolio 0.8
 Hungarian financial planner. The public source contains fictional examples only. HTTPS mode requires a Cloudflare Worker or Pages Function and a single-owner Supabase project. Local file mode is an offline sandbox with no automatic storage. Never deploy a private HTML copy or backup.
 
 ## Production setup
@@ -36,3 +36,7 @@ The dashboard lists occasional 2027 planned costs for the current and next two c
 ## 0.7 — Account dials
 The first bank balance includes all its active pockets. Its available balance is listed separately. The matching cash dial reports the first cash account and current-month cash income and expenses, excluding transfers. Additional accounts remain below. The scales use 276 degrees times max(0, balance) / (max(0, balance) + 100000). The exact amount is shown even for negative balances.
 The three largest active main-account pockets appear by default. Click a subdial to choose a pocket or drag it to swap positions. Empty slots create pockets. Manual selection pins the arrangement in preferences.watchPins until reset under the dials. Closing a pocket clears its pin. No transaction is created by rearranging dials.
+
+## 0.8 — Relief dials
+Rounded arcs replace pointers and tick marks. The account plate contour is the smooth union of a central disk and the subdial seats with 12 units of clearance on a 420-unit face. CSS positions and the SVG outline share the same geometry. The account scale, goal ratios, and pocket pins are unchanged.
+Canvas projects a solid tube with spherical caps and directional lighting using per-pixel 3D normals. SVG arcs remain available when Canvas is unavailable. CSS perspective, highlight and shadow layers carry the effect through the interface. Reduced-motion mode disables the hover tilt and transitions. No new dependencies, remote rendering, database changes or bank access.

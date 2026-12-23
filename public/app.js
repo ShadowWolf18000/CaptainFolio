@@ -42,24 +42,19 @@ const net=e=>e.kind==='income'?e.amount:e.kind==='expense'?-e.amount:0
 const monthly=kind=>sum(entries.filter(e=>e.date.startsWith(month)&&e.kind===kind).map(e=>e.amount))
 const sorted=()=>entries.map((item,id)=>({...item,id})).reverse().sort((a,b)=>b.date.localeCompare(a.date))
 const form=$('dialog form'),dialog=$('dialog')
-// Two concentric tracks: outer progress and inner remaining share.
 function gauge(name,value,target,color,index){
- const ratio=value/target, over=ratio>1&&index===0
- if(over)color='var(--red)'
+ const ratio=value/target
+ if(ratio>1&&index===0)color='var(--red)'
  const bound=Math.max(0,Math.min(1,ratio))
- const ticks=Array.from({length:48},(_,i)=>{
-  const a=i*Math.PI/24,outer=59,inner=i%4?56:53
-  return `<path d="M${76+outer*Math.sin(a)} ${76-outer*Math.cos(a)}L${76+inner*Math.sin(a)} ${76-inner*Math.cos(a)}" stroke="currentColor" opacity="${i%4?.17:.38}" stroke-width="1"/>`
- }).join('')
  const linked=index===0||preferences.goalAccounts[index-1]!==null
- return `<div class="dial"><svg class="meter" viewBox="0 0 152 152" role="img" aria-label="${safe(name)}: ${linked?Math.round(ratio*100)+'%':'nincs kijelölt persely'}">
- <circle cx="76" cy="76" r="73" fill="none" stroke="var(--line)"/>
- <circle cx="76" cy="76" r="67" fill="none" stroke="var(--line)" stroke-width="8"/>
- <circle cx="76" cy="76" r="67" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${bound*100} 100" pathLength="100" transform="rotate(-90 76 76)" opacity="${bound?1:0}"/>
- ${ticks}<circle cx="76" cy="76" r="46" fill="var(--surface)" stroke="var(--line)"/>
- <circle cx="76" cy="76" r="42" fill="none" stroke="${color}" opacity=".28" stroke-width="1.5" stroke-dasharray="${(1-bound)*100} 100" pathLength="100" transform="rotate(-90 76 76)"/>
- <text x="76" y="77" text-anchor="middle" fill="currentColor" class="dial-number" font-size="${Math.abs(ratio)>=10?19:26}">${linked?Math.round(ratio*100)+'%':'–'}</text>
- <text x="76" y="94" text-anchor="middle" fill="var(--muted)" font-size="10">${index===0?'felhasználva':linked?'összegyűlt':'nincs persely'}</text></svg>
+ const percent=linked?Math.round(ratio*100)+'%':'–'
+ const label=index===0?'felhasználva':linked?'összegyűlt':'nincs persely'
+ return `<div class="dial"><div class="meter" role="img" aria-label="${safe(name)}: ${percent}" style="--accent:${color}">
+ <svg viewBox="0 0 420 420" aria-hidden="true"><circle cx="210" cy="210" r="177" fill="none" stroke="var(--groove)" stroke-width="30"/>
+ <circle cx="210" cy="210" r="177" fill="none" stroke="var(--track-face)" stroke-width="25"/>
+ ${bound?`<path class="arc-fallback" fill="none" stroke="var(--accent)" stroke-width="24" stroke-linecap="round" d="${dialArc(bound,177,true)}"/>`:''}</svg>
+ ${tubeLayer(bound,177,24,true)}
+ <div class="meter-core"><strong style="--length:${percent.length}">${percent}</strong><span>${label}</span></div></div>
  <div class="dial-copy"><h3>${safe(name)}</h3><span class="money dial-amount">${money(value)}</span><small class="money">${index===0?'Keret: ':'Cél: '}${money(target)}</small>${linked?'':'<small>Válassz perselyt a célhoz.</small>'}</div></div>`
 }
 function dashboardGauges(spent,values){
@@ -106,6 +101,7 @@ function draw(){
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
+ renderTubes()
  if(page===2)for(const el of document.querySelectorAll('.tools input,.tools select'))el.oninput=()=>$('#list').innerHTML=rows(filtered())
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
@@ -186,7 +182,7 @@ document.addEventListener('click',event=>{
  }else return
  draw()
 })
-for(const [id,cls] of [['theme','dark'],['mask','mask']])$('#'+id).onclick=e=>e.currentTarget.setAttribute('aria-checked',String(document.body.classList.toggle(cls)))
+for(const [id,cls] of [['theme','dark'],['mask','mask']])$('#'+id).onclick=e=>{e.currentTarget.setAttribute('aria-checked',String(document.body.classList.toggle(cls)));if(cls==='dark')renderTubes()}
 $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
 $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()

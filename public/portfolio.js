@@ -154,26 +154,111 @@ function watchScale(value){
  const positive=Math.max(0,value)
  return positive/(positive+100000)
 }
-function watchTrack(value,mini=false){
- const fraction=watchScale(value)
- const angle=-138+276*fraction
- const point=(deg,r)=>[210+r*Math.sin(deg*Math.PI/180),210-r*Math.cos(deg*Math.PI/180)].map(n=>n.toFixed(2)).join(' ')
- const arc=(end,r)=>'M'+point(-138,r)+' A'+r+' '+r+' 0 '+(end>42?1:0)+' 1 '+point(end,r)
- const ticks=mini?24:72
- let marks=''
- for(let i=0;i<=ticks;i++){
-  const deg=-138+276*i/ticks,major=i%6===0
-  marks+='<path d="M'+point(deg,174)+'L'+point(deg,major?157:167)+'" stroke-width="'+(mini?5:major?3:1.6)+'" opacity="'+(major?.85:.45)+'"/>'
+// Coordinates in a shared 420-unit dial. The recess and its buttons use the same geometry.
+const dialLayout={
+ bank:[[-98,45,51],[0,108,51],[98,45,51]],
+ cash:[[-70,72,61],[70,72,61]]
+}
+function seatStyle([x,y,r]){
+ return 'left:'+(210+x-r)/4.2+'%;top:'+(210+y-r)/4.2+'%;width:'+2*r/4.2+'%'
+}
+// Smooth union of the central plate and padded circular seats, in polar coordinates.
+function plateRadius(layout,angle){
+ const dx=Math.sin(angle),dy=-Math.cos(angle)
+ let radius=layout.length===2?132:140
+ for(const [x,y,r] of layout){
+  const dot=x*dx+y*dy
+  const square=(r+12)**2-(x*dy-y*dx)**2
+  if(square<0||dot<=0)continue
+  const edge=dot+Math.sqrt(square)
+  const blend=Math.max(0,1-Math.abs(radius-edge)/24)
+  radius=Math.max(radius,edge)+6*blend*blend
  }
- return `<svg viewBox="0 0 420 420" class="watch-track money" aria-hidden="true">
- <g fill="none" stroke="currentColor">
- <circle cx="210" cy="210" r="205" opacity=".32" stroke-width="2"/>
- <circle cx="210" cy="210" r="199" opacity=".18"/>
- <circle cx="210" cy="210" r="151" opacity=".15" stroke-width="1.5"/>
- <path d="${arc(138,186)}" stroke-width="${mini?16:9}" opacity=".14" stroke-linecap="round"/>
- <path d="${arc(angle,186)}" stroke="var(--accent)" stroke-width="${mini?16:9}" stroke-linecap="round" opacity="${fraction?1:0}"/>
- ${marks}</g>
- <g transform="rotate(${angle} 210 210)" fill="var(--accent)"><path d="M210 11 L${mini?226:219} 59 L210 53 L${mini?194:201} 59 Z"/><circle cx="210" cy="24" r="${mini?10:5}" fill="var(--paper)" stroke="var(--accent)" stroke-width="3"/></g></svg>`
+ return radius
+}
+function platePath(layout){
+ const points=Array.from({length:360},(_,i)=>{
+  const a=i*Math.PI/180,r=plateRadius(layout,a)
+  return (210+r*Math.sin(a)).toFixed(2)+' '+(210-r*Math.cos(a)).toFixed(2)
+ })
+ return 'M'+points.join('L')+'Z'
+}
+const platePaths={bank:platePath(dialLayout.bank),cash:platePath(dialLayout.cash)}
+function dialArc(fraction,radius,full=false){
+ const start=full?0:-138,span=full?360:276
+ const point=deg=>{
+  const a=deg*Math.PI/180
+  return (210+radius*Math.sin(a)).toFixed(3)+' '+(210-radius*Math.cos(a)).toFixed(3)
+ }
+ const step=span*fraction/2
+ return 'M'+point(start)+[1,2].map(n=>' A'+radius+' '+radius+' 0 0 1 '+point(start+n*step)).join('')
+}
+function watchTrack(value,mini=false,layout='bank'){
+ const fraction=watchScale(value),radius=mini?182:189,width=mini?19:12
+ const track=dialArc(1,radius)
+ return `<svg viewBox="0 0 420 420" class="watch-track" aria-hidden="true">
+ ${mini?'':`<path class="dial-plate" d="${platePaths[layout]}" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>`}
+ <g fill="none" stroke-linecap="round">
+ <path d="${track}" stroke="var(--glint)" transform="translate(0 2)" stroke-width="${width+3}"/>
+ <path d="${track}" stroke="var(--groove)" stroke-width="${width+3}"/>
+ <path d="${track}" stroke="var(--track-face)" stroke-width="${width}"/>
+ ${fraction?`<path class="arc-fallback" d="${dialArc(fraction,radius)}" stroke="var(--accent)" stroke-width="${width}"/>`:''}</g></svg>
+ ${tubeLayer(fraction,radius,width,false)}`
+}
+function tubeLayer(fraction,radius,width,full){
+ if(!fraction)return ''
+ return `<canvas aria-hidden="true" class="tube" data-shape="${fraction},${radius},${width},${full?1:0}"></canvas>`
+}
+// Orthographic projection of a solid tube with spherical end caps. For each
+// visible point, recover its Z coordinate and shade the 3D surface normal.
+function shadeTube(pixels,size,shape,rgb){
+ const [fraction,radius,width,full]=shape
+ const start=full?0:-138*Math.PI/180
+ const sweep=(full?360:276)*fraction*Math.PI/180
+ const stop=start+sweep,scale=420/size,r=width/2
+ const ends=[start,stop].map(a=>[radius*Math.sin(a),-radius*Math.cos(a)])
+ for(let y=0;y<size;y++){
+  const py=(y+.5)*scale-210
+  for(let x=0;x<size;x++){
+   const px=(x+.5)*scale-210,d2=px*px+py*py
+   if(d2<(radius-r-scale)**2||d2>(radius+r+scale)**2)continue
+   const d=Math.sqrt(d2)
+   let a=Math.atan2(px,-py)-start
+   if(a<0)a+=2*Math.PI
+   let nx=px*(1-radius/d),ny=py*(1-radius/d)
+   if(a>sweep){
+    const end=ends[a-sweep<2*Math.PI-a?1:0]
+    nx=px-end[0];ny=py-end[1]
+   }
+   const distance=Math.sqrt(nx*nx+ny*ny)
+   const alpha=Math.min(1,.5+(r-distance)/scale)
+   if(alpha<=0)continue
+   nx/=r;ny/=r
+   const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny))
+   const diffuse=Math.max(0,-.34*nx-.51*ny+.79*nz)
+   const shine=.35*Math.max(0,-.18*nx-.27*ny+.945*nz)**18
+   const k=(y*size+x)*4
+   for(let j=0;j<3;j++)pixels[k+j]=rgb[j]*(.64+.43*diffuse)+shine*(255-rgb[j])
+   pixels[k+3]=255*alpha
+  }
+ }
+}
+function renderTubes(){
+ if(typeof getComputedStyle!=='function')return
+ for(const canvas of document.querySelectorAll('canvas.tube')){
+  try{
+   const ctx=canvas.getContext('2d')
+   if(!ctx)continue
+   const shape=canvas.dataset.shape.split(',').map(Number)
+   const size=shape[2]===12?900:360
+   const rgb=getComputedStyle(canvas).color.match(/[0-9.]+/g).slice(0,3).map(Number)
+   canvas.width=canvas.height=size
+   const pixels=ctx.createImageData(size,size)
+   shadeTube(pixels.data,size,shape,rgb)
+   ctx.putImageData(pixels,0,0)
+   canvas.classList.add('lit')
+  }catch{canvas.classList.remove('lit')}
+ }
 }
 function availablePockets(){
  return accounts.flatMap((a,i)=>a.type===2&&a.parent===0&&!a.archived?[i]:[])
@@ -189,7 +274,7 @@ function watchSlots(values){
 function watchSlot(id,slot,values){
  const title=id===null?'Új persely':accounts[id].name
  const value=id===null?0:values[id]
- return `<button type="button" class="subwatch slot-${slot}" data-slot="${slot}" title="${safe(title)} · Kattints a választáshoz vagy húzd át egy másik helyre">
+ return `<button type="button" class="subwatch slot-${slot}" style="${seatStyle(dialLayout.bank[slot])}" data-slot="${slot}" title="${safe(title)} · Kattints a választáshoz vagy húzd át egy másik helyre">
  ${watchTrack(value,true)}<span>${safe(title)}</span><strong class="money" style="--digits:${money(value).length}">${id===null?'＋':money(value)}</strong></button>`
 }
 function watchFace(id,values){
@@ -198,11 +283,11 @@ function watchFace(id,values){
  const value=values[id]+held
  const flows=['income','expense'].map(kind=>sum(entries.filter(e=>e.account===id&&e.kind===kind&&e.date.startsWith(month)).map(e=>e.amount)))
  return `<article class="watch-unit ${bank?'primary-watch':'cash-watch'}">
- <div class="watch-face">${watchTrack(value)}
+ <div class="watch-face">${watchTrack(value,false,bank?'bank':'cash')}
  <div class="watch-title">${icon(bank?8:1)}<h2 title="${safe(a.name)}">${safe(a.name)}</h2></div>
  <div class="watch-value"><strong class="money" style="--digits:${money(value).length}">${money(value)}</strong>
  <small>${bank?'Perselyekkel együtt':'Készpénzegyenleg'}</small></div>
- ${bank?watchSlots(values).map((p,i)=>watchSlot(p,i,values)).join(''):`<div class="cash-flows">${flows.map((v,i)=>`<div class="flow-watch">${watchTrack(v,true)}<span>${i?'Havi kiadás':'Havi bevétel'}</span><strong class="money" style="--digits:${money(v).length}">${money(v)}</strong></div>`).join('')}</div>`}
+ ${bank?watchSlots(values).map((p,i)=>watchSlot(p,i,values)).join(''):`<div class="cash-flows">${flows.map((v,i)=>`<div class="flow-watch" style="${seatStyle(dialLayout.cash[i])}">${watchTrack(v,true)}<span>${i?'Havi kiadás':'Havi bevétel'}</span><strong class="money" style="--digits:${money(v).length}">${money(v)}</strong></div>`).join('')}</div>`}
  </div>
  <div class="watch-actions"><button data-move="${id}">Pénzmozgatás ↗</button><button data-bank="${id}">Szerkesztés</button></div>
  </article>`
@@ -210,7 +295,7 @@ function watchFace(id,values){
 function watchPanel(values){
  return `<section class="watch-panel"><div class="watch-pair">${watchFace(0,values)}${watchFace(1,values)}</div>
  <details class="watch-help"><summary>Mutatók és perselyek beállítása</summary>
- <p>A skála bal alul indul, 100 000 Ft-nál ér felülre, nagyobb összegeknél fokozatosan közelít a jobb alsó végponthoz. Negatív egyenlegnél a mutató a kezdőponton marad.</p>
+ <p>A skála bal alul indul, 100 000 Ft-nál ér felülre, nagyobb összegeknél fokozatosan közelít a jobb alsó végponthoz. Nulla vagy negatív egyenlegnél a sáv üres marad.</p>
  <p>Alapból a főszámla három legnagyobb perselye látszik. Kattints egy kis számlapra a választáshoz, vagy húzd egy másikra a cseréhez. A sorrend módosítása csak a megjelenítést érinti.</p>
  <button data-auto-watch>Automatikus sorrend visszaállítása</button></details></section>`
 }
