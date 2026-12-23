@@ -95,7 +95,7 @@ function dismiss(row,accepted){
  Object.assign(layer.style,{left:box.x+'px',top:box.y+'px',width:box.width+'px'})
  layer.append(ghost)
  setTimeout(()=>{
-  const list=document.querySelector('.due-list')
+  const list=document.querySelector('#view .due-list')
   if(!list)return
   document.body.append(layer)
   const way=accepted?1:-1
@@ -112,7 +112,7 @@ document.addEventListener('click',event=>{
  const row=button.closest('.due-list .line')
  if(row&&!calm()&&(button.dataset.accept??button.dataset.skip)!==undefined)dismiss(row,button.dataset.accept!==undefined)
  if(button.matches('.act,.row-actions *,.watch-tools *'))play(button,'pressed',600)
- if(button.dataset.pause!==undefined){const again=`[data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
+ if(button.dataset.pause!==undefined){const again=`#view [data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
  // Each time covers the longest animation of the icon.
  if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:button.dataset.page==='3'?1900:button.closest('nav')?1350:900)
  if(button.dataset.page!==undefined||button.id==='help'){
@@ -145,4 +145,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

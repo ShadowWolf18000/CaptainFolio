@@ -6,7 +6,7 @@ function cleanCards(stored){
  const known=Object.keys(overviewCards)
  const pick=list=>Array.isArray(list)?[...new Set(list)].filter(id=>known.includes(id)):[]
  const order=pick(stored.cardOrder)
- // An order from before 0.22.0 does not know this card. It belongs to the top.
+ // An order from before 0.23.0 does not know this card. It belongs to the top.
  if(order.length&&!order.includes('today'))order.unshift('today')
  return {cardOrder:order.length?[...order,...known.filter(id=>!order.includes(id))]:null,hiddenCards:pick(stored.hiddenCards)}
 }
@@ -45,29 +45,29 @@ function toggleArranging(){
 }
 // Redraws the page and lets the cards glide from their old places to the new ones.
 function glideCards(change){
- const places=()=>new Map([...document.querySelectorAll('[data-card]')].map(card=>[card.dataset.card,card.getBoundingClientRect()]))
+ const places=()=>new Map([...document.querySelectorAll('#view [data-card]')].map(card=>[card.dataset.card,card.getBoundingClientRect()]))
  const before=places()
  change();draw()
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const after=places()
- for(const card of document.querySelectorAll('[data-card]')){
+ for(const card of document.querySelectorAll('#view [data-card]')){
   const from=before.get(card.dataset.card),to=after.get(card.dataset.card)
   if(from&&(from.x!==to.x||from.y!==to.y))card.animate([{transform:`translate(${from.x-to.x}px,${from.y-to.y}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.25,1)'})
  }
 }
 function bindOverview(){
  if(!arranging)return
- const cards=[...document.querySelectorAll('[data-card]')]
- $('[data-reset-cards]').onclick=()=>glideCards(()=>Object.assign(preferences,{cardOrder:null,hiddenCards:[],hideGauges:false,hideQueue:false}))
- for(const button of document.querySelectorAll('[data-shift]'))button.onclick=()=>{
+ const cards=[...document.querySelectorAll('#view [data-card]')]
+ $('#view [data-reset-cards]').onclick=()=>glideCards(()=>Object.assign(preferences,{cardOrder:null,hiddenCards:[],hideGauges:false,hideQueue:false}))
+ for(const button of document.querySelectorAll('#view [data-shift]'))button.onclick=()=>{
   const id=button.dataset.shift,step=button.dataset.to>cards.findIndex(card=>card.dataset.card===id)?1:-1
   glideCards(()=>moveCard(id,+button.dataset.to))
   // Keep the keyboard on the same control after the redraw.
-  const [back,forward]=document.querySelectorAll(`[data-shift="${id}"]`),same=step>0?forward:back
+  const [back,forward]=document.querySelectorAll(`#view [data-shift="${id}"]`),same=step>0?forward:back
   ;(same.disabled?step>0?back:forward:same).focus()
  }
- for(const button of document.querySelectorAll('[data-hide]'))button.onclick=()=>glideCards(()=>hideCard(button.dataset.hide,!cardHidden(button.dataset.hide)))
- for(const grip of document.querySelectorAll('[data-grip]')){
+ for(const button of document.querySelectorAll('#view [data-hide]'))button.onclick=()=>glideCards(()=>hideCard(button.dataset.hide,!cardHidden(button.dataset.hide)))
+ for(const grip of document.querySelectorAll('#view [data-grip]')){
   const card=grip.closest('[data-card]')
   let start=null,target=null
   const finish=event=>{
@@ -79,15 +79,15 @@ function bindOverview(){
   grip.onpointerdown=event=>{
    if(!event.isPrimary||event.button!==0)return
    grip.setPointerCapture(event.pointerId)
-   start={x:event.pageX,y:event.pageY};target=null
+   start={x:event.pageX,y:event.pageY+(pageScroller().scrollTop||0)};target=null
    card.classList.add('lifted')
   }
   grip.onpointermove=event=>{
    if(!start)return
-   card.style.translate=`${event.pageX-start.x}px ${event.pageY-start.y}px`
+   card.style.translate=`${event.pageX-start.x}px ${event.pageY+(pageScroller().scrollTop||0)-start.y}px`
    // Reach the cards outside the window while dragging near its edges.
-   if(event.clientY<70)window.scrollBy(0,-14)
-   else if(event.clientY>window.innerHeight-90)window.scrollBy(0,14)
+   if(event.clientY<70)pageScroller().scrollBy(0,-14)
+   else if(event.clientY>window.innerHeight-90)pageScroller().scrollBy(0,14)
    target?.classList.remove('drop-card')
    target=cards.find(other=>{
     const box=other.getBoundingClientRect()
@@ -109,4 +109,4 @@ document.addEventListener('click',event=>{
  const theme=event.target.closest('button')?.dataset.theme
  if(theme&&!dialog.open)chooseTheme({auto:null,light:'',dark:'1'}[theme])
 })
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

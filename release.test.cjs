@@ -11,3 +11,17 @@ for(const name of files){
 }
 assert(page.indexOf('release.js')<page.indexOf('cloud.js')&&page.indexOf('release.js')>page.indexOf('app.js'))
 console.log('One release number in every file passed')
+// A running app notices a newer release, and stays calm when there is none or no answer.
+const vm=require('node:vm'),script={src:'app.js?v='+release}
+const asked=html=>{
+ const env=vm.createContext({window:{stop(){}},document:{querySelectorAll:()=>[script],querySelector:()=>({}),documentElement:{},body:{classList:{add(){}}},addEventListener(){}},getComputedStyle:()=>({getPropertyValue:()=>release}),setTimeout(){},sessionStorage:{getItem:()=>9,setItem(){}},fetch:async()=>({ok:html!==null,text:async()=>html})})
+ vm.runInContext(fs.readFileSync('public/release.js','utf8'),env)
+ return env.window.newRelease()
+}
+;(async()=>{
+ assert.equal(await asked(page),false)
+ assert.equal(await asked(page.replaceAll('?v='+release,'?v=99.0.0')),true)
+ assert.equal(await asked(null),false)
+ assert.equal(await asked('<p>Offline</p>'),false)
+ console.log('A running app notices a new release')
+})().catch(error=>{console.error(error);process.exitCode=1})

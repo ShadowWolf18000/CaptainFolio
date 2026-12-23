@@ -286,7 +286,7 @@ function bindWatchPanel(name){
  const panel=$(name)
  if(!panel?.querySelectorAll)return
  const buttons=[...panel.querySelectorAll('[data-slot]')]
- const reset=$('[data-auto-watch]')
+ const reset=$('#view [data-auto-watch]')
  reset.onclick=()=>{preferences.watchPins=null;draw()}
  for(const button of buttons){
   const from=+button.dataset.slot
@@ -332,4 +332,4 @@ function bindWatchPanel(name){
   }
  }
 }
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

@@ -98,7 +98,7 @@ function transactionsPage(){
 }
 // Shows the current filters in the fields, the chips, the totals and the list.
 function showTransactions(){
- for(const el of document.querySelectorAll('.tools input,.tools select')){
+ for(const el of document.querySelectorAll('#view .tools input,#view .tools select')){
   const value=filters[el.id]||''
   if(el.value!==value)el.value=value
   el.oninput=()=>{filters[el.id]=el.value;listLimit=150;showTransactions()}
@@ -134,4 +134,4 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
 })
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')
