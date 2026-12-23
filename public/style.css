@@ -825,7 +825,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.21.0"}
+:root{--release:"0.22.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
@@ -840,19 +840,23 @@ dialog.quick{--key:clamp(38px,6.4dvh,50px);padding:16px 14px calc(14px + env(saf
 .quick form>.spread{display:none}
 .quick #fields{display:flex;flex-direction:column;gap:11px;margin:0;padding:0;overflow:hidden}
 .quick-top{display:flex;align-items:center;gap:6px}
-.quick-top h2{margin:0 auto 0 2px!important;white-space:nowrap}
-.quick-top button{height:44px;padding:0 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.quick-top button[data-q=day]{flex:none;padding:0 10px}
-.quick-top button[title]{width:44px;padding:0;flex:none}
+.quick-top h2{margin:0 auto 0 2px!important;font-size:19px;white-space:nowrap}
+.quick-top button{position:relative;height:36px;padding:0 11px;font-size:13px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-top button[data-q=day]{flex:none;min-width:62px}
+.quick-top button[title]{width:36px;padding:0;flex:none;display:grid;place-items:center}
+.quick-top .ui-icon{width:19px;height:19px}
+.quick button:focus-visible{outline-offset:-2px}
+.quick h2:focus{outline:0}
 .quick .ui-icon{width:22px;height:22px}
 .quick-dial{position:relative;width:min(326px,100%,calc(100dvh - 4*var(--key) - 200px - env(safe-area-inset-bottom)));min-width:200px;aspect-ratio:1;margin:0 auto}
 .quick-dial>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 10px 12px var(--drop))}
 .quick-hand{transform-origin:100px 100px;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
 .quick button.quick-seat{--tint:#fffaf1!important;--solid:100%;--lit:#fff!important;--lit-low:#ffffffa8!important;position:absolute;width:17%;min-width:44px;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;display:grid;place-items:center;border-radius:50%;color:#15120f}
 .quick button.quick-seat.on{--tint:#a33d27!important;--lit:#ffffff50!important;--lit-low:#ffffff20!important;color:#fff}
-.quick-middle{position:absolute;inset:29% 23%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#15120f;pointer-events:none}
-.quick-middle strong{font-size:30px;letter-spacing:-.03em;white-space:nowrap}
-.quick-middle strong.empty,.quick-middle span{color:#665d56}
+.quick-middle{position:absolute;inset:29% 23%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:#15120f;pointer-events:none}
+.quick-middle :is(strong,span){flex:none;margin:0}
+.quick-middle strong{font-size:30px;line-height:1.15;letter-spacing:-.03em;white-space:nowrap}
+.quick-middle strong.zero,.quick-middle span{color:#665d56}
 .quick-middle span{font-size:13px;line-height:1.25}
 .quick-shelf{position:relative;height:48px;flex:none}
 .quick-strip{display:flex;align-items:center;gap:7px;height:100%;overflow-x:auto;scrollbar-width:none}
@@ -867,3 +871,29 @@ dialog.quick{--key:clamp(38px,6.4dvh,50px);padding:16px 14px calc(14px + env(saf
 .stay{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin:14px 0}
 .stay input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--brick)}
 .stay span{margin:0}.stay small{display:block}
+
+/* The page behind an open dialog stays where it is. */
+html:has(dialog[open]){overflow:hidden}
+/* Paging on phones (pager.js) */
+.quick button,nav button{-webkit-tap-highlight-color:transparent}
+.leaving-page{position:fixed;z-index:1;pointer-events:none}
+@media(max-width:800px){
+ body{overflow-x:clip}
+ nav{--at:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ nav::before{content:'';position:absolute;z-index:0;left:7px;top:7px;height:46px;width:calc((100% - 30px)/5);border-radius:18px;pointer-events:none;
+  transform:translateX(calc(var(--at)*(100% + 4px)));transition:transform .5s cubic-bezier(.25,1.25,.4,1),opacity .25s,box-shadow .25s;
+  background:radial-gradient(120% 90% at 50% 120%,color-mix(in srgb,var(--brick) 26%,transparent),transparent 70%),linear-gradient(200deg,var(--lens-light),transparent 55%),color-mix(in srgb,var(--fg) 13%,transparent);
+  box-shadow:inset -1px 1.5px 1px var(--lens-edge),inset 1px -1.5px 1.5px var(--lens-low),inset 0 0 9px var(--lens-low),0 5px 14px -5px var(--drop)}
+ nav{--lens-light:#ffffffd0;--lens-edge:#fff;--lens-low:#ffffffb0}
+ .dark nav{--lens-light:#ffffff38;--lens-edge:#ffffffa0;--lens-low:#ffffff30}
+ nav.held::before{transition:opacity .25s,box-shadow .25s;scale:1.1 1.16;box-shadow:inset -1.5px 2px 1.5px var(--lens-edge),inset 1.5px -2px 2px var(--lens-low),inset 0 0 14px var(--lens-low),0 9px 20px -5px var(--drop)}
+ nav.away::before{opacity:0}
+ nav button{position:relative;z-index:1}
+ aside nav button:is(.active,.active:hover,:hover){background:none!important;box-shadow:none!important;color:var(--fg)}
+ aside nav button.active:not(#x){color:var(--brick)}
+ nav.held button.active:not(.near,#x){color:var(--fg)}
+ aside nav button.near{color:var(--brick)}
+ nav button svg{transition:scale .3s cubic-bezier(.3,1.7,.5,1)}
+ nav button.near svg{scale:1.18}
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){nav::before{transition:none}}
