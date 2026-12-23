@@ -82,14 +82,14 @@ function accountPanel(values){
   <div class="spread"><span class="money">${a.last?'••••　••••　'+safe(a.last):'HUF'}</span><small>${a.type?"Készpénz":"Bankszámla"}</small></div></div>`}
   <div class="line"><span>Szabadon elérhető</span>${signed(values[i])}<button data-move="${i}">Pénzmozgatás ↗</button></div>
   ${a.type?'':`<details open><summary><span>Perselyek <small>(${children.length})</small></span>${amount(held)}</summary>
-  ${children.map(p=>`<div class="pocket-row"><div class="spread"><span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions"><button data-fill="${p.id}" title="Pénz a bankszámláról a perselybe">＋ Betét</button><button data-move="${p.id}" title="Pénz a perselyből a bankszámlára">− Kivét</button><button data-pocketedit="${p.id}">Szerkesztés</button><button class="danger" data-pocketdelete="${p.id}" title="Üres persely megszüntetése">Törlés</button></div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
-  <button class="link" data-pocket="${i}">＋ Új persely</button></details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span><button data-pocketrestore="${id}">Visszaállítás</button></div>`:'').join('')}</details>`:''}`}</section>`
+  ${children.map(p=>`<div class="pocket-row"><div class="spread"><span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions"><button data-fill="${p.id}" title="Pénz a bankszámláról a perselybe">+ Betét</button><button data-move="${p.id}" title="Pénz a perselyből a bankszámlára">− Kivét</button><button data-pocketedit="${p.id}">Szerkesztés</button><button class="danger" data-pocketdelete="${p.id}" title="Üres persely megszüntetése">Törlés</button></div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
+  <button class="link" data-pocket="${i}">+ Új persely</button></details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span><button data-pocketrestore="${id}">Visszaállítás</button></div>`:'').join('')}</details>`:''}`}</section>`
  }).join('')
- return `${watchPanel(values)}<div class="tools watch-tools"><button data-bank="-1">＋ Számla vagy készpénz</button><button data-asset="-1">＋ Deviza vagy befektetés</button></div>
+ return `${watchPanel(values)}<div class="tools watch-tools"><button data-bank="-1">+ Számla vagy készpénz</button><button data-asset="-1">+ Deviza vagy befektetés</button></div>
  <div class="grid portfolio"><div class="stack">${cards}</div><div class="stack">${distribution}
  <section><h2>Devizák és befektetések</h2><p class="note">Árfolyam forintban · Frankfurter, kriptónál Coinbase és Frankfurter. A dátum a devizaárfolyam napja.</p>
  ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date} · ${a.code?safe(a.code)+(a.checked===today?'':' (frissítésre vár)'):'kézi'}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<button data-asset="${i}">Módosítás</button><button data-feature="sale${i}">Eladás</button></div>`).join('')}
- <button class="link" data-asset="-1">＋ Eszköz hozzáadása</button></section></div></div>`
+ <button class="link" data-asset="-1">+ Eszköz hozzáadása</button></section></div></div>`
 }
 const textField=(label,value='')=>`<label>${label}<input required maxlength="60" name="label" value="${safe(value)}"></label>`
 function choice(name,label,items,current){
@@ -328,7 +328,7 @@ function watchSlot(id,slot,values){
  const title=id===null?'Új persely':accounts[id].name
  const value=id===null?0:values[id]
  return `<button type="button" class="subwatch slot-${slot}" style="${seatStyle(dialLayout.bank[slot])}" data-slot="${slot}" title="${safe(title)} · Kattints a választáshoz vagy húzd át egy másik helyre">
- ${watchTrack(value,true)}<span>${safe(title)}</span><strong class="money" style="--digits:${money(value).length}">${id===null?'＋':money(value)}</strong></button>`
+ ${watchTrack(value,true)}<span>${safe(title)}</span><strong class="money" style="--digits:${money(value).length}">${id===null?'+':money(value)}</strong></button>`
 }
 function watchFace(id,values){
  const bank=id===0,a=accounts[id]

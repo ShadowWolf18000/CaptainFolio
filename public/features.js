@@ -16,7 +16,7 @@ function enhance(){
  }
  if(page===1){
   bindWatches()
-  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','＋ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
+  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','+ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Tartozások</h2>'+debts.map((d,i)=>'<div class="line"><span>'+safe(d.name)+'</span>'+amount(-d.amount,'neg')+featureButton('debt'+i,'Módosítás')+'</div>').join('')+'<p class="note">A fennálló tartozás csökkenti a nettó vagyont. A törlesztést külön könyveld és frissítsd a tartozást.</p></section>')
  }
  if(page===2){
@@ -25,7 +25,7 @@ function enhance(){
  if(page===3)view.querySelector('.hero').insertAdjacentHTML('beforeend','<div class="tools">'+featureButton('calendar','Határidő naptárba')+'</div>')
  if(page===4&&annual){
   view.querySelector('#detail').insertAdjacentHTML('beforeend',featureButton('shifts','Műszakokból számolok'))
-  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('excel','Excel')+featureButton('pdf','Nyomtatás / PDF')+featureButton('cost','＋ Kiadási sor'))
+  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('excel','Excel')+featureButton('pdf','Nyomtatás / PDF')+featureButton('cost','+ Kiadási sor'))
   const report=annualTable()
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és a számlák közötti pénzmozgások nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
  }

@@ -216,16 +216,17 @@ a{color:var(--teal);text-underline-offset:2px}
  .dial-copy{gap:3px}
  .dial h3{font-size:15px}
  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
- .metrics small{font-size:10px}
+ .metrics small{font-size:11px}
  .value{font-size:16px}
  .chart{height:82px}
  .line:has(button) span{min-width:40%}
  .spread{flex-wrap:wrap}
  .line em{white-space:normal}
  .line .icon{width:27px;height:27px}
- .line small{font-size:10.5px}
+ .line small{font-size:11.5px}
  .tools{gap:5px}
  .tools>*{flex:1}
+ .tools>button{flex:1 0 auto}
  .tools input[type=date],.tools input[type=number]{width:100%}
  .tab{flex-basis:100%}
  .tab button{flex:1}
@@ -251,7 +252,7 @@ a{color:var(--teal);text-underline-offset:2px}
 .account-list .line{padding-block:7px}
 .account-list .line:last-child{padding-bottom:6px}
 @media(min-width:801px) and (max-width:1150px){.header-actions{max-width:50%}}
-@media(max-width:540px){.header-actions{max-width:51%}.sync{max-width:100%;font-size:10px}.header-actions .primary{white-space:normal}}
+@media(max-width:540px){.header-actions{max-width:51%}.sync{max-width:100%}.header-actions .primary{white-space:normal}}
 
 /* Theme native scroll areas, including the viewport and account list. */
 :root{--thumb:#77968b;--thumb-hover:#326c62;--track:#eae7dd}
@@ -271,7 +272,7 @@ a{color:var(--teal);text-underline-offset:2px}
 section>.filters{margin:6px 0 12px}
 .filters :is(input,select,button){height:37px;box-sizing:border-box}
 .filters label{position:relative;display:block;min-width:140px}
-.filters label span{position:absolute;top:0;left:9px;transform:translateY(-50%);background:var(--paper);padding:0 4px;line-height:1.15;color:var(--muted)}
+.filters label span{position:absolute;width:auto;margin:0;top:0;left:9px;transform:translateY(-50%);background:var(--paper);padding:0 4px;line-height:1.15;color:var(--muted)}
 .filters label input[type=date]{margin:0;width:100%;min-width:0;padding:7px 9px 5px}
 .filters>select{min-width:135px;max-width:100%}
 .filters>input[type=number]{min-width:110px}
