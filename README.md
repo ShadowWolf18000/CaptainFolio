@@ -169,3 +169,6 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 - A swipe along the bottom menu follows the finger: to the right opens the item on the right. Paging is faster.
 - On phones a pocket dial is picked up by resting a finger on it for a moment.
 - Changing the theme keeps the open side menu, the scroll position and anything half typed. The sky animation plays as before.
+
+## 0.25.1 — Two icons at a time
+- When the page changes on a phone, only the icon that is left (closing) and the new one (opening) move. The icon of the open page stays open.
