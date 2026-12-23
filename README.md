@@ -178,3 +178,7 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 
 ## 0.25.3 — No halt between two pages
 - After a swipe over the page nothing is opened or drawn until the track stands still; `heading()` in `pager.js` names the page that is on its way. The two neighbours are kept painted beside the screen, and cards on phones no longer blur what is behind them.
+
+## 0.26.0 — Sliding markers
+- The marker of the side menu slides to the chosen page. Only the icon that is left and the new one move; passing over the menu with the pointer no longer starts icons.
+- Every row of tabs has the same sliding marker (`slideTabs()` in `motion.js`). A new row of tabs only needs `class="tab"`, buttons with one data attribute and `active` on the chosen one.

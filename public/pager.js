@@ -148,6 +148,7 @@ function unmount(){
  for(const pane of panes)pane.el.remove()
  panes=null;front=-1
  document.documentElement.classList.remove('paged')
+ window.turnMenu?.(nav,page)
 }
 const shade=()=>main.style.setProperty('--under',panes[front].el.scrollTop>4?1:0)
 // Two pages in the document may not share ids. The style sheet knows the resting ones as "data-was".
@@ -373,6 +374,8 @@ function move(event){
   stop(track);stop(lens);raise()
   swipe.base=coming?coming.from:0;swipe.page=heading();swipe.from=-track.x;swipe.lens=lens.x
   coming?.pane.el.classList.remove('next')
+  // After a tap on a far page its neighbour takes the place of the page that has almost left.
+  if(Math.abs(track.x)<.15)gone=gone.filter(old=>old.page===page+old.from)
   coming=null
   document.body.classList.add('paging')
   if(typeof hideChartTip==='function')hideChartTip()
@@ -477,4 +480,4 @@ window.restLens=rest
 fit()
 rest()
 })()
-;(globalThis.loadedParts??=[]).push('0.25.3')
+;(globalThis.loadedParts??=[]).push('0.26.0')
