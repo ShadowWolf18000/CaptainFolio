@@ -2,7 +2,7 @@ const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/st
 const nodes={},node=q=>nodes[q]??={setAttribute(){},classList:{toggle(){return true}},elements:{},close(){}}
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){},body:node('body')},window:{scrollTo(){}}})
 const run=s=>vm.runInContext(s,env),json=s=>JSON.parse(run('JSON.stringify('+s+')'))
-for(const name of ['ledger','forecast','planner','progress','daily','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','progress','daily','purchase','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 const load=b=>run('restoreBackup(validateBackup('+JSON.stringify(JSON.stringify(b))+'))')
 const rejects=b=>assert.throws(()=>run('validateBackup('+JSON.stringify(JSON.stringify(b))+')'))
 

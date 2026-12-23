@@ -13,7 +13,7 @@ function yearSwitch(){
  const year=planYear(),last=planIndex===plans.length-1
  return `<div class="year-step" role="group" aria-label="Év"><button type="button" data-plan="previous" aria-label="Előző év" title="Előző év" ${planIndex?'':'disabled'}>‹</button><b>${year}</b>${last?`<button type="button" data-plan="add" aria-label="${year+1} megtervezése" title="${year+1} megtervezése" ${plans.length<maxPlans?'':'disabled'}>+</button>`:'<button type="button" data-plan="next" aria-label="Következő év" title="Következő év">›</button>'}</div>`
 }
-const planTabs=()=>`<div class="tools plan-bar"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv</button><button class="${annual?'':'active'}" data-plan="current">Terv és valóság</button></div>${annual?`<details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('pdf','Nyomtatás / PDF')}${featureButton('excel','Excel')}<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button>${planIndex&&planIndex===plans.length-1?`<button class="danger" data-plan="remove">${planYear()} tervének törlése</button>`:''}</div></details>`:''}</div>`
+const planTabs=()=>`<div class="tools plan-bar"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv</button><button class="${annual||buying?'':'active'}" data-plan="current">Terv és valóság</button><button class="${!annual&&buying?'active':''}" data-plan="buy">Belefér?</button></div>${annual?`<details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('pdf','Nyomtatás / PDF')}${featureButton('excel','Excel')}<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button>${planIndex&&planIndex===plans.length-1?`<button class="danger" data-plan="remove">${planYear()} tervének törlése</button>`:''}</div></details>`:''}</div>`
 const hours=m=>Math.floor(m/60)+' ó '+String(m%60).padStart(2,'0')+' p'
 const signed=n=>amount(n,n<0?'neg':'pos')
 let planLines=[]
@@ -129,7 +129,7 @@ document.addEventListener('click',event=>{
 function planAction(action){
  if(action==="save")return exportPlan()
  if(action==="load")return importPlan()
- if(['year','current'].includes(action)){annual=action==='year';factMonth=null;draw();return}
+ if(['year','current','buy'].includes(action)){annual=action==='year';buying=action==='buy';factMonth=null;draw();return}
  if(!isNaN(Number(action))){
   selectedMonth=Number(action);draw()
   document.querySelector('.months [data-plan="'+action+'"]')?.focus?.({preventScroll:true})
@@ -192,4 +192,4 @@ function importPlan(){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.19.0')
+;(globalThis.loadedParts??=[]).push('0.20.0')
