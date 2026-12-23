@@ -731,4 +731,34 @@ aside button svg *{transform-box:view-box}
 .pocket-face .pocket-icon{width:max(13px,15cqw);height:max(13px,15cqw);color:#a83f28}
 .dial-copy .pocket-icon{width:17px;height:17px;margin-right:6px;color:var(--brick)}
 @media(prefers-reduced-motion:no-preference){.icon-field svg{transition:transform .35s cubic-bezier(.3,1.9,.5,1)}.icon-field label:hover svg{transform:scale(1.18) rotate(-6deg)}}
-:root{--release:"0.13.1"}
+/* Plan and actual spending */
+.plan-year,.year-step{display:flex;align-items:center;gap:10px}
+.year-step b{font:400 19px var(--display);min-width:46px;text-align:center}
+.year-step button{width:36px;height:36px;padding:0;font-size:19px;line-height:1}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.facts-side{display:grid;gap:var(--gap);align-content:start;min-width:0}
+.fact-month{text-align:center;align-self:start}
+.fact-dial{width:min(100%,400px);aspect-ratio:1;margin:-4px auto -14px}
+.fact-dial .face strong{font-size:min(14cqw,calc(100cqw / var(--digits)))}
+.fact-dial .face span{font-size:max(12px,5cqw);color:#4f443c}
+.fact-dial .neg{color:#a33d27}
+.mask .fact-dial .face-text{filter:blur(8px)}
+.year-end{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.year-end .value{font-size:clamp(20px,2vw,27px)}
+.cost-bar{margin-top:15px;font-size:14px}
+.cost-bar em{font-style:normal;font-weight:600}
+.cost-bar .spread>span:first-child{overflow-wrap:anywhere}
+.cost-bar .spread>span:last-child{white-space:nowrap}
+.bar{position:relative;height:9px;margin-top:6px;border-radius:9px;background:var(--pale);box-shadow:inset 0 1px 3px #0002}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--brick)}
+.bar u{position:absolute;inset:-4px auto -4px;width:2px;border-radius:2px;background:var(--fg)}
+.mask .bar{filter:blur(8px)}
+.loose{margin-top:20px}
+.fact-months>button[aria-pressed]{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr));gap:10px;align-items:center;width:100%;margin-top:8px;padding:10px 18px;border-radius:18px;text-align:right}
+.fact-months>button b{font:400 16px var(--display);text-align:left}
+.fact-months>button small{display:block;color:inherit;opacity:.75}
+.fact-months em{font-style:normal;font-weight:600}
+.fact-months>button[aria-pressed=true]{outline:2px solid var(--brick);outline-offset:-2px}
+@media(max-width:900px){.facts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.fact-months>button[aria-pressed]{padding:10px 13px;grid-template-columns:minmax(0,1fr) auto minmax(78px,auto)}.fact-months>button small{white-space:nowrap}.annual>.spread{flex-wrap:wrap}.plan-year{flex:1;justify-content:space-between}}
+:root{--release:"0.14.0"}

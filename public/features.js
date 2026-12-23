@@ -72,9 +72,9 @@ async function dailyQuotes(manual=false){
  if(manual)alert(failures?'Egyes árfolyamok nem elérhetők. Ezeknél megmaradt az előző érték.':'Az árfolyamok frissültek.')
 }
 function annualTable(){
- const data=forecast(plan)
+ const data=planForecast()
  return [['Hónap','Fizetett perc A','Fizetett perc B','Bevétel A','Bevétel B','Kiadás','Elkülönítés','Szabad A','Szabad B','Nettó A','Nettó B','Tény nettó','Tény bevétel','Tény kiadás',...plan.costs],...data.map((r,i)=>{
-  const items=entries.filter(e=>e.kind!=='transfer'&&e.date.startsWith('2027-'+String(i+1).padStart(2,'0')))
+  const items=entries.filter(e=>e.kind!=='transfer'&&e.date.startsWith(planYear()+'-'+String(i+1).padStart(2,'0')))
   const [a,b]=r.cases
   return [months[i],a.minutes,b.minutes,a.income,b.income,r.spent,plan.rows[i].reserved,a.free,b.free,a.income-r.spent,b.income-r.spent,items.length?sum(items.map(net)):'',...['income','expense'].map(kind=>sum(items.filter(e=>e.kind===kind).map(e=>e.amount))),...plan.rows[i].costs]
  })]
@@ -89,7 +89,7 @@ document.addEventListener('click',e=>{
  if(id==='rates')dailyQuotes(true)
  if(id==='password')changePassword()
  if(id==='pdf'){for(const part of document.querySelectorAll('.plan-more'))part.open=true;window.print()}
- if(id==='excel')download('CaptainFolio-2027.xlsx',workbook(annualTable()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+ if(id==='excel')download('CaptainFolio-'+planYear()+'.xlsx',workbook(annualTable(),planYear()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
  if(id==='csv')exportCsv()
  if(id==='import')importCsv()
  if(id==='categories')categoryEditor()
@@ -121,7 +121,7 @@ function shifts(){
  const field=(key,label,value,max)=>'<label>'+label+'<input type="number" min="0" max="'+max+'" required name="'+key+'" value="'+value+'"></label>'
  const fields=['A','B'].map((code,i)=>'<h2>'+code+' terv</h2><div class="spread">'+field('full'+i,'Teljes nap',0,31)+field('short'+i,'Rövid nap',0,31)+'</div>'+field('other'+i,'Egyéb fizetett perc',0,44640)).join('')
  editor(months[selectedMonth]+' · műszakkalkulátor',field('duration','Teljes műszak (perc)',480,1440)+field('pause','Fizetetlen szünet teljes napon (perc)',0,1440)+field('short','Rövid nap (fizetett perc)',240,1440)+fields+'<small>Mindkét terv fizetett munkaidejét lecseréli a megadott hónapban. A szabadnapokat hagyd ki a darabszámból.</small>',d=>{
-  const days=new Date(2027,selectedMonth+1,0).getDate()
+  const days=daysInMonth(planYear(),selectedMonth)
   const minutes=[0,1].map(i=>d['full'+i]*(d.duration-d.pause)+d['short'+i]*d.short+Number(d['other'+i]))
   if(+d.pause>+d.duration||minutes.some((m,i)=>m>days*1440||+d['full'+i]+ +d['short'+i]>days))return 'Ellenőrizd a szünetet és a napok számát.'
   r.minutes=minutes
@@ -176,4 +176,4 @@ function balanceCsv(){
  }
  field.click()
 }
-;(globalThis.loadedParts??=[]).push('0.13.1')
+;(globalThis.loadedParts??=[]).push('0.14.0')
