@@ -60,3 +60,26 @@ assert.equal(blocked.status,502)
 assert.equal(blocked.headers.has('Set-Cookie'),false)
 assert.equal(requests,4)
 console.log('Workers compatibility, empty password, invalid credentials and redirect checks passed')
+
+// A busy or unavailable provider must not end the session, and a rotated refresh token is never lost.
+let databaseCalls=0,tokenStatus=503,databaseStatus=503
+globalThis.fetch=async url=>{
+ if(url.includes('token?'))return tokenStatus===200?Response.json({access_token:'new',refresh_token:'rotated'}):new Response('',{status:tokenStatus})
+ return new Response('',{status:databaseCalls++===0?401:databaseStatus})
+}
+for(const [status,expected] of [[503,502],[429,429]]){
+ databaseCalls=0;tokenStatus=status
+ const response=await post('load',{},cookie)
+ assert.equal(response.status,expected)
+ assert.equal(response.headers.has('Set-Cookie'),false)
+}
+assert.equal((await post('login',credentials)).status,429)
+databaseCalls=0;tokenStatus=400
+const denied=await post('load',{},cookie)
+assert.equal(denied.status,401)
+assert(denied.headers.getSetCookie().every(s=>s.includes('Max-Age=0')))
+databaseCalls=0;tokenStatus=200
+const rotated=await post('load',{},cookie)
+assert.equal(rotated.status,502)
+assert.deepEqual(rotated.headers.getSetCookie().map(s=>s.split(';')[0]),['__Host-cf-access=new','__Host-cf-refresh=rotated'])
+console.log('Provider outages keep the session and rotated tokens')

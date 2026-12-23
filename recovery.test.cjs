@@ -1,36 +1,5 @@
 // Date rules, validation before saving, and recovery of damaged snapshots. Fictional data only.
-const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
-const html=fs.readFileSync('public/index.html','utf8')
-const scripts=[...html.matchAll(/<script src="(.*?)">/g)].map(match=>match[1].split('?')[0])
-const settle=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve))}
-// Start the client against a mocked gateway. "prepare" may change the stored payload first.
-async function start(prepare=()=>{}){
- const nodes={},files=[],server={db:null,saves:0}
- const node=q=>nodes[q]??={hidden:false,classList:{add(){},remove(){},toggle(){return true},contains(){return false}},elements:{},style:{},querySelector:node,insertAdjacentHTML(){},setAttribute(){},addEventListener(){},showModal(){},close(){}}
- const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({click(){}}),body:node('body')},location:{protocol:'https:',hash:'',pathname:'/',replace(){}},window:node('window'),console,setInterval(){},setTimeout(){},AbortSignal,URLSearchParams,confirm:()=>true,alert(){},
-  Blob:class{constructor(parts){files.push(parts.join(''))}},URL:{createObjectURL:()=>'blob:test',revokeObjectURL(){}}})
- const run=s=>vm.runInContext(s,env)
- env.fetch=async(url,params)=>{
-  const body=JSON.parse(params.body)
-  if(body.action==='load')return Response.json(server.db)
-  if(body.action==='logout'&&server.logout)await server.logout
-  if(body.action!=='save')return Response.json({})
-  server.saves++
-  if(server.db.revision!==body.revision)return new Response('',{status:409})
-  server.db={revision:server.db.revision+1,payload:body.payload}
-  return Response.json({revision:server.db.revision})
- }
- for(const file of scripts){
-  if(file==='cloud.js'){
-   const payload=JSON.parse(run('JSON.stringify(snapshot())'))
-   prepare(payload)
-   server.db={revision:1,payload}
-  }
-  run(fs.readFileSync('public/'+file,'utf8'))
- }
- await settle()
- return {run,node,server,files}
-}
+const assert=require('node:assert/strict'),{start,settle}=require('./test-client.cjs')
 // Submit the transaction form the way the browser does, with the given field values.
 function submit(app,values,id=-1){
  app.values={kind:'expense',label:'Teszt',amount:'1000',account:'0',category:'0',url:'',...values}

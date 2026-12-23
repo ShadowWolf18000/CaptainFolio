@@ -10,6 +10,7 @@ export async function onRequest({request,env}){
  const base=env.SUPABASE_URL.replace(/\/$/,'')
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base))return reply(503)
  const updateCookies=(a='',r='')=>{
+  headers.delete('Set-Cookie')
   headers.append('Set-Cookie',cookie(ACCESS,a))
   headers.append('Set-Cookie',cookie(REFRESH,r))
  }
@@ -51,8 +52,11 @@ export async function onRequest({request,env}){
    await call('/auth/v1/logout','POST',{},data.token)
    updateCookies();return reply(200)
   }
+  let unavailable=0
   async function getSession(grant,body){
    const result=await auth('token?grant_type='+grant,body)
+   // An unavailable or busy provider says nothing about the credentials.
+   if(result.status===429||result.status>=500){unavailable=result.status===429?429:502;return false}
    if(!result.ok)return false
    const session=await result.json()
    access=session.access_token;refresh=session.refresh_token
@@ -60,13 +64,19 @@ export async function onRequest({request,env}){
   }
   if(action==='login'){
    if(typeof data.password!=='string'||!data.password||typeof data.email!=='string'||!data.email.trim())return reply(400)
-   if(!await getSession('password',{email:data.email,password:data.password}))return expire()
+   if(!await getSession('password',{email:data.email,password:data.password}))return unavailable?reply(unavailable):expire()
   }
   if(!access||!refresh)return expire()
   const table='/rest/v1/captain_state'
   const check=()=>call(table+'?select=revision'+(['login','load'].includes(action)?',payload':''),'GET',null,access)
   let result=await check()
-  if(result.status===401&&await getSession('refresh_token',{refresh_token:refresh}))result=await check()
+  if(result.status===401){
+   if(await getSession('refresh_token',{refresh_token:refresh})){
+    // The old refresh token is used up. Keep the new one even if a later step fails.
+    updateCookies(access,refresh)
+    result=await check()
+   }else if(unavailable)return reply(unavailable)
+  }
   if(!result.ok)return result.status===401?expire():reply(502)
   const [row]=await result.json()
   if(!row)return expire()
