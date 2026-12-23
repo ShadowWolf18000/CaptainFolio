@@ -37,7 +37,8 @@ footer b:after{content:'';display:block;width:12px;height:12px;border-radius:50%
 [aria-checked=true]>svg{color:var(--brick)}
 [aria-checked=true] b:after{transform:translateX(12px)}
 #signout{color:var(--red)}
-main{margin-left:calc(var(--rail) + 14px);padding:26px clamp(18px,2.6vw,40px) 40px;max-width:1560px;overflow-x:clip}
+/* Centred in the space beside the rail, also on very wide windows. */
+main{--side:calc(var(--rail) + 14px);margin-left:calc(var(--side) + max(0px,(100% - var(--side) - 1560px)/2));padding:26px clamp(18px,2.6vw,40px) 40px;max-width:1560px;overflow-x:clip}
 header,.spread{justify-content:space-between}
 header{margin-bottom:17px;gap:12px}
 .header-actions{justify-content:flex-end;flex-wrap:wrap}
