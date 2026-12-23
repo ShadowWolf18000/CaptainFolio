@@ -49,4 +49,4 @@ document.addEventListener('click',event=>{
  else summaryMonth=to
  draw()
 })
-;(globalThis.loadedParts??=[]).push('0.26.0')
+;(globalThis.loadedParts??=[]).push('0.26.1')

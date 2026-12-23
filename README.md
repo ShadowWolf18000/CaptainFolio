@@ -182,3 +182,7 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 ## 0.26.0 — Sliding markers
 - The marker of the side menu slides to the chosen page. Only the icon that is left and the new one move; passing over the menu with the pointer no longer starts icons.
 - Every row of tabs has the same sliding marker (`slideTabs()` in `motion.js`). A new row of tabs only needs `class="tab"`, buttons with one data attribute and `active` on the chosen one.
+
+## 0.26.1 — Home screen icon in two flat colours
+- iOS turns the icon into glass by itself and offers web apps no separate clear, dark or tinted version. It removes the background colour, so the cream bars on the cream icon lost their outer halves. The icon is now one light mark on one brick background.
+- iOS keeps the old picture until the app is deleted from the home screen and added again.

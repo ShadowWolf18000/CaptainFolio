@@ -66,4 +66,4 @@ document.addEventListener('click',event=>{
  else if(action==='on')switchWidget(true)
  else if(confirm('Kikapcsolod a widgetet? A telefonodon lévő kód többé nem kap adatot.'))switchWidget(false)
 })
-;(globalThis.loadedParts??=[]).push('0.26.0')
+;(globalThis.loadedParts??=[]).push('0.26.1')
