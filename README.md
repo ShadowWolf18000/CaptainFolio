@@ -58,6 +58,13 @@ A save that fails because of the network or the server is retried after 5, 15, 4
 An unchanged login no longer writes to the database. When the idle hour ends with unsaved changes, the page is hidden, one last save is attempted, and logout follows within seconds. If changes may be lost, only a timestamp is kept in localStorage, and the next login shows a warning. No financial data is stored in the browser.
 The gateway reports a busy or unavailable Supabase as 429 or 502 instead of logging the owner out, and keeps a rotated refresh token even if the request fails later. `test-client.cjs` is the shared mock client for `recovery.test.cjs` and `save.test.cjs`.
 
+## 0.9.5 — Small interface fixes
+
+- Transaction filters survive edits and saves; they reset when another page is opened.
+- Dark mode and hidden amounts are remembered in this browser (`cf.theme`, `cf.mask`; no financial data).
+- Captain Text: the space is no longer widened by tabular figures, and → and ↗ are part of the font.
+- Date filter labels no longer cover the field border; the smallest phone text is larger and settings buttons fit their labels.
+
 ## 0.9.4 — Version history
 `database/history.sql` is an additive migration. Apply it once after schema.sql and owner.sql; running it again is safe. A trigger archives each replaced snapshot in the same transaction as the save. Clients can only read their own versions. The newest 30 versions stay, plus the last one of each of the past 30 days. Above 100 MB in total the oldest are removed, except the newest 3.
 Beállítások és súgó lists the versions. Restoring one is an ordinary save with a new revision, so the current state is archived first. Until the migration is applied, the panel says that history is not enabled and everything else works as before. History lives in the same database, so downloaded full backups are still needed.

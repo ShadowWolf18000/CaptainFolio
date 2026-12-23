@@ -43,7 +43,7 @@ function calendarLink(label,date){
 function subscriptions(){
  const active=schedules.filter(s=>!s.paused&&s.start<=today&&(!s.end||s.end>=today))
  const annual=sum(active.map(s=>s.amount*12/s.interval))
- return `<section class="hero"><div class="spread"><h2>Előfizetések</h2><button class="primary" data-sub="-1">＋ Új előfizetés</button></div>
+ return `<section class="hero"><div class="spread"><h2>Előfizetések</h2><button class="primary" data-sub="-1">+ Új előfizetés</button></div>
  <div class="metrics"><div><small>Aktív</small><span class="value">${active.length} db</span></div><div><small>Havi átlag</small><span class="value money">${money(Math.round(annual/12))}</span></div><div><small>Éves díj mai árakon</small><span class="value money">${money(annual)}</span></div></div></section>
  <div class="stack report">${due()}<section><h2>Rendszeres fizetések</h2>
  ${schedules.map((s,i)=>{

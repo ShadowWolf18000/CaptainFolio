@@ -25,7 +25,7 @@ const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAl
 const amount=(n,style='')=>'<em class="money '+style+'">'+money(n)+'</em>'
 const badge=i=>'<div class="icon">'+icon(i)+'</div>'
 const go=(id,label)=>'<button class="link" data-page="'+id+'">'+label+' →</button>'
-let page=0,edit=-1
+let page=0,edit=-1,filters={}
 const targets=[290000,400000,300000]
 const labels=['Havi költési keret','Utazási cél','Vésztartalék']
 const entries=[
@@ -80,6 +80,7 @@ function rows(items){
 }
 function draw(){
  if(page!==1)lastWatchPage=false
+ if(page!==2)filters={}
  today=localDate(new Date());month=today.slice(0,7)
  $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
  refreshQueue()
@@ -103,7 +104,14 @@ function draw(){
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
  renderTubes()
- if(page===2)for(const el of document.querySelectorAll('.tools input,.tools select'))el.oninput=()=>$('#list').innerHTML=rows(filtered())
+ if(page===2){
+  // Every save redraws the page, so the filters have to survive it.
+  for(const el of document.querySelectorAll('.tools input,.tools select')){
+   if(filters[el.id])el.value=filters[el.id]
+   el.oninput=()=>{filters[el.id]=el.value;$('#list').innerHTML=rows(filtered())}
+  }
+  if(Object.values(filters).some(Boolean))$('#list').innerHTML=rows(filtered())
+ }
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
 const numberField=(key,label,value,min=1)=>'<label>'+label+' (Ft)<input name="'+key+'" type="number" min="'+min+'" max="999999999" value="'+value+'" required></label>'
@@ -185,7 +193,18 @@ document.addEventListener('click',event=>{
  }else return
  draw()
 })
-for(const [id,cls] of [['theme','dark'],['mask','mask']])$('#'+id).onclick=e=>{e.currentTarget.setAttribute('aria-checked',String(document.body.classList.toggle(cls)));if(cls==='dark')renderTubes()}
+for(const [id,cls] of [['theme','dark'],['mask','mask']]){
+ const button=$('#'+id)
+ const show=()=>button.setAttribute('aria-checked',String(document.body.classList.toggle(cls)))
+ button.onclick=()=>{
+  show()
+  try{localStorage.setItem('cf.'+id,document.body.classList.contains(cls)?'1':'')}catch{}
+  if(cls==='dark')renderTubes()
+ }
+ let stored=''
+ try{stored=localStorage.getItem('cf.'+id)}catch{}
+ if(stored)show()
+}
 $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
 $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()
