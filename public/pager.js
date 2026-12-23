@@ -8,33 +8,62 @@ const moving=()=>phone.matches&&!calm()
 const locked=()=>document.body.classList.contains('locked')
 const clamp=(value,low,high)=>Math.max(low,Math.min(high,value))
 
-// Springs. "x" runs to "goal" with speed "v" in units per second. One frame loop moves all of them.
-const running=new Set()
-let clock=0
-function frame(now){
- const time=Math.min(.05,(now-clock)/1000)
- clock=now
- for(const spring of [...running]){
-  for(let left=time;left>0;left-=.004){
-   const dt=Math.min(left,.004)
-   spring.v+=(spring.force*(spring.goal-spring.x)-spring.drag*spring.v)*dt
-   spring.x+=spring.v*dt
+// Springs. "x" goes to "goal" with speed "v" in units per second. The whole way is worked out at once
+// and handed to the browser as an animation, so it stays smooth while the new page is being drawn.
+const step=1/60
+function route(spring,goal){
+ // From a standstill the pull grows softly. A finger that lets go hands its speed over at once.
+ let {x,v,up=0}=spring,lead=Math.abs(v)<.3?x:goal
+ const way=[{x,v,up}]
+ while(way.length<150&&(Math.abs(goal-x)>.0008||Math.abs(v)>.01||up>.004)){
+  for(let i=0;i<4;i++){
+   const dt=step/4
+   lead+=(goal-lead)*dt/.07
+   v+=(spring.force*(lead-x)-2*Math.sqrt(spring.force)*v)*dt
+   x+=v*dt
+   up+=((Math.abs(goal-x)>.12?1:0)-up)*dt/.08
   }
-  const done=Math.abs(spring.goal-spring.x)<.0015&&Math.abs(spring.v)<.02
-  if(done){spring.x=spring.goal;spring.v=0;running.delete(spring)}
-  spring.show()
-  if(done)spring.done?.()
+  way.push({x,v,up})
  }
- if(running.size)requestAnimationFrame(frame)
+ way.push({x:goal,v:0,up:0})
+ return way
 }
-function run(spring,goal,v=spring.v){
- spring.goal=goal;spring.v=v
- if(!running.size)requestAnimationFrame(now=>{clock=now;requestAnimationFrame(frame)})
- running.add(spring)
+// Reads where a running spring is now.
+function read(spring){
+ const {way}=spring,at=(spring.moves[0].currentTime||0)/1000/step,i=Math.min(way.length-1,Math.floor(at)),a=way[i],b=way[Math.min(way.length-1,i+1)],part=Math.min(1,at-i)
+ for(const key of ['x','v','up'])spring[key]=a[key]+(b[key]-a[key])*part
 }
-function stop(spring){running.delete(spring);spring.v=0}
-// "bounce" 1 stops without passing the goal, a smaller number swings over it.
-const spring=(force,bounce,show,done)=>({x:0,v:0,goal:0,force,drag:2*bounce*Math.sqrt(force),show,done})
+function run(spring,goal,v=0){
+ stop(spring)
+ spring.v=v;spring.way=route(spring,goal)
+ const timing={duration:(spring.way.length-1)*step*1000,fill:'forwards'}
+ const moves=spring.moves=spring.animate(spring.way,timing)
+ const tick=()=>{
+  if(spring.moves!==moves)return
+  if(moves[0].playState==='finished'){
+   stop(spring)
+   Object.assign(spring,{x:goal,up:0})
+   spring.show();spring.done()
+   return
+  }
+  read(spring);spring.watch?.()
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+}
+// Catches a spring where it is, and returns its speed.
+function stop(spring){
+ let speed=0
+ if(spring.moves){
+  read(spring);speed=spring.v
+  const moves=spring.moves
+  spring.moves=null
+  spring.show()
+  for(const move of moves)move.cancel()
+ }
+ spring.v=0
+ return speed
+}
 
 // The speed of a finger over its last moment, in pixels per second.
 function tracker(){
@@ -49,26 +78,32 @@ function tracker(){
  }
 }
 
-// The lens. It lifts off while it moves and stretches with its speed, like a drop.
-const lift=spring(420,.7,showLens),lens=spring(210,.68,showLens,()=>{if(!hold?.active&&!swipe?.active)land()})
-let hold=null,swipe=null
-function showLens(){
- const pull=Math.min(.3,Math.abs(lens.v)*.028),up=lift.x
- nav.style.setProperty('--at',lens.x.toFixed(4))
- nav.style.setProperty('--wide',(1+up*.1+pull).toFixed(4))
- nav.style.setProperty('--tall',(1+up*.16-pull*.45).toFixed(4))
- const near=nav.classList.contains('held')?Math.round(lens.x):-1
- ;[...nav.children].forEach((button,i)=>button.classList.toggle('near',i===near))
+// The lens. It lifts off while it moves ("up") and stretches a little with its speed.
+const shape=({x,v,up})=>{
+ const pull=Math.min(.12,Math.abs(v)*.014)
+ return {translate:`calc(${x.toFixed(4)}*(100% + 4px))`,scale:`${(1+up*.06+pull).toFixed(4)} ${(1+up*.1-pull*.5).toFixed(4)}`}
 }
-function raise(){nav.classList.add('held');run(lift,1)}
-function land(){nav.classList.remove('held');run(lift,0)}
+const lens={x:0,v:0,up:0,force:95,show:showLens,watch:markLens,
+ animate:(way,timing)=>[nav.animate(way.map(shape),{...timing,pseudoElement:'::before'})],
+ done(){if(!swipe?.active)nav.classList.remove('held');markLens()}}
+let hold=null,swipe=null
+function markLens(){
+ const near=nav.classList.contains('held')?Math.round(lens.x):-1
+ ;[...nav.children].forEach((button,i)=>{if(button.classList.contains('near')!==(i===near))button.classList.toggle('near',i===near)})
+}
+function showLens(){
+ const {translate,scale}=shape(lens)
+ nav.style.setProperty('--at',translate);nav.style.setProperty('--size',scale)
+ markLens()
+}
+const raise=()=>nav.classList.add('held')
 // Each redraw calls this first. It also brings the pane of the page to the front if the page changed
 // without a tap on the menu. Settings have no item in the menu, so the lens fades out there.
 function rest(){
  if(panes&&front!==page){clear();activate(page);settle()}
- nav.classList.toggle('away',page>last&&!hold?.active)
- if(page>last||hold?.active||swipe?.active||running.has(lens))return
- lens.x=lens.goal=page
+ nav.classList.toggle('away',page>last)
+ if(page>last||swipe?.active||lens.moves)return
+ lens.x=page
  showLens()
 }
 
@@ -134,21 +169,21 @@ function activate(next){
 function keepGliding(pane){
  const now=performance.now(),speed=pane.finger.speed(now)
  if(now-pane.moved>150||Math.abs(speed)<80||calm())return
- const run=pane.glide=now
+ const turn=pane.glide=now
  let at=pane.el.scrollTop,v=speed,last=0
- const step=time=>{
-  if(pane.glide!==run||!panes)return
+ const roll=time=>{
+  if(pane.glide!==turn||!panes)return
   const dt=last?Math.min(.05,(time-last)/1000):0
   last=time
   at+=v*dt;v*=Math.exp(-dt/.4)
   pane.el.scrollTop=at
-  if(Math.abs(v)>12&&at>0&&at<pane.el.scrollHeight-pane.el.clientHeight)requestAnimationFrame(step)
+  if(Math.abs(v)>12&&at>0&&at<pane.el.scrollHeight-pane.el.clientHeight)requestAnimationFrame(roll)
  }
  setTimeout(()=>{
   // Still moving on its own: nothing to do.
   if(performance.now()-pane.moved<45&&Math.abs(pane.el.scrollTop-at)>1)return
   at=pane.el.scrollTop
-  requestAnimationFrame(step)
+  requestAnimationFrame(roll)
  },70)
 }
 // Panes out of sight stay in the picture until they stop gliding.
@@ -168,19 +203,20 @@ function settle(){
 
 // The track. "track.x" is the distance of the front pane from the middle, in screen widths. The panes
 // that leave lie at a fixed distance "from" it.
-const track=spring(150,.9,showTrack,finish)
+const track={x:0,v:0,force:95,show:showTrack,done:finish,
+ animate:(way,timing)=>[{pane:panes[front],from:0},...gone].map(({pane,from})=>pane.el.animate(way.map(({x})=>look(x+from)),timing))}
 let gone=[]
-function pose(el,at){
+function look(at){
  const far=Math.min(1,Math.abs(at))
- el.style.transform=at?`perspective(1100px) translateX(${(at*innerWidth).toFixed(2)}px) rotateY(${(clamp(at,-1,1)*-18).toFixed(3)}deg) scale(${(1-far*.09).toFixed(4)})`:'none'
- el.style.opacity=(1-far*.45).toFixed(3)
+ return {transform:`perspective(1100px) translateX(${(at*innerWidth).toFixed(2)}px) rotateY(${(clamp(at,-1,1)*-18).toFixed(3)}deg) scale(${(1-far*.09).toFixed(4)})`,opacity:(1-far*.45).toFixed(3)}
 }
 function showTrack(){
- pose(panes[front].el,track.x)
- for(const old of gone)pose(old.pane.el,track.x+old.from)
+ Object.assign(panes[front].el.style,look(track.x))
+ for(const old of gone)Object.assign(old.pane.el.style,look(track.x+old.from))
 }
 function clear(){
- gone=[];track.x=track.goal=0;stop(track)
+ stop(track)
+ gone=[];track.x=0
  if(document.body.classList.contains('paging'))document.body.classList.remove('paging')
  for(const pane of panes||[]){pane.el.style.transform='';pane.el.style.opacity=''}
 }
@@ -214,65 +250,49 @@ function leave(target){
 // Runs before the click changes the page (motion.js).
 window.turnPage=target=>{
  if(!panes||calm()||target===page||locked())return false
+ // A second tap on the way keeps the speed of the first.
+ const speed=stop(track)
  leave(target)
  if(swipe?.active)return true
- run(track,0)
- if(target<=last&&!hold?.active){
-  if(page>last){lens.x=target;stop(lens)}
-  raise();run(lens,target)
+ run(track,0,speed)
+ if(target<=last){
+  const roll=stop(lens)
+  if(page>last){lens.x=target;showLens()}
+  raise();run(lens,target,roll)
  }
  return true
 }
 const choose=at=>nav.children[at]?.click()
 
-// A finger on the menu picks the lens up, and the pages follow it.
+// A swipe along the menu goes one page on, like a swipe over the page: to the right opens the item on
+// the left. Nothing happens past the first and the last one.
 let swallow=false,waiting=0
 nav.addEventListener('pointerdown',event=>{
- if(event.isPrimary&&phone.matches){
-  swallow=false
-  if(panes)keepGliding(panes[front])
-  hold={x:event.clientX,id:event.pointerId,active:false,finger:tracker()}}
+ if(!event.isPrimary||!phone.matches)return
+ swallow=false
+ if(panes)keepGliding(panes[front])
+ hold={x:event.clientX,y:event.clientY,id:event.pointerId,used:false}
 })
 nav.addEventListener('pointermove',event=>{
- if(!hold||event.pointerId!==hold.id)return
- hold.finger.add(event.clientX,event.timeStamp)
- const first=nav.children[0].getBoundingClientRect(),end=nav.children[last].getBoundingClientRect()
- hold.step=(end.x-first.x)/last
- if(!hold.active){
-  if(Math.abs(event.clientX-hold.x)<8)return
-  hold.active=true
-  nav.setPointerCapture(hold.id)
-  nav.classList.remove('away')
-  stop(lens);raise()
- }
- const at=clamp((event.clientX-first.x-first.width/2)/hold.step,-.15,last+.15)
- lens.x=at;lens.v=hold.finger.speed(event.timeStamp)/hold.step
- showLens()
- // A quick finger only passes over the items. A slower one turns the pages on its way.
- const near=clamp(Math.round(at),0,last)
- if(near!==page&&Math.abs(lens.v)<7&&moving())choose(near)
+ if(!hold||hold.used||event.pointerId!==hold.id)return
+ const dx=event.clientX-hold.x
+ if(Math.abs(dx)<22||Math.abs(dx)<Math.abs(event.clientY-hold.y))return
+ hold.used=true
+ nav.setPointerCapture(hold.id)
+ const target=page-Math.sign(dx)
+ if(page<=last&&target>=0&&target<=last)choose(target)
 })
-const release=done=>event=>{
+nav.addEventListener('pointerup',event=>{
  if(!hold||event.pointerId!==hold.id)return
- const {active,finger,step}=hold
+ const {used}=hold
  hold=null
- if(!active&&(!done||event.pointerType==='mouse'))return
+ if(!used&&event.pointerType==='mouse')return
  // The browser may send a click for the same touch. It must not open another page.
  swallow=true;clearTimeout(waiting);waiting=setTimeout(()=>swallow=false,400)
- if(!active){
-  // A tap counts when the finger lifts. While a page glides, browsers often leave out the click.
-  const button=event.target.closest('button')
-  if(button)button.click()
-  return
- }
- // The lens rolls on with the speed of the finger and stops at the item it would reach.
- const v=done?finger.speed(event.timeStamp)/step:0,target=clamp(Math.round(lens.x+v*.16),0,last)
- if(target!==page)choose(target)
- if(moving())run(lens,target,clamp(v,-22,22))
- else{stop(lens);stop(lift);lift.x=0;nav.classList.remove('held');rest()}
-}
-nav.addEventListener('pointerup',release(true))
-nav.addEventListener('pointercancel',release(false))
+ // A tap counts when the finger lifts. While a page glides, browsers often leave out the click.
+ if(!used)event.target.closest('button')?.click()
+})
+nav.addEventListener('pointercancel',()=>hold=null)
 nav.addEventListener('click',event=>{if(swallow&&event.isTrusted){event.stopPropagation();event.preventDefault()}},true)
 
 // A sideways swipe over the page. Whatever moves sideways itself keeps its own gesture, and so does
@@ -316,10 +336,10 @@ function move(event){
   choose(page+way)
   swipe.at=track.x
  }
- // Where no page follows, the track only gives a little.
+ // Where no page follows, the track stands still.
  const [low,high]=range()
- track.x=swipe.at<low?low+(swipe.at-low)*.25:swipe.at>high?high+(swipe.at-high)*.25:swipe.at
- lens.x=clamp(page-track.x,-.15,last+.15);lens.v=-swipe.finger.speed(event.timeStamp)/innerWidth
+ track.x=swipe.at=clamp(swipe.at,low,high)
+ lens.x=clamp(page-track.x,0,last);lens.up+=(1-lens.up)*.2
  showTrack();showLens()
 }
 // The track can stop with the real page in the middle or with the copy beside it.
@@ -337,7 +357,7 @@ function end(event,done){
  if(!active)return
  const [low,high]=range(),goal=Math.abs(v)>.35?(v>0?high:low):track.x-low<high-track.x?low:high
  const target=clamp(page-goal,0,last)
- run(track,goal,clamp(v,-7,7));run(lens,target,clamp(-v,-7,7))
+ run(track,goal,clamp(v,-5,5));run(lens,target,clamp(-v,-5,5))
 }
 function letGo(event){if(!event.touches.length)end(event,true)}
 function cancel(event){end(event,false)}
@@ -358,4 +378,4 @@ window.restLens=rest
 fit()
 rest()
 }
-;(globalThis.loadedParts??=[]).push('0.23.0')
+;(globalThis.loadedParts??=[]).push('0.24.0')

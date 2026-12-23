@@ -157,3 +157,8 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 - The bottom menu lies outside the panes and reacts when the finger lifts, so the first tap counts even while a page is gliding. A tap on the open page's item goes back to the top.
 - Pages and the glass lens hang on springs. They follow the finger, keep its speed and can be caught midway. Dragging along the menu turns the pages with it.
 - Coming back to the app checks for a new release and loads it, if nothing is open or unsaved. An app on a home screen could otherwise run an old release for days.
+
+## 0.24.0 — Calmer menu
+- On wide windows the open menu pushes the page aside instead of covering it. Below 1150 px the page slides as a whole.
+- On phones the lens sits exactly on its button while it is raised, and it moves without swinging over. The whole way of a page or the lens is worked out first and runs as a browser animation, so drawing the new page cannot make it jump.
+- A swipe along the bottom menu opens the neighbouring page: to the right the item on the left, to the left the item on the right. This replaces dragging the lens. Pages and lens stop at both ends.

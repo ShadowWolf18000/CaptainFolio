@@ -143,6 +143,8 @@ function paintViews(){
  }
 }
 function dialFrame(time){
+ // While pages slide on a phone, the hands wait (pager.js). Drawing them would make the slide stutter.
+ if(document.body.classList.contains('paging')){lastFrame=time;dialLoop=requestAnimationFrame(dialFrame);return}
  const elapsed=Math.min(.05,(time-lastFrame)/1000)
  // A device that cannot keep up keeps the dials but gives up the moving light.
  if(lastFrame&&time-lastFrame>45&&++slowFrames>12){lightAllowed=false;lightTarget=[0,0]}
@@ -187,4 +189,4 @@ document.addEventListener('pointermove',event=>{
  lightTarget=[event.clientX/window.innerWidth*2-1,1-event.clientY/window.innerHeight*2]
  wakeDials()
 })
-;(globalThis.loadedParts??=[]).push('0.23.0')
+;(globalThis.loadedParts??=[]).push('0.24.0')
