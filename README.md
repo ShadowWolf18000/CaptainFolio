@@ -88,3 +88,10 @@ To remove it: drop the trigger captain_archive on public.captain_state, then the
 
 ## 0.10.1
 Pages are centred beside the menu rail on windows wider than about 1640 px.
+
+## 0.11.0 — Glass, motion, clearer transactions and planner
+- Surfaces are tinted glass in the existing colours (`style.css`). The dial shader gained a glass edge, a deeper recess and a raised middle plate; dials lean slightly towards the pointer.
+- `transactions.js` owns the transactions page: a filter panel with removable chips, entries grouped by day, and the trash as a separate view.
+- `motion.js` holds movement that CSS alone cannot do: the throw into the trash, sunset and moonrise between themes (View Transitions, instant where unsupported), and light following the pointer. Reduced motion switches all of it off.
+- The planner keeps its chart. A month is picked from the chart or the tiles and edited in place while the results update; a month can be copied to the later ones. The large tables are closed until needed.
+- The logo leads to the overview. The snapshot format is unchanged.

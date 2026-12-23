@@ -1,0 +1,112 @@
+// The transactions page: a slim bar on top, filters in a panel, entries grouped by day and the
+// trash as a view of its own. The chosen filters live in "filters", so a redraw keeps them.
+let filterOpen=false,trashOpen=false,listLimit=150
+const filterFields={search:'',filter:'',category:'',bankFilter:'',since:'',until:'',minimum:'',maximum:''}
+const entryKinds=[['','Mind'],['expense','Kiadás'],['income','Bevétel'],['transfer','Átvezetés']]
+const uiIcon=(name,extra='')=>`<svg class="ui-icon ${extra}" viewBox="0 0 24 24" aria-hidden="true">${{
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+ filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+ trash:'<g class="lid"><path d="M4 7h16M9 7V4h6v3"/></g><path d="M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+ more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+ edit:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+ copy:'<path d="M4 12h15M13 6l6 6-6 6"/>'
+}[name]}</svg>`
+function periodRange(name){
+ const year=+today.slice(0,4),index=+today.slice(5,7)-1
+ if(name==='year')return [year+'-01-01',year+'-12-31']
+ const first=index-(name==='last'?1:0)
+ return [localDate(new Date(year,first,1)),localDate(new Date(year,first+1,0))]
+}
+const periods=[['this','Ez a hónap'],['last','Múlt hónap'],['year','Idén']]
+function filtered(){
+ const f={...filterFields,...filters},text=f.search.toLowerCase()
+ return sorted().filter(e=>e.label.toLowerCase().includes(text)&&
+  (!f.filter||e.kind===f.filter)&&(!f.category||e.category===+f.category)&&
+  (!f.bankFilter||e.account===+f.bankFilter||e.kind==='transfer'&&e.target===+f.bankFilter)&&
+  (!f.since||e.date>=f.since)&&(!f.until||e.date<=f.until)&&
+  e.amount>=+f.minimum&&(!f.maximum||e.amount<=+f.maximum))
+}
+// The active filters except the search text, each with the keys that it clears.
+function activeFilters(){
+ const day=date=>date.replaceAll('-','.')+'.',f=filters,list=[]
+ if(f.filter)list.push(['filter',entryKinds.find(([key])=>key===f.filter)[1]])
+ if(f.category)list.push(['category',categories[+f.category]])
+ if(f.bankFilter)list.push(['bankFilter',accounts[+f.bankFilter].name])
+ const period=f.since&&f.until&&periods.find(([key])=>periodRange(key).join()===[f.since,f.until].join())
+ if(period)list.push(['since,until',period[1]])
+ else if(f.since||f.until)list.push(['since,until',(f.since?day(f.since):'')+' – '+(f.until?day(f.until):'')])
+ if(f.minimum||f.maximum)list.push(['minimum,maximum',f.minimum&&f.maximum?money(+f.minimum)+' – '+money(+f.maximum):f.minimum?'legalább '+money(+f.minimum):'legfeljebb '+money(+f.maximum)])
+ return list
+}
+function dayTitle(date){
+ if(date===today)return 'Ma'
+ if(date===daysAgo(1))return 'Tegnap'
+ return new Date(date+'T12:00:00').toLocaleDateString('hu-HU',{month:'long',day:'numeric',weekday:'long',...(date.slice(0,4)===today.slice(0,4)?{}:{year:'numeric'})})
+}
+function dayList(items){
+ if(!items.length)return '<p class="empty">Nincs a feltételeknek megfelelő tétel.</p>'
+ const days=new Map()
+ for(const item of items.slice(0,listLimit))days.set(item.date,[...days.get(item.date)||[],item])
+ return [...days].map(([date,list])=>`<div class="day"><h3>${dayTitle(date)}</h3>${rows(list)}</div>`).join('')+
+ (items.length>listLimit?`<button type="button" data-ledger="more">Továbbiak mutatása (${items.length-listLimit})</button>`:'')
+}
+function ledgerTotals(items){
+ const total=kind=>sum(items.filter(e=>e.kind===kind).map(e=>e.amount))
+ const income=total('income'),expense=total('expense')
+ return [['Bevétel',income,'pos'],['Kiadás',-expense,'neg'],['Különbség',income-expense,'']].map(([label,n,style])=>`<div><small>${label}</small><span class="value money ${style}">${money(n)}</span></div>`).join('')+`<div><small>Tételek</small><span class="value">${items.length} db</span></div>`
+}
+function transactionsPage(){
+ const bin=`<button type="button" id="trashButton" class="bin-button" data-ledger="trash" aria-pressed="${trashOpen}">${uiIcon('trash')}<span>Lomtár</span>${trash.length?`<b class="count">${trash.length}</b>`:''}</button>`
+ if(trashOpen)return `<div class="ledger-bar"><button type="button" data-ledger="trash">${uiIcon('back')}Vissza a tranzakciókhoz</button></div>
+ <section><h2>Lomtár</h2><p class="note">Az ide dobott tételek nem számítanak bele az egyenlegekbe. Bármelyiket visszaállíthatod.</p>
+ ${trash.map((e,i)=>`<div class="line"><span>${safe(e.label)}<small>${e.date.replaceAll('-','.')}.</small></span>${amount(e.kind==='transfer'?e.amount:net(e))}<button data-restore="${i}">Visszaállítás</button></div>`).reverse().join('')||'<p class="empty">A lomtár üres.</p>'}</section>`
+ return `<div class="ledger-bar tools"><label class="search-box">${uiIcon('search')}<input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"></label>
+ <button type="button" id="filterButton" data-ledger="filter" aria-expanded="${filterOpen}" aria-controls="filterPanel">${uiIcon('filter')}<span>Szűrők</span><b class="count" id="filterCount" hidden></b></button>${bin}
+ <details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('csv','CSV mentése')}${featureButton('import','CSV beolvasása')}</div></details>
+ <div id="filterPanel" class="filter-panel" ${filterOpen?'':'hidden'}>
+ <div class="filter-group"><h3>Típus</h3><div class="tab" id="kindTabs"></div></div>
+ <div class="filter-group"><h3>Időszak</h3><div class="chips">${periods.map(([key,label])=>`<button type="button" class="chip" data-period="${key}">${label}</button>`).join('')}</div>
+ <div class="pair"><label>Ettől<input id="since" type="date"></label><label>Eddig<input id="until" type="date"></label></div></div>
+ <div class="filter-group pair"><label>Számla<select id="bankFilter"><option value="">Minden számla</option>${options(accounts.map(a=>a.name))}</select></label>
+ <label>Kategória<select id="category"><option value="">Minden kategória</option>${options(categories)}</select></label></div>
+ <div class="filter-group pair"><label>Legalább (Ft)<input id="minimum" type="number" min="0"></label><label>Legfeljebb (Ft)<input id="maximum" type="number" min="0"></label></div>
+ <div class="spread"><button type="button" class="link" data-ledger="clear">Szűrők törlése</button><button type="button" class="primary" data-ledger="filter">Kész</button></div></div></div>
+ <div id="chips" class="chips"></div>
+ <section class="ledger-totals metrics" id="totals"></section>
+ <section class="ledger-list"><div id="list"></div></section>`
+}
+// Shows the current filters in the fields, the chips, the totals and the list.
+function showTransactions(){
+ for(const el of document.querySelectorAll('.tools input,.tools select')){
+  const value=filters[el.id]||''
+  if(el.value!==value)el.value=value
+  el.oninput=()=>{filters[el.id]=el.value;listLimit=150;showTransactions()}
+ }
+ const items=filtered(),active=activeFilters(),count=$('#filterCount')
+ count.textContent=active.length;count.hidden=!active.length
+ $('#kindTabs').innerHTML=entryKinds.map(([key,label])=>`<button type="button" data-kind="${key}" aria-pressed="${(filters.filter||'')===key}" class="${(filters.filter||'')===key?'active':''}">${label}</button>`).join('')
+ $('#chips').innerHTML=active.map(([keys,label])=>`<button type="button" class="chip" data-unfilter="${keys}" title="Szűrő törlése">${safe(label)}${uiIcon('close')}</button>`).join('')
+ $('#totals').innerHTML=ledgerTotals(items)
+ $('#list').innerHTML=dayList(items)
+}
+document.addEventListener('click',event=>{
+ // A click elsewhere closes the open menu and the filter panel.
+ for(const menu of document.querySelectorAll('details.menu[open]'))if(!event.target.closest('summary')||!menu.contains(event.target))menu.open=false
+ const inBar=event.target.closest('.ledger-bar'),d=event.target.closest('button')?.dataset||{}
+ const toggle=open=>{filterOpen=open;$('#filterPanel').hidden=!open;$('#filterButton').setAttribute('aria-expanded',String(open))}
+ if(page!==2||dialog.open)return
+ if(d.ledger==='filter')return toggle(!filterOpen)
+ if(d.ledger==='trash'){trashOpen=!trashOpen;filterOpen=false;return draw()}
+ if(d.kind!==undefined)filters.filter=d.kind
+ else if(d.period)[filters.since,filters.until]=periodRange(d.period)
+ else if(d.unfilter)for(const key of d.unfilter.split(','))filters[key]=''
+ else if(d.ledger==='clear')filters={search:filters.search}
+ else if(d.ledger==='more')listLimit+=300
+ else{if(filterOpen&&!inBar&&event.target.isConnected)toggle(false);return}
+ showTransactions()
+})
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
+})

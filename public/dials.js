@@ -1,4 +1,4 @@
-// Renders the clock dials with one WebGL2 fragment shader. Each dial is a matte case, a recessed
+// Renders the clock dials with one WebGL2 fragment shader. Each dial is a tinted glass case, a recessed
 // face with minutes and hours, and a hand that runs round towards the goal. One hidden context
 // paints all scenes and copies them into plain canvases. Amounts stay HTML text above the canvas.
 // Frames are painted only while something moves. Without WebGL the CSS and SVG dials remain.
@@ -25,38 +25,51 @@ void main(){
    vec2 u=q/r,w=u/max(length(u),1e-4);float e=px/r,t=length(u),an=mod(atan(u.x,u.y)+T,T);
    vec3 l3=normalize(vec3(L,1.2));
    #define cov(x) smoothstep(e,-e,x)
-   // matte case: one rounded lip in the dial's own colour family
-   float b=clamp((t-.965)/.035,-1.,1.);vec3 n=normalize(vec3(w*b*.8,1.));
-   vec3 m=rimC*mix(.62,1.18,smoothstep(.25,1.,dot(n,l3)));
+   float side=dot(w,normalize(L));
+   // case: a round ring of tinted glass. Light enters on one side and gathers on the other.
+   float b=clamp((t-.965)/.035,-1.,1.);vec3 n=normalize(vec3(w*b*1.7,1.));
+   vec3 m=rimC*mix(.50,1.16,smoothstep(-.1,1.,dot(n,l3)));
+   m+=rimC*vec3(1.,.85,.75)*.30*(1.-b*b)*smoothstep(.1,1.,-side);
+   m+=vec3(1.,.95,.9)*(.75*pow(max(dot(n,normalize(l3+vec3(0,0,1))),0.),60.)*smoothstep(-.2,.9,side)+.16*smoothstep(.6,.95,b)*smoothstep(.2,1.,-side));
    // recessed face
    float in1=cov(t-.93);
    vec3 f=faceC;float ray=h1(vec2(floor(an*90.),3.));
    f*=1.+.035*cos(2.*(an-.67))+.010*(ray-.5);              // faint brushed sweep
    f*=mix(.955,1.,cov(t-.735));                            // outer ring sits a step lower
    f*=1.+.10*(cov(abs(t-.735+.004*dot(w,L)/length(L))-.0035))*(-dot(w,L));
-   f*=1.-.42*smoothstep(-.085,.0,length(u+L*.030)-.93)*smoothstep(-.6,.9,dot(w,L)+.25);
+   f*=1.-.52*smoothstep(-.115,.0,length(u+L*.040)-.93)*smoothstep(-.7,.9,side+.25);
+   // the middle is a raised, softly domed plate with its own shadow on the ring
+   f*=1.-.20*(1.-cov(t-.735))*smoothstep(.055,-.02,length(u+L*.026)-.735);
+   f*=1.+.05*cov(t-.735)*dot(u,normalize(L))/.735;
+   f+=.16*smoothstep(.016,.0,abs(t-.722))*max(side,0.);f*=1.-.13*smoothstep(.016,.0,abs(t-.722))*max(-side,0.);
    // scale: minutes, hours, doubled at twelve
    float mi=bar(marks(an,60.,t),t,.0042,.862,.905),fine=smoothstep(34.,62.,r*unit);
    f=mix(f,markC,.62*fine*cov(mi));
    float top=min(an,T-an)*t,hs=marks(an,12.,t);
    float ho=top<.12?bar(abs(top-.026),t,.0125,.775,.905):bar(hs,t,.0125,.795,.905);
-   vec2 us=u+L*.014;float ts=length(us),as=mod(atan(us.x,us.y)+T,T),tp=min(as,T-as)*ts;
+   vec2 us=u+L*.020;float ts=length(us),as=mod(atan(us.x,us.y)+T,T),tp=min(as,T-as)*ts;
    float hh=tp<.12?bar(abs(tp-.026),ts,.0125,.775,.905):bar(marks(as,12.,ts),ts,.0125,.795,.905);
-   f*=1.-.26*smoothstep(.012,-.012,hh);
+   f*=1.-.32*smoothstep(.016,-.014,hh);
    f=mix(f,markC*mix(.86,1.1,smoothstep(-.012,.012,dot(vec2(w.y,-w.x),L)*hs)),cov(ho));
    if(V[i]>.003){
     float g=V[i]*T;
     f=mix(f,handC,cov(max(abs(t-.735)-.0085,(an-g)*t)));
     // a short hand rises from the arc to the scale and leaves the middle free for the amount
     vec2 hd=vec2(sin(g),cos(g));
-    for(int k=0;k<2;k++){vec2 v=k==0?u+L*.026:u;float y=dot(v,hd),x=abs(dot(v,vec2(hd.y,-hd.x)));
+    for(int k=0;k<2;k++){vec2 v=k==0?u+L*.036:u;float y=dot(v,hd),x=abs(dot(v,vec2(hd.y,-hd.x)));
      float wd=mix(.034,.003,clamp((y-.73)/.17,0.,1.));
      float ha=max(x-wd,max(.73-y,y-.90));
      if(k==0)f*=1.-.34*smoothstep(.022,-.018,ha);
      else f=mix(f,handC*(dot(v,vec2(hd.y,-hd.x))*dot(vec2(hd.y,-hd.x),L)>0.?1.12:.86),cov(ha));}
    }
-   // the glass: one broad, barely visible fall of light
-   f+=.035*smoothstep(.93,.2,length(u-L*.42))*(1.-.5*night);
+   // the domed glass: a bright crescent towards the light, its echo opposite, a clear rim.
+   // The middle stays calm, because the amounts are read there.
+   vec2 ld=normalize(L);
+   float crescent=smoothstep(.930,.920,t)*smoothstep(.925,.955,length(u+ld*.035))*smoothstep(.35,.95,side);
+   float echo=smoothstep(.930,.920,t)*smoothstep(.915,.950,length(u-ld*.030))*smoothstep(.60,.98,-side);
+   f=mix(f,vec3(1.,.99,.97),.75*crescent+.55*echo);
+   f+=.05*smoothstep(.93,.2,length(u-ld*.42))*(1.-.5*night);
+   f=mix(f,vec3(1),.18*smoothstep(.010,.0,abs(t-.922)));
    m=mix(m,f,in1);
    m+=(h1(gl_FragCoord.xy*.37)-.5)*.010;
    float a=smoothstep(px,-px,d);c=vec4(mix(c.rgb,m,a),c.a+(1.-c.a)*a);

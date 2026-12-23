@@ -10,6 +10,14 @@ const paths = [
 'M3 9l9-6 9 6z M5 12v6m7-6v6m7-6v6M3 21h18'
 ]
 const icon = i => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'
+// Menu icons in movable parts. The motion is in style.css.
+const navIcon=i=>'<svg class="nav-icon nav-icon-'+i+'" viewBox="0 0 24 24" aria-hidden="true">'+[
+ '<rect class="q1" x="3" y="3" width="7" height="7" rx="1.2"/><rect class="q2" x="14" y="3" width="7" height="7" rx="1.2"/><rect class="q3" x="3" y="14" width="7" height="7" rx="1.2"/><rect class="q4" x="14" y="14" width="7" height="7" rx="1.2"/>',
+ '<path class="note" d="M7 9V5h9v4"/><path class="flap" d="M3.5 7.5V6a2.5 2.5 0 012.5-2.5h11v4"/><path class="purse" d="M3 7.5h15.5A1.5 1.5 0 0120 9v10.5a1.5 1.5 0 01-1.5 1.5H5a2 2 0 01-2-2z"/><path class="clasp" d="M21 12.5h-5v3.5h5z"/>',
+ '<path class="there" d="M4 7h16l-4-4"/><path class="back" d="M20 17H4l4 4"/>',
+ '<g class="spin"><path d="M4 12a8 8 0 0114-5l2 3m0-5v5h-5"/><path d="M20 12a8 8 0 01-14 5l-2-3m0 5v-5h5"/></g>',
+ '<path class="streaks" d="M-2 9h4M-3 13h4M-2 17h4"/><g class="car"><path d="M3 19a10 10 0 1118 0z"/><path d="M5.5 11.5l1.5 1M12 6.5v1.5M18.5 11.5l-1.5 1"/><path class="needle" d="M12 15.5l4.5-5"/></g>'
+][i]+'</svg>'
 const pages=['Áttekintés','Vagyon és számlák','Tranzakciók','Rendszeres fizetések','Tervező','Beállítások']
 const accounts=[{name:'Főszámla',opening:553000,type:0,shade:0,last:'4826'},{name:'Készpénz',opening:84000,type:1,shade:2,last:''},{name:'Utazási persely',opening:200000,type:2,parent:0},{name:'Vésztartalék',opening:225000,type:2,parent:0}]
 const defaultCategories=['Élelmiszer','Otthon','Közlekedés','Szabadidő','Egészség','Digitális szolgáltatás','Munka','Egyéb']
@@ -71,10 +79,10 @@ function accountsView(){
  return '<section class="account-summary"><div class="spread"><h2>Számláim</h2>'+go(1,'Összes ('+active.length+')')+'</div><div class="account-list">'+active.map(a=>'<div class="line">'+badge(a.type===2?7:a.type===0?8:1)+'<span>'+safe(a.name)+'<small>'+(a.type===2?safe(accounts[a.parent].name)+' · Persely':a.type===1?'Készpénz':'Szabad egyenleg')+'</small></span>'+amount(values[a.i])+'</div>').join('')+'</div></section>'
 }
 function rows(items){
- return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
+ return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+(page===2?'':e.date.replaceAll('-','.')+'. · ')+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<span class="row-actions"><button data-edit="'+e.id+'" title="Szerkesztés" aria-label="'+safe(e.label)+' szerkesztése">'+uiIcon('edit')+'</button><button data-delete="'+e.id+'" title="Lomtárba" aria-label="'+safe(e.label)+' lomtárba">'+uiIcon('trash')+'</button></span>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
- if(page!==2)filters={}
+ if(page!==2){filters={};filterOpen=trashOpen=false;listLimit=150}
  today=localDate(new Date());month=today.slice(0,7)
  $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
  refreshQueue()
@@ -84,7 +92,10 @@ function draw(){
  const metrics=[['Szabad egyenleg',sum(values.filter((v,i)=>accounts[i].type!==2))],['Havi bevétel',income],['Havi kiadás',spent]]
  const dials=dashboardGauges(spent,values)
  const hero='<section class="hero"><div><small>Nettó vagyon</small><strong class="money">'+money(total)+'</strong></div>'+graph()+(assets.length?'<small>A grafikon az eszközöket végig a jelenlegi értékükön mutatja.</small>':'')+'<div class="metrics">'+metrics.map(([label,n])=>'<div><small>'+label+'</small><span class="value money">'+money(n)+'</span></div>').join('')+'</div></section>'
- $('nav').innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'" aria-current="'+(page===i?'page':'false')+'" class="'+(page===i?'active':'')+'">'+icon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
+ // The buttons stay in place between redraws, so that their animations can finish.
+ const nav=$('nav')
+ if(nav.children?.length!==5)nav.innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'">'+navIcon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
+ for(const [i,button] of [...nav.children||[]].entries()){button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')}
  $('h1').textContent=pages[page]
  $('#arrange').hidden=page!==0
  let html=''
@@ -93,7 +104,7 @@ function draw(){
   recent:'<section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'
  })
  if(page===1)html=accountPanel(values)
- if(page===2)html='<section><div class="tools filters"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
+ if(page===2)html=transactionsPage()
  if(page===3)html=subscriptions()
  if(page===4)html=planTabs()+(annual?annualView():dials+'<section class="report">'+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+safe(name)+'</span>'+amount(n)+'</div>').join('')+'</section>')
  if(page===5)html=backupPanel()+(typeof historyPanel==='function'&&typeof online!=='undefined'?historyPanel():'')+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejlécben látod. Helyi módban letöltéssel menthetsz.</p></section>'
@@ -101,14 +112,7 @@ function draw(){
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
  redrawDials()
- if(page===2){
-  // Every save redraws the page, so the filters have to survive it.
-  for(const el of document.querySelectorAll('.tools input,.tools select')){
-   if(filters[el.id])el.value=filters[el.id]
-   el.oninput=()=>{filters[el.id]=el.value;$('#list').innerHTML=rows(filtered())}
-  }
-  if(Object.values(filters).some(Boolean))$('#list').innerHTML=rows(filtered())
- }
+ if(page===2&&!trashOpen)showTransactions()
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
 const numberField=(key,label,value,min=1)=>'<label>'+label+' (Ft)<input name="'+key+'" type="number" min="'+min+'" max="999999999" value="'+value+'" required></label>'
@@ -211,8 +215,13 @@ function applyTheme(){
  const choice=recall('cf.theme')
  setMode('theme','dark',choice===null?!!deviceTheme?.matches:!!choice)
 }
-function chooseTheme(choice){remember('cf.theme',choice);applyTheme();if(page===5)draw()}
-deviceTheme?.addEventListener?.('change',applyTheme)
+function chooseTheme(choice){
+ remember('cf.theme',choice)
+ const change=()=>{applyTheme();if(page===5)draw()}
+ // motion.js lets the sun set or rise around the change.
+ if(typeof changeSky==='function')changeSky(choice===null?!!deviceTheme?.matches:!!choice,change);else change()
+}
+deviceTheme?.addEventListener?.('change',event=>{if(recall('cf.theme')===null&&typeof changeSky==='function')changeSky(event.matches,applyTheme);else applyTheme()})
 $('#theme').onclick=()=>chooseTheme(document.body.classList.contains('dark')?'':'1')
 $('#mask').onclick=()=>{
  const on=!document.body.classList.contains('mask')
