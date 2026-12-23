@@ -245,3 +245,4 @@ document.addEventListener('visibilitychange',()=>{
  if(recovery===null&&today!==localDate(new Date())&&!dialog.open){draw();dailyQuotes()}
 })
 initCloud()
+;(globalThis.loadedParts??=[]).push('0.13.1')

@@ -107,3 +107,6 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 ## 0.13.0 — Phone dials and slower entrances
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
+
+## 0.13.1 — No mixed releases
+For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.13\.1/0.14.0/g' public/index.html public/*.js public/style.css`.

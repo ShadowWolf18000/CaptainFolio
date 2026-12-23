@@ -102,3 +102,4 @@ document.addEventListener('click',event=>{
  const theme=event.target.closest('button')?.dataset.theme
  if(theme&&!dialog.open)chooseTheme({auto:null,light:'',dark:'1'}[theme])
 })
+;(globalThis.loadedParts??=[]).push('0.13.1')
