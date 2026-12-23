@@ -210,7 +210,10 @@ function setMode(id,cls,on){
 const deviceTheme=window.matchMedia?.('(prefers-color-scheme: dark)')
 function applyTheme(){
  const choice=recall('cf.theme')
- setMode('theme','dark',choice===null?!!deviceTheme?.matches:!!choice)
+ const dark=choice===null?!!deviceTheme?.matches:!!choice
+ setMode('theme','dark',dark)
+ // The bars of the phone around the installed app take the colour of the page.
+ $('meta[name=theme-color]')?.setAttribute('content',dark?'#110e0d':'#faf8f5')
 }
 function chooseTheme(choice){
  remember('cf.theme',choice)
@@ -237,4 +240,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.13.1')
+;(globalThis.loadedParts??=[]).push('0.14.0')

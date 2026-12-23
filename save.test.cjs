@@ -11,6 +11,28 @@ async function open(prepare){
 }
 async function main(){
  {
+  // Coming back to a page that stayed open: take over changes from another device.
+  const app=await open()
+  const payload={...app.server.db.payload,targets:[9,9,9]}
+  app.server.answers={touch:()=>Response.json({revision:app.server.db.revision})}
+  app.run('page=3;draw()')
+  app.server.db={revision:5,payload}
+  await app.run('refreshOnReturn()');await settle()
+  assert.equal(app.run('revision'),5);assert.equal(app.run('targets[0]'),9);assert.equal(app.run('page'),3)
+  assert.equal(app.server.saves,0)
+  // Unsaved changes stay, and a change made during the check stays too.
+  app.server.save=502
+  edit(app,77);await settle()
+  app.server.db={revision:6,payload}
+  await app.run('refreshOnReturn()')
+  assert.equal(app.run('targets[0]'),77)
+  const late=await open()
+  late.server.answers={touch:()=>{late.run('targets[0]=88');return Response.json({revision:9})}}
+  await late.run('refreshOnReturn()')
+  assert.equal(late.run('targets[0]'),88);assert.equal(late.server.requests.filter(r=>r==='load').length,1)
+  console.log('Returning to the page loads changes from elsewhere and never drops local ones')
+ }
+ {
   const app=await open()
   const stored=JSON.stringify(app.server.db.payload)
   const again=await open(payload=>{const next=reorder(JSON.parse(stored));for(const key of Object.keys(payload))delete payload[key];Object.assign(payload,next)})

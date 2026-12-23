@@ -731,4 +731,11 @@ aside button svg *{transform-box:view-box}
 .pocket-face .pocket-icon{width:max(13px,15cqw);height:max(13px,15cqw);color:#a83f28}
 .dial-copy .pocket-icon{width:17px;height:17px;margin-right:6px;color:var(--brick)}
 @media(prefers-reduced-motion:no-preference){.icon-field svg{transition:transform .35s cubic-bezier(.3,1.9,.5,1)}.icon-field label:hover svg{transform:scale(1.18) rotate(-6deg)}}
-:root{--release:"0.13.1"}
+:root{--release:"0.14.0"}
+
+/* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
+   field with letters below 16 px gets the focus. */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+@media(max-width:800px){nav{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}
+@media(min-width:801px){aside{left:calc(14px + env(safe-area-inset-left))}}
+@media(pointer:coarse){input,select,textarea{font-size:16px}}
