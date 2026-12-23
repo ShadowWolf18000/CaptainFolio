@@ -2,18 +2,21 @@ let plan=samplePlan,annual=true,selectedMonth=0
 const planTabs=()=>`<div class="tools plan-bar"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv · 2027</button><button class="${annual?'':'active'}" data-plan="current">Aktuális havi keret</button></div>${annual?`<details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('pdf','Nyomtatás / PDF')}${featureButton('excel','Excel')}<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button></div></details>`:''}</div>`
 const hours=m=>Math.floor(m/60)+' ó '+String(m%60).padStart(2,'0')+' p'
 const signed=n=>amount(n,n<0?'neg':'pos')
+let planLines=[]
 function trend(data){
  const values=data.flatMap(r=>r.cases.map(c=>c.free))
  const low=Math.min(0,...values),high=Math.max(0,...values)
  const y=v=>195-170*(v-low)/(high-low||1)
  const x=i=>90+60*i
+ planLines=[0,1].map(j=>data.map((r,i)=>[x(i),y(r.cases[j].free)]))
  const ticks=[high,0,low].filter((v,i,a)=>a.indexOf(v)===i && (!v||Math.abs(y(v)-y(0))>18))
- return `<div class="scroll"><svg class="trend" viewBox="0 0 790 235" role="img" aria-label="Szabad egyenleg havonta, ezer forintban">
+ return `<div class="scroll" data-chart="plan"><svg class="trend" viewBox="0 0 790 235" role="img" aria-label="Szabad egyenleg havonta, ezer forintban">
  ${ticks.map(v=>`<path d="M80 ${y(v)}h690" stroke="currentColor" opacity=".25" stroke-dasharray="4 6"/><text x="70" y="${y(v)+4}" text-anchor="end">${Math.round(v/1000)}</text>`).join('')}
  <rect x="${x(selectedMonth)-21}" y="7" width="42" height="202" fill="currentColor" opacity=".07" rx="12"/>
  ${['currentColor','var(--hero-line)'].map((color,j)=>`<polyline points="${data.map((r,i)=>x(i)+','+y(r.cases[j].free)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${j?'7 4':'none'}"/>
- ${data.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.cases[j].free)}" r="${i===selectedMonth?6:3}" fill="${color}"/>`).join('')}`).join('')}
- ${months.map((m,i)=>`<text x="${x(i)}" y="228" text-anchor="middle">${m.slice(0,3)}</text><rect class="month-hit" data-month="${i}" x="${x(i)-30}" y="0" width="60" height="235" rx="12"><title>${m}</title></rect>`).join('')}</svg></div>`
+ ${data.map((r,i)=>`<circle data-dot="${i}" cx="${x(i)}" cy="${y(r.cases[j].free)}" r="${i===selectedMonth?6:3}" fill="${color}"/>`).join('')}`).join('')}
+ <path class="chart-part"/>
+ ${months.map((m,i)=>`<text x="${x(i)}" y="228" text-anchor="middle">${m.slice(0,3)}</text><rect class="month-hit" data-month="${i}" x="${x(i)-30}" y="0" width="60" height="235" rx="12"/>`).join('')}</svg></div>`
 }
 // The numbers of the plan. They are refreshed while the owner types, the fields are left alone.
 function planParts(){

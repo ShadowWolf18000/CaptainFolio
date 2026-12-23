@@ -4,7 +4,7 @@ const node=q=>nodes[q]??={setAttribute(){},classList:{toggle(){return true}},ele
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){},body:node('body')},window:{scrollTo(){}}})
 const run=s=>vm.runInContext(s,env)
 const json=s=>JSON.parse(JSON.stringify(run(s)))
-for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','files','overview','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 // Legacy snapshots map the existing goals without changing the ledger.
 run('const old=JSON.parse(JSON.stringify(snapshot()));delete old.preferences.goalAccounts')
 assert.deepEqual(json('validateBackup(JSON.stringify(old)).preferences.goalAccounts'),[2,3])

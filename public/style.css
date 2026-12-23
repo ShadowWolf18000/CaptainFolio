@@ -103,8 +103,8 @@ label{display:block;margin:9px 0;font-size:12px}
 label>*{width:100%;display:block;margin-top:4px}
 .goal-field{border:1px solid var(--line);border-radius:13px;background:var(--surface);padding:10px 12px;margin:9px 0}
 [hidden]{display:none!important}
-.mask :is(.money,.meter .face-text,.chart,input[type=number],input[name=last],.trend){filter:blur(8px);user-select:none;transition:none}
-.mask :is(.trend,.chart){pointer-events:none}
+.mask :is(.money,.meter .face-text,input[type=number],input[name=last],.trend,.chart-box){filter:blur(8px);user-select:none;transition:none}
+.mask :is(.trend,.chart-box){pointer-events:none}
 .tab{padding:4px;background:var(--pale);border-radius:99px;gap:3px}
 .tab button{padding:6px 9px;background:transparent;border:none;font-size:12px}
 .tab .active{background:var(--action)}
@@ -537,6 +537,7 @@ aside button svg{overflow:visible}
 aside button svg *{transform-box:view-box}
 .nav-icon-1 .note{opacity:0}
 .nav-icon-1 .flap{transform-origin:4px 7px}
+.nav-icon-2{overflow:hidden!important}.there{--way:1}.back{--way:-1}
 .nav-icon-3 .spin{transform-origin:12px 12px}
 .nav-icon-4 .streaks{opacity:0}
 .nav-icon-4 .needle{transform-origin:12px 15.5px}
@@ -562,9 +563,9 @@ aside button svg *{transform-box:view-box}
  aside button:is(:hover,:focus-visible,.played){
   .q1{transform:translate(-2px,-2px)}.q2{transform:translate(2px,-2px)}.q3{transform:translate(-2px,2px)}.q4{transform:translate(2px,2px)}
   .flap{transform:rotate(-26deg)}.note{opacity:1;transform:translateY(-3px)}.clasp{transform:translateX(1.5px)}
-  .there{animation:there .8s ease-in-out infinite}.back{animation:there .8s ease-in-out infinite reverse}
-  .spin{animation:spin .42s linear infinite}
-  .needle{animation:rev 1.4s cubic-bezier(.5,0,.3,1) infinite}.car{transform:translateX(1px) skewX(-7deg)}.streaks{animation:streak .38s linear infinite}
+  .there,.back{animation:pass 1.05s both}
+  .spin{animation:spin 1.25s both}
+  .needle{animation:rev 1.3s both}.streaks{animation:streak .5s ease-out .28s 2}
   .sun{animation:sunny 5s linear infinite}
   .pupil{animation:look 1.6s ease-in-out infinite}
   .knob-a{transform:translateX(-8px)}.knob-b{transform:translateX(8px)}
@@ -594,10 +595,11 @@ aside button svg *{transform-box:view-box}
  .arriving>:nth-child(2){animation-delay:.05s}.arriving>:nth-child(3){animation-delay:.1s}.arriving>:nth-child(n+4){animation-delay:.14s}
  .filter-panel,.menu[open]>div{animation:drop .22s cubic-bezier(.2,1.2,.4,1);transform-origin:90% 0}
 }
-@keyframes there{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2.5px)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes rev{0%{transform:rotate(-95deg)}55%{transform:rotate(38deg)}62%{transform:rotate(30deg)}69%{transform:rotate(40deg)}76%{transform:rotate(32deg)}84%{transform:rotate(38deg)}100%{transform:rotate(-95deg)}}
-@keyframes streak{0%{transform:translateX(4px);opacity:0}40%{opacity:.9}100%{transform:translateX(-5px);opacity:0}}
+/* The arrow leaves on its own side, comes back from the other one and springs to rest. */
+@keyframes pass{0%{transform:none;animation-timing-function:cubic-bezier(.6,-.2,.9,.6)}40%{transform:translateX(calc(24px*var(--way)))}40.01%{transform:translateX(calc(-24px*var(--way)));animation-timing-function:cubic-bezier(.1,.6,.4,1)}72%{transform:translateX(calc(2.6px*var(--way)));animation-timing-function:ease-in-out}84%{transform:translateX(calc(-1.3px*var(--way)));animation-timing-function:ease-in-out}93%{transform:translateX(calc(.5px*var(--way)))}100%{transform:none}}
+@keyframes spin{0%{transform:none;animation-timing-function:cubic-bezier(.45,0,.35,1)}70%{transform:rotate(742deg);animation-timing-function:ease-in-out}83%{transform:rotate(710deg);animation-timing-function:ease-in-out}93%{transform:rotate(724deg)}100%{transform:rotate(720deg)}}
+@keyframes rev{0%{transform:none;animation-timing-function:ease-in-out}24%{transform:rotate(-85deg);animation-timing-function:cubic-bezier(.5,0,.3,1)}72%{transform:rotate(9deg);animation-timing-function:ease-in-out}84%{transform:rotate(-4deg)}93%{transform:rotate(1.5deg)}100%{transform:none}}
+@keyframes streak{0%{transform:translateX(2.5px);opacity:0}45%{opacity:.6}100%{transform:translateX(-3px);opacity:0}}
 @keyframes sunny{to{transform:rotate(360deg)}}
 @keyframes cradle{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(11deg)}}
 @keyframes look{0%,100%{transform:none}25%{transform:translateX(-2.5px)}70%{transform:translateX(2.5px)}}
@@ -634,3 +636,80 @@ aside button svg *{transform-box:view-box}
 [data-sky]::view-transition-new(sky){animation:none;mix-blend-mode:normal}
 @keyframes veil{from{mask-position:0 100%}to{mask-position:0 0}}
 @keyframes dawn{from{mask-position:0 0}to{mask-position:0 100%}}
+
+/* Chart points and tooltip */
+.chart-box{position:relative;margin:9px 4px 6px;border-radius:6px;touch-action:pan-y;cursor:crosshair}
+.chart-box .chart{margin:0}
+[data-chart] [data-dot]{pointer-events:none;transition:scale .2s cubic-bezier(.3,1.9,.5,1)}
+.chart-box i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:currentColor}
+.chart-box .on{scale:1.75;box-shadow:0 0 0 1.5px var(--hero-line)}
+.trend circle{transform-box:fill-box;transform-origin:center}
+.trend .on{scale:1.5}
+.chart-part{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.5;pointer-events:none}
+.chart-tip{position:fixed;z-index:20;pointer-events:none;min-width:190px;max-width:min(300px,calc(100vw - 16px));padding:12px 15px;border-radius:18px;font-size:12.5px;line-height:1.5;
+ background:linear-gradient(215deg,var(--sheen),transparent 40%),color-mix(in srgb,var(--paper) 88%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+ box-shadow:inset -1px 1px 1px var(--edge),inset 1px -1px 1px var(--edge-low),0 16px 40px -10px #1a0e0880}
+.chart-tip[hidden]{display:none}
+.chart-tip strong{display:block;font:400 16px/1.3 var(--display);overflow-wrap:anywhere}
+.chart-tip small{display:block;margin-bottom:6px}
+.chart-tip div{display:flex;justify-content:space-between;gap:18px}
+.chart-tip b{font-weight:600;white-space:nowrap}
+.chart-tip hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.chart-tip em{display:block;margin-top:6px;font-size:11px;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.chart-tip{transition:left .16s ease-out,top .16s ease-out}}
+
+/* Sliding choice */
+.tab.sliding{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.sliding>i{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:99px;transform:translateX(calc(100%*var(--at,0)));transition:transform .42s cubic-bezier(.4,0,.15,1);
+ background:linear-gradient(200deg,#ffffff3d,transparent 55%),color-mix(in srgb,var(--action) 90%,transparent);box-shadow:inset -1px 1px 1px #ffffff70,inset 1px -1px 1px #ffffff2e,0 4px 10px -4px var(--drop)}
+.dark .sliding>i{background:linear-gradient(200deg,#fff,transparent 60%),color-mix(in srgb,var(--action) 88%,#8a7768)}
+.sliding>button{position:relative;transition:color .25s}
+.sliding>.active,.dark .sliding>.active{background:none;box-shadow:none}
+
+/* Icon buttons in rows */
+.line .row-actions{min-width:0}
+.row-actions.steady{opacity:1!important}
+.row-actions :is(.act-check,.act-play) .ui-icon{color:var(--green)}
+.row-actions :is(.act-close,.act-trash):hover .ui-icon{color:var(--red)}
+.row-actions svg *{transform-box:view-box;transform-origin:12px 12px}
+.row-actions .lid{transform-origin:5px 7px}
+.tick{stroke-dasharray:1}
+.leaving{position:fixed;z-index:4;pointer-events:none}
+.leaving .line{border:0;border-radius:14px;padding-inline:10px;margin-inline:-10px}
+.accepted .line{background:color-mix(in srgb,var(--green) 16%,var(--paper))}
+.skipped .line{background:color-mix(in srgb,var(--red) 11%,var(--paper))}
+.accepted .act-check{background:var(--green)!important}
+.accepted .act-check .ui-icon{color:var(--paper)}
+@media(prefers-reduced-motion:no-preference){
+ .row-actions svg,.row-actions svg *{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+ .row-actions button:is(:hover,:focus-visible){
+  .tick{animation:tick .45s ease-out}.pen{animation:scribble .6s ease-in-out}
+  .bar-a{transform:translateX(1.6px) scaleY(.8)}.bar-b{transform:translateX(-1.6px) scaleY(.8)}
+  .go{transform:translateX(2px) scale(1.08)}.lid{transform:rotate(-24deg) translateY(-1px)}
+  &.act-close svg{transform:rotate(90deg)}
+ }
+ .row-actions .pressed svg{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+ .accepted .act-check .tick{animation:tick .35s ease-out}
+ .accepted .act-check{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+ .skipped .act-close svg{animation:toss .4s ease-in}
+}
+@keyframes tick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes scribble{25%{transform:translate(1.5px,-1.5px) rotate(-7deg)}50%{transform:translate(-1px,1px) rotate(6deg)}75%{transform:translate(1px,0) rotate(-3deg)}}
+@keyframes pop{0%{transform:scale(.6)}55%{transform:scale(1.22)}100%{transform:none}}
+@keyframes toss{to{transform:rotate(180deg) scale(.7)}}
+
+/* Pocket icons */
+.pocket-row .spread>span{flex:1}
+.pocket-row .icon{flex:none}
+@media(max-width:800px){.row-actions.steady{margin-left:auto}}
+.icon-field{border:0;padding:0;margin:12px 0;min-width:0}
+.icon-field legend{font-size:12px;padding:0;margin-bottom:6px}
+.icon-field>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;max-height:210px;overflow:auto;padding:3px}
+.icon-field label{position:relative;display:grid;place-items:center;height:42px;margin:0;border-radius:14px;cursor:pointer;background:color-mix(in srgb,var(--pale) 75%,transparent);box-shadow:inset -1px 1px 1px var(--edge),inset 1px -1px 1px var(--edge-low);transition:background .2s}
+.icon-field label>*{margin:0;width:22px;height:22px;text-align:center}
+.icon-field input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+.icon-field label:has(:checked){background:var(--action);color:var(--on-action)}
+.icon-field label:has(:focus-visible){outline:2px solid var(--brick);outline-offset:1px}
+.pocket-face .pocket-icon{width:max(13px,15cqw);height:max(13px,15cqw);color:#a83f28}
+.dial-copy .pocket-icon{width:17px;height:17px;margin-right:6px;color:var(--brick)}
+@media(prefers-reduced-motion:no-preference){.icon-field svg{transition:transform .35s cubic-bezier(.3,1.9,.5,1)}.icon-field label:hover svg{transform:scale(1.18) rotate(-6deg)}}

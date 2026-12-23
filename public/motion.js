@@ -60,11 +60,32 @@ function throwAway(row){
   copy.animate([{opacity:1},{opacity:0,offset:.25},{opacity:0}],{duration:time,fill:'forwards'})
  },0)
 }
+// An approved or skipped payment slides out of its place, then the rows below close the gap.
+function dismiss(row,accepted){
+ const height=row.parentElement.offsetHeight,box=row.getBoundingClientRect(),place=[...row.parentElement.children].indexOf(row)
+ const ghost=row.cloneNode(true),layer=document.createElement('div')
+ layer.className='leaving '+(accepted?'accepted':'skipped');layer.setAttribute('aria-hidden','true');layer.inert=true
+ Object.assign(layer.style,{left:box.x+'px',top:box.y+'px',width:box.width+'px'})
+ layer.append(ghost)
+ setTimeout(()=>{
+  const list=document.querySelector('.due-list')
+  if(!list)return
+  document.body.append(layer)
+  const way=accepted?1:-1
+  layer.animate([{transform:'none',opacity:1},{transform:'none',opacity:1,offset:.42,easing:'cubic-bezier(.5,0,.9,.5)'},{transform:`translateX(${way*90}px)`,opacity:0}],{duration:680,fill:'forwards'}).finished.finally(()=>layer.remove())
+  list.animate([{height:height+'px'},{height:height+'px',offset:.55,easing:'ease-out'},{height:list.offsetHeight+'px'}],{duration:960})
+  for(const next of [...list.children].slice(place))next.animate([{transform:`translateY(${box.height}px)`},{transform:`translateY(${box.height}px)`,offset:.55,easing:'cubic-bezier(.3,1.3,.5,1)'},{transform:'none'}],{duration:960})
+ },0)
+}
 // Capture runs before the action itself, while the old elements are still in place.
 document.addEventListener('click',event=>{
  const button=event.target.closest?.('button')
  if(!button||document.querySelector('dialog').open)return
  if(button.dataset.delete!==undefined&&!calm()){const row=button.closest('.line');if(row)throwAway(row)}
+ const row=button.closest('.due-list .line')
+ if(row&&!calm()&&(button.dataset.accept??button.dataset.skip)!==undefined)dismiss(row,button.dataset.accept!==undefined)
+ if(button.closest('.row-actions'))play(button,'pressed',600)
+ if(button.dataset.pause!==undefined){const again=`[data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
  if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:900)
  if(button.dataset.page!==undefined||button.id==='help')setTimeout(()=>play(document.querySelector('#view'),'arriving',650),0)
 },true)
