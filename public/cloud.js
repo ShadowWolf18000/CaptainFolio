@@ -239,10 +239,28 @@ if(online){
  window.addEventListener('online',()=>{sync()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 }
+// An installed app can stay open for days. When it comes back, take over what another device saved
+// since, so that the next change here is not a conflict. Nothing unsaved is ever replaced.
+async function refreshOnReturn(){
+ const idle=()=>ready&&!blocked&&!unsaved()&&!dialog.open&&!document.activeElement?.matches?.('input,select,textarea')
+ const from=revision
+ if(!idle())return
+ try{
+  if((await api('touch')).revision===from||!idle())return
+  const row=await api('load')
+  if(!idle()||revision!==from||!row.payload)return
+  const at=page
+  // Restoring redraws the page, and a redraw must not save the half-loaded state.
+  ready=false
+  startSession(row)
+  if(ready&&page!==at){page=at;draw()}
+ }catch(error){if(error.message==='401'&&ready)failed(error)}
+}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden||online&&!signedIn())return
  if(online&&Date.now()-lastActive>=3600000){expireSession();return}
  if(recovery===null&&today!==localDate(new Date())&&!dialog.open){draw();dailyQuotes()}
+ if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')

@@ -108,6 +108,11 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
+## 0.15.0 — Installable on a phone
+- `app.webmanifest` makes the site installable. On an iPhone: Safari, Share, Add to Home Screen. The installed app keeps its own login, separate from Safari.
+- The page keeps clear of the notch and the home bar, and fields no longer make iOS zoom in.
+- When the page becomes visible again, `refreshOnReturn` in cloud.js loads what another device saved since. It does nothing while there are unsaved changes, an open dialog or a focused field.
+
 ## 0.13.1 — No mixed releases
 For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.14\.0/0.15.0/g' public/index.html public/*.js public/style.css`.
 
