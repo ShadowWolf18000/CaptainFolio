@@ -186,3 +186,8 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 ## 0.26.1 — Home screen icon in two flat colours
 - iOS turns the icon into glass by itself and offers web apps no separate clear, dark or tinted version. It removes the background colour, so the cream bars on the cream icon lost their outer halves. The icon is now one light mark on one brick background.
 - iOS keeps the old picture until the app is deleted from the home screen and added again.
+
+## 0.27.0 — Dials as solid models, clearer glass
+- `dials.js` draws each dial as a solid model (case, face, raised plate, hour blocks, progress bead, hand) under a clear watch glass. The same model is used on the wealth page, the overview, the planner and on phones.
+- Dials no longer lean towards the mouse. They are seen from the middle of the screen, so scrolling shows their side, and they swing once when their page opens. `prefers-reduced-motion` keeps them still. The text turns with the dial through `--turn`.
+- Panels, buttons, menus and dialogs let more of the ground through and blur it less (`--cloud`, `--blur`).

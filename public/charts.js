@@ -86,4 +86,4 @@ document.addEventListener('keydown',event=>{
  box.dataset.at=Math.max(0,Math.min(last,at+(event.key==='ArrowLeft'?-1:1)))
  showChartTip(box,+box.dataset.at,false)
 })
-;(globalThis.loadedParts??=[]).push('0.26.1')
+;(globalThis.loadedParts??=[]).push('0.27.0')

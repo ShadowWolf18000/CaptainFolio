@@ -67,4 +67,4 @@ function parsePlan(text,year=firstPlanYear){
  return {opening:data.opening,first:data.first,costs:data.costs,rows,...(usable?{links}:{}),...(fixed.length?{fixed}:{})}
 }
 if(typeof module!=='undefined')module.exports.parsePlan=parsePlan
-;(globalThis.loadedParts??=[]).push('0.26.1')
+;(globalThis.loadedParts??=[]).push('0.27.0')
