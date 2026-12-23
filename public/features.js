@@ -146,7 +146,8 @@ function shifts(){
  })
 }
 function calendarEditor(){
- editor('Fizetési határidő',textField('Esemény neve')+'<label>Dátum<input type="date" name="date" required value="'+today+'"></label>'+choice('type','Naptár',['Google Naptár','ICS-fájl'],0),d=>{
+ editor('Fizetési határidő',textField('Esemény neve')+'<label>Dátum<input type="date" name="date" min="'+firstDate+'" max="'+lastDate+'" required value="'+today+'"></label>'+choice('type','Naptár',['Google Naptár','ICS-fájl'],0),d=>{
+  if(!validDate(d.date))return dateHint
   if(d.type==='0'){
    const container=document.createElement('div')
    container.innerHTML=calendarLink(d.label,d.date)
