@@ -98,7 +98,7 @@ function draw(){
  if(page===1)html=accountPanel(values)
  if(page===2)html=transactionsPage()
  if(page===3)html=subscriptions()
- if(page===4)html=planTabs()+(annual?annualView():factsView())
+ if(page===4)html=planTabs()+(annual?annualView():buying?purchaseView():factsView())
  if(page===5)html=backupPanel()+(typeof historyPanel==='function'&&typeof online!=='undefined'?historyPanel():'')+(typeof widgetPanel==='function'&&typeof online!=='undefined'?widgetPanel():'')+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejlécben látod. Helyi módban letöltéssel menthetsz.</p></section>'
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
@@ -242,4 +242,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.19.0')
+;(globalThis.loadedParts??=[]).push('0.20.0')
