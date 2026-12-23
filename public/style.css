@@ -252,3 +252,40 @@ a{color:var(--teal);text-underline-offset:2px}
 .account-list .line:last-child{padding-bottom:6px}
 @media(min-width:801px) and (max-width:1150px){.header-actions{max-width:50%}}
 @media(max-width:540px){.header-actions{max-width:51%}.sync{max-width:100%;font-size:10px}.header-actions .primary{white-space:normal}}
+
+/* Theme native scroll areas, including the viewport and account list. */
+:root{--thumb:#77968b;--thumb-hover:#326c62;--track:#eae7dd}
+.dark,html:has(body.dark){--thumb:#618a80;--thumb-hover:#8ac9bb;--track:#182420}
+*{scrollbar-color:var(--thumb) var(--track);scrollbar-width:thin}
+@supports selector(::-webkit-scrollbar){
+ html,body,body *{scrollbar-color:auto;scrollbar-width:auto}
+ ::-webkit-scrollbar{width:9px;height:9px}
+ ::-webkit-scrollbar-track{background:var(--track);border-radius:20px}
+ ::-webkit-scrollbar-thumb{background:var(--thumb);border:2px solid var(--track);border-radius:20px;min-height:26px}
+ ::-webkit-scrollbar-thumb:hover{background:var(--thumb-hover)}
+ ::-webkit-scrollbar-button{display:none;width:0;height:0}
+ ::-webkit-scrollbar-corner{background:transparent}
+}
+.account-list{max-height:216px;padding-right:6px}
+.filters{align-items:center;row-gap:15px}
+section>.filters{margin:6px 0 12px}
+.filters :is(input,select,button){height:37px;box-sizing:border-box}
+.filters label{position:relative;display:block;min-width:140px}
+.filters label span{position:absolute;top:0;left:9px;transform:translateY(-50%);background:var(--paper);padding:0 4px;line-height:1.15;color:var(--muted)}
+.filters label input[type=date]{margin:0;width:100%;min-width:0;padding:7px 9px 5px}
+.filters>select{min-width:135px;max-width:100%}
+.filters>input[type=number]{min-width:110px}
+.dashboard-bottom{align-items:start}
+.upcoming .line{gap:10px}
+.upcoming .month-link{font:inherit;text-align:left;background:none;border:0;padding:2px 0;color:var(--teal);overflow-wrap:anywhere}
+.upcoming .month-link:hover{text-decoration:underline}
+.upcoming .line span{min-width:0}
+.upcoming .line em{white-space:nowrap}
+.upcoming details summary{padding-bottom:0;font-size:12px}
+.upcoming .note{margin:5px 0 2px}
+@media(max-width:540px){
+ .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters :is(label,select,input,button){min-width:0!important;width:100%}
+ .filters :is(#search,#bankFilter){grid-column:1/-1}
+ .dashboard-bottom>.stack{grid-row:1}
+}

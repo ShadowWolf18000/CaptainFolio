@@ -29,3 +29,6 @@ Use the separate balance CSV importer for an exact two-column header and rows su
 - Hungarian labels distinguish physical bank transfers from bookkeeping: the app records movements only. Pocket deposit/withdrawal preselects the appropriate source and destination.
 - The serif type system uses locally hosted Fraunces and Captain Text (a renamed Latin/Hungarian subset of Lora); no font requests to third parties. Original SIL OFL licenses are included in public/fonts.
 - Run `node pocket.test.cjs` for deletion, archive, reference remapping, goal changes and legacy backup tests.
+
+## 0.6.1
+The dashboard lists occasional 2027 planned costs for the current and next two calendar months, plus the next payment of each active or upcoming subscription of at least HUF 20,000. Subscription names take precedence over matching plan names. Estimates remain visible through the month, irrespective of ledger payments. Select a planned item to open that month. Scrollbars follow the selected theme where supported by the browser. Transaction date labels float on field borders.

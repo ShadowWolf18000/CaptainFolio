@@ -84,3 +84,39 @@ function subscriptionAction(d){
   Object.assign(item,{label:data.label,amount:+data.amount,account:+data.account,category:+data.category})
  })
 }
+
+// Month-level plans are estimates. Only subscriptions provide a scheduled day.
+function upcomingExpenses(reference,budget,rules){
+ const first=reference.slice(0,7)
+ const [year,number]=first.split('-').map(Number)
+ const last=localDate(new Date(year,number+2,0))
+ const result=[]
+ const normalize=name=>name.trim().toLocaleLowerCase('hu-HU')
+ const scheduled=new Set(rules.map(rule=>normalize(rule.label)))
+ const occasional=budget.costs.map((name,i)=>!scheduled.has(normalize(name))&&budget.rows.filter(row=>row.costs[i]>0).length<12)
+ budget.rows.forEach((row,index)=>{
+  const key='2027-'+String(index+1).padStart(2,'0')
+  if(key<first||key>last.slice(0,7))return
+  row.costs.forEach((value,i)=>{
+   if(occasional[i]&&value>0)result.push({key,index,label:budget.costs[i],value})
+  })
+ })
+ for(const rule of rules){
+  if(rule.paused||rule.amount<20000)continue
+  const key=occurrences(rule,reference).at(-1)
+  if(key<=last&&(!rule.end||key<=rule.end))result.push({key,label:rule.label,value:rule.amount})
+ }
+ return result.sort((a,b)=>a.key.slice(0,7).localeCompare(b.key.slice(0,7))||b.value-a.value||a.key.localeCompare(b.key))
+}
+function upcomingPanel(){
+ const items=upcomingExpenses(today,plan,schedules)
+ const row=({key,index,label,value})=>{
+  const planned=index!==undefined
+  const when=planned?months[index]+' · havi terv':new Date(key+'T12:00:00').toLocaleDateString('hu-HU',{month:'long',day:'numeric'})+' · előfizetés'
+  return `<div class="line"><span><button class="month-link" ${planned?'data-upcoming="'+index+'"':'data-page="3"'}>${safe(label)}</button><small>${when}</small></span>${amount(value,'neg')}</div>`
+ }
+ return `<section class="upcoming"><h2>Közelgő kiadások</h2><p class="note">Ebben és a következő két hónapban</p>
+ ${items.slice(0,4).map(row).join('')||'<p>Nincs kiemelt kiadás erre az időszakra.</p>'}
+ ${items.length>4?`<details><summary>További ${items.length-4} kiadás</summary>${items.slice(4).map(row).join('')}</details>`:''}
+ <details><summary>Mi jelenik meg itt?</summary><p class="note">Az éves terv nem minden hónapban szereplő kiadásai és a legalább 20 000 Ft-os előfizetések következő díjai. A havi tervek már kifizetett tételeket is tartalmazhatnak.</p></details></section>`
+}

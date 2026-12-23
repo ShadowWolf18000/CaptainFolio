@@ -12,14 +12,14 @@ function enhance(){
  const view=$('#view')
  if(page===0){
   if(preferences.hideGauges)view.querySelector('.gauge-panel')?.remove()
-  if(preferences.hideQueue){const grid=view.querySelector('.grid:last-child');grid.lastElementChild.remove();grid.style.gridTemplateColumns='1fr'}
+
  }
  if(page===1){
   view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','＋ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Tartozások</h2>'+debts.map((d,i)=>'<div class="line"><span>'+safe(d.name)+'</span>'+amount(-d.amount,'neg')+featureButton('debt'+i,'Módosítás')+'</div>').join('')+'<p class="note">A fennálló tartozás csökkenti a nettó vagyont. A törlesztést külön könyveld és frissítsd a tartozást.</p></section>')
  }
  if(page===2){
-  view.querySelector('.tools').insertAdjacentHTML('beforeend','<select id="bankFilter" aria-label="Számla"><option value="">Minden számla</option>'+options(accounts.map(a=>a.name))+'</select><label>Ettől<input id="since" type="date"></label><label>Eddig<input id="until" type="date"></label><input id="minimum" type="number" placeholder="Minimum Ft" aria-label="Minimum Ft"><input id="maximum" type="number" placeholder="Maximum Ft" aria-label="Maximum Ft">'+featureButton('csv','CSV mentése')+featureButton('import','CSV beolvasása'))
+  view.querySelector('.tools').insertAdjacentHTML('beforeend','<select id="bankFilter" aria-label="Számla"><option value="">Minden számla</option>'+options(accounts.map(a=>a.name))+'</select><label><span>Ettől</span><input id="since" type="date"></label><label><span>Eddig</span><input id="until" type="date"></label><input id="minimum" type="number" placeholder="Minimum Ft" aria-label="Minimum Ft"><input id="maximum" type="number" placeholder="Maximum Ft" aria-label="Maximum Ft">'+featureButton('csv','CSV mentése')+featureButton('import','CSV beolvasása'))
  }
  if(page===3)view.querySelector('.hero').insertAdjacentHTML('beforeend','<div class="tools">'+featureButton('calendar','Határidő naptárba')+'</div>')
  if(page===4&&annual){

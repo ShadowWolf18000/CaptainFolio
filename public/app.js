@@ -97,9 +97,9 @@ function draw(){
  $('nav').innerHTML=pages.slice(0,5).map((name,i)=>'<button data-page="'+i+'" aria-current="'+(page===i?'page':'false')+'" class="'+(page===i?'active':'')+'">'+icon(i)+'<span class="nav-label">'+name+'</span><span class="mobile-label">'+['Kezdőlap','Vagyon','Tételek','Fizetések','Tervező'][i]+'</span>'+'</button>').join('')
  $('h1').textContent=pages[page]
  let html=''
- if(page===0)html=overview+dials+'<div class="grid"><section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'+due()+'</div>'
+ if(page===0)html=overview+dials+'<div class="grid dashboard-bottom"><section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section><div class="stack">'+upcomingPanel()+(preferences.hideQueue?'':due())+'</div></div>'
  if(page===1)html=accountPanel(values)
- if(page===2)html='<section><div class="tools"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
+ if(page===2)html='<section><div class="tools filters"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
  if(page===3)html=subscriptions()
  if(page===4)html=planTabs()+(annual?annualView():dials+'<section class="report">'+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+safe(name)+'</span>'+amount(n)+'</div>').join('')+'</section>')
  if(page===5)html=backupPanel()+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejlécben látod. Helyi módban letöltéssel menthetsz.</p></section>'
@@ -168,6 +168,11 @@ document.addEventListener('click',event=>{
  if(['pause','adjust','sub'].some(k=>k in d))return subscriptionAction(d)
  if(d.backup!==undefined)return backupAction(d.backup)
  if(d.plan!==undefined)return planAction(d.plan)
+ if(d.upcoming!==undefined){
+  page=4;annual=true;selectedMonth=Number(d.upcoming);draw()
+  $('#detail')?.scrollIntoView?.({block:'center'})
+  return
+ }
  if(d.page!==undefined){page=Number(d.page);window.scrollTo(0,0)}
  else if(d.action)return openForm(d.action)
  else if(d.edit!==undefined)return openForm('entry',Number(d.edit))
