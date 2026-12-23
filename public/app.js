@@ -32,7 +32,8 @@ const sum=list=>list.reduce((a,b)=>a+b,0)
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const amount=(n,style='')=>'<em class="money '+style+'">'+money(n)+'</em>'
 const badge=i=>'<div class="icon">'+icon(i)+'</div>'
-const go=(id,label)=>'<button class="link" data-page="'+id+'">'+label+' →</button>'
+// A panel with an arrow in its corner that leads to another page.
+const leading=(panel,id,title)=>cornered(panel,iconButton('copy',title,'data-page="'+id+'"'))
 let page=0,edit=-1,filters={}
 const targets=[290000,400000,300000]
 const labels=['Havi költési keret','Utazási cél','Vésztartalék']
@@ -68,7 +69,7 @@ function dashboardGauges(spent,values){
 function accountsView(){
  const active=accounts.map((a,i)=>({...a,i})).filter(a=>!a.archived)
  const values=wallet()
- return '<section class="account-summary"><div class="spread"><h2>Számláim</h2>'+go(1,'Összes ('+active.length+')')+'</div><div class="account-list">'+active.map(a=>'<div class="line"><button type="button" class="link icon-link" data-page="1" title="Megnyitás a Vagyon és számlák oldalon" aria-label="'+safe(a.name)+' megnyitása">'+(a.type===2?pocketBadge(a):badge(a.type===0?8:1))+'</button><span>'+safe(a.name)+'<small>'+(a.type===2?safe(accounts[a.parent].name)+' · Persely':a.type===1?'Készpénz':'Szabad egyenleg')+'</small></span>'+amount(values[a.i])+'</div>').join('')+'</div></section>'
+ return leading('<section class="account-summary"><h2>Számláim</h2><div class="account-list">'+active.map(a=>'<div class="line"><button type="button" class="link icon-link" data-page="1" title="Megnyitás a Vagyon és számlák oldalon" aria-label="'+safe(a.name)+' megnyitása">'+(a.type===2?pocketBadge(a):badge(a.type===0?8:1))+'</button><span>'+safe(a.name)+'<small>'+(a.type===2?safe(accounts[a.parent].name)+' · Persely':a.type===1?'Készpénz':'Szabad egyenleg')+'</small></span>'+amount(values[a.i])+'</div>').join('')+'</div></section>',1,'Összes számla ('+active.length+')')
 }
 function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+(page===2?'':e.date.replaceAll('-','.')+'. · ')+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<span class="row-actions"><button class="act-edit" data-edit="'+e.id+'" title="Szerkesztés" aria-label="'+safe(e.label)+' szerkesztése">'+uiIcon('edit')+'</button><button class="act-trash" data-delete="'+e.id+'" title="Lomtárba" aria-label="'+safe(e.label)+' lomtárba">'+uiIcon('trash')+'</button></span>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
@@ -97,7 +98,7 @@ function draw(){
  let html=''
  if(page===0)html=overviewPage({
   today:dailyPanel(),wealth:hero,accounts:accountsView(),gauges:dials,upcoming:upcomingPanel(),queue:due(),
-  recent:'<section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'
+  recent:leading('<section><h2>Legutóbbi tranzakciók</h2>'+rows(sorted().slice(0,5))+'</section>',2,'Összes tranzakció')
  })
  if(page===1)html=accountPanel(values)
  if(page===2)html=trashOpen?transactionsPage():summaryTabs()+(summing?summaryView():transactionsPage())
@@ -253,4 +254,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.28.1')
+;(globalThis.loadedParts??=[]).push('0.29.0')

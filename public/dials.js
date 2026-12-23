@@ -151,7 +151,7 @@ const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
 const dialMargin=1.16
 const calmMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
 let dialGl=null,dialShadow=null,dialSolid=null,dialRanges=[],dialBroken=false
-let dialViews=[],dialLight=[0,0],lightTarget=[0,0],dialLoop=0,lastFrame=0,slowFrames=0,lightAllowed=true
+let dialViews=[],dialLoop=0,lastFrame=0,slowFrames=0,tiltAllowed=true
 const shownFills=new Map()
 function linkDial(gl,corners,colours){
  const program=gl.createProgram()
@@ -184,6 +184,13 @@ function startDialGl(){
  canvas.addEventListener('webglcontextrestored',()=>{dialGl=null;renderDials()})
  return gl
 }
+// The light on the dials follows the sun: from the left in the morning, from above around noon, from
+// the right in the evening. At night a low light returns to the left, so that it never jumps.
+function daylight(time){
+ const hour=time.getHours()+time.getMinutes()/60,day=hour>=6&&hour<20
+ const way=Math.PI*(day?(hour-6)/14:((hour+4)%24)/10)
+ return [Math.cos(way)*(day?-.85:.85),.5+Math.sin(way)*(day?.5:.2),1.2]
+}
 // The angles of a dial in radians, around the level and the upright axis, as in CSS. Dials face
 // straight ahead and tip up or down only as they scroll past the middle of the screen.
 const dialTurn=view=>[.16+view.height*.42,0]
@@ -196,7 +203,7 @@ function paintView(view){
  const {stage,canvas,scene}=view
  const width=stage.clientWidth
  if(!width)return
- const rect=stage.getBoundingClientRect(),still=calmMotion?.matches||!lightAllowed
+ const rect=stage.getBoundingClientRect(),still=calmMotion?.matches||!tiltAllowed
  // Nothing to see: the next scroll into view paints it.
  if(view.painted&&(rect.bottom<-40||rect.top>window.innerHeight+40))return
  const limit=value=>Math.max(-.6,Math.min(.6,value))
@@ -212,7 +219,7 @@ function paintView(view){
  gl.viewport(0,0,columns,lines)
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
  const size=[w*dialMargin,h*dialMargin,middle],night=document.body.classList.contains('dark')?1:0
- const light=[.62+dialLight[0]*.35,.78+dialLight[1]*.35,1.2]
+ const light=daylight(new Date())
  for(const {program,places} of [dialShadow,dialSolid]){
   gl.useProgram(program)
   gl.uniform2f(places.res,columns,lines);gl.uniform3f(places.box,...size);gl.uniform1f(places.night,night)
@@ -253,7 +260,7 @@ function dialFrame(time){
  if(document.body.classList.contains('paging')){lastFrame=time;dialLoop=requestAnimationFrame(dialFrame);return}
  const elapsed=Math.min(.05,(time-lastFrame)/1000)
  // A device that cannot keep up keeps the dials but gives up the movement in space.
- if(lastFrame&&time-lastFrame>45&&++slowFrames>12){lightAllowed=false;lightTarget=[0,0]}
+ if(lastFrame&&time-lastFrame>45&&++slowFrames>12)tiltAllowed=false
  lastFrame=time
  let moving=false
  for(const view of dialViews){
@@ -264,8 +271,6 @@ function dialFrame(time){
   })
   shownFills.set(view.name,[...view.fills])
  }
- dialLight=dialLight.map((value,i)=>value+(lightTarget[i]-value)*Math.min(1,elapsed*7))
- if(Math.hypot(lightTarget[0]-dialLight[0],lightTarget[1]-dialLight[1])>.004)moving=true
  paintViews()
  dialLoop=moving&&!dialBroken&&dialViews.length?requestAnimationFrame(dialFrame):0
 }
@@ -293,11 +298,7 @@ function renderDials(){
 }
 // Scrolling moves the dials past the viewer. Each page scrolls on its own on phones, so this listens
 // to all of them.
-document.addEventListener('scroll',()=>{if(lightAllowed&&!calmMotion?.matches)wakeDials()},{capture:true,passive:true})
-// The light, not the dials, follows the mouse a little.
-document.addEventListener('pointermove',event=>{
- if(event.pointerType!=='mouse'||!lightAllowed||calmMotion?.matches||!dialViews.length)return
- lightTarget=[event.clientX/window.innerWidth*2-1,1-event.clientY/window.innerHeight*2]
- wakeDials()
-})
-;(globalThis.loadedParts??=[]).push('0.28.1')
+document.addEventListener('scroll',()=>{if(tiltAllowed&&!calmMotion?.matches)wakeDials()},{capture:true,passive:true})
+// The app can stay open for hours: bring the light up to date when it is looked at again.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeDials()})
+;(globalThis.loadedParts??=[]).push('0.29.0')

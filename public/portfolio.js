@@ -83,15 +83,13 @@ function accountPanel(values){
   <div class="spread"><span class="money">${a.last?'••••　••••　'+safe(a.last):'Forint'}</span><small>${a.type?"Készpénz":"Bankszámla"}</small></div></div>`,edit)}
   <div class="line"><span>Szabadon elérhető</span>${signed(values[i])}${iconButton('move','Pénzmozgatás',`data-move="${i}"`,a.name)}</div>
   ${a.type?'':`<details open><summary><span>Perselyek <small>(${children.length})</small></span>${amount(held)}</summary>
-  ${children.map(p=>`<div class="pocket-row"><div class="spread">${pocketBadge(p)}<span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions">${iconButton('deposit','Betét a perselybe',`data-fill="${p.id}"`,p.name)}${iconButton('withdraw','Kivét a perselyből',`data-move="${p.id}"`,p.name)}${iconButton('edit','Szerkesztés',`data-pocketedit="${p.id}"`,p.name)}${iconButton('trash','Persely megszüntetése',`data-pocketdelete="${p.id}"`,p.name)}</div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
-  <button class="link" data-pocket="${i}">+ Új persely</button></details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span>${iconButton('restore','Visszaállítás',`data-pocketrestore="${id}"`,p.name)}</div>`:'').join('')}</details>`:''}`}</section>`
-  return i===0?cornered(panel,edit):panel
+  ${children.map(p=>`<div class="pocket-row"><div class="spread">${pocketBadge(p)}<span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions">${iconButton('deposit','Betét a perselybe',`data-fill="${p.id}"`,p.name)}${iconButton('withdraw','Kivét a perselyből',`data-move="${p.id}"`,p.name)}${iconButton('edit','Szerkesztés',`data-pocketedit="${p.id}"`,p.name)}${iconButton('trash','Persely megszüntetése',`data-pocketdelete="${p.id}"`,p.name)}</div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}</details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span>${iconButton('restore','Visszaállítás',`data-pocketrestore="${id}"`,p.name)}</div>`:'').join('')}</details>`:''}`}</section>`
+  return a.type&&i?panel:cornered(panel,i===0?edit:'',addButton('Új persely',`data-pocket="${i}"`,a.name))
  }).join('')
  return `${watchPanel(values)}<div class="tools watch-tools"><button data-move="0">${uiIcon('move')}Pénzmozgatás</button><button data-bank="-1">+ Számla vagy készpénz</button><button data-asset="-1">+ Deviza vagy befektetés</button></div>
  <div class="grid portfolio"><div class="stack">${cards}${cashPanel(values[1])}</div><div class="stack">${distribution}
- <section><h2>Devizák és befektetések</h2><p class="note">Árfolyam forintban · Frankfurter, kriptónál Coinbase és Frankfurter. A dátum a devizaárfolyam napja.</p>
- ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date} · ${a.code?safe(a.code)+(a.checked===today?'':' (frissítésre vár)'):'kézi'}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<span class="act-group">${iconButton('edit','Módosítás',`data-asset="${i}"`,a.name)}${iconButton('sell','Eladás',`data-feature="sale${i}"`,a.name)}</span></div>`).join('')}
- <button class="link" data-asset="-1">+ Eszköz hozzáadása</button></section></div></div>`
+ ${cornered(`<section><h2>Devizák és befektetések</h2><p class="note">Árfolyam forintban · Frankfurter, kriptónál Coinbase és Frankfurter. A dátum a devizaárfolyam napja.</p>
+ ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date} · ${a.code?safe(a.code)+(a.checked===today?'':' (frissítésre vár)'):'kézi'}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<span class="act-group">${iconButton('edit','Módosítás',`data-asset="${i}"`,a.name)}${iconButton('sell','Eladás',`data-feature="sale${i}"`,a.name)}</span></div>`).join('')}</section>`,'',addButton('Eszköz hozzáadása','data-asset="-1"'))}</div></div>`
 }
 const textField=(label,value='')=>`<label>${label}<input required maxlength="60" name="label" value="${safe(value)}"></label>`
 function choice(name,label,items,current){
@@ -336,4 +334,4 @@ function bindWatchPanel(name){
   }
  }
 }
-;(globalThis.loadedParts??=[]).push('0.28.1')
+;(globalThis.loadedParts??=[]).push('0.29.0')
