@@ -99,7 +99,7 @@ export async function onRequest({request,env}){
    updateCookies();return reply(200)
   }
   if(action==='save'){
-   if(!Number.isSafeInteger(data.revision)||data.payload?.format!=='CaptainFolio-4')return reply(400)
+   if(!Number.isSafeInteger(data.revision)||!['CaptainFolio-4','CaptainFolio-5'].includes(data.payload?.format))return reply(400)
    if(row.revision!==data.revision)return reply(409)
    const patch=await call(table+'?revision=eq.'+data.revision+'&select=revision','PATCH',
     {revision:data.revision+1,payload:data.payload,updated_at:new Date().toISOString()},access)

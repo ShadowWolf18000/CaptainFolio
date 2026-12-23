@@ -58,6 +58,14 @@ A save that fails because of the network or the server is retried after 5, 15, 4
 An unchanged login no longer writes to the database. When the idle hour ends with unsaved changes, the page is hidden, one last save is attempted, and logout follows within seconds. If changes may be lost, only a timestamp is kept in localStorage, and the next login shows a warning. No financial data is stored in the browser.
 The gateway reports a busy or unavailable Supabase as 429 or 502 instead of logging the owner out, and keeps a rotated refresh token even if the request fails later. `test-client.cjs` is the shared mock client for `recovery.test.cjs` and `save.test.cjs`.
 
+## 0.9.6 — Stable record identifiers
+
+Snapshot format `CaptainFolio-5`. Accounts, transactions (also in the bin) and schedules have a permanent `uid`, and stored references (`account`, `target`, `parent`, `rule`, goal and watch pockets) use it instead of a list position. In memory the app still works with positions; `pack` and `unpack` in `public/backup.js` convert at the border.
+
+- `CaptainFolio-4` snapshots, backups and earlier versions still load. Conversion is deterministic, and logging in alone does not store it: the owner's next change does.
+- 0.9.5 and older cannot read a stored `CaptainFolio-5` snapshot and show the recovery screen without changing it. To go back, first restore a `CaptainFolio-4` version or backup.
+- Categories are still referenced by position, because they can only be renamed. Assets and debts have no `uid`, because nothing refers to them.
+
 ## 0.9.5 — Small interface fixes
 
 - Transaction filters survive edits and saves; they reset when another page is opened.
