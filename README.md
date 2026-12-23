@@ -100,3 +100,6 @@ Pages are centred beside the menu rail on windows wider than about 1640 px.
 - `charts.js` draws the net worth chart and owns the tooltip of both charts. The pointer, a tap or the arrow keys pick a point; between two points the tooltip tells the change. Tooltips stay off while amounts are hidden.
 - `icons.js` lists the icons a pocket can have. The key is stored in `accounts[i].icon`, an optional addition to the `CaptainFolio-5` snapshot. Unknown keys are dropped on loading, and 0.11.0 ignores the field.
 - Recurring payments use icon buttons (approve, edit, skip, pause, resume). The menu icons play once and spring to rest.
+
+## 0.12.1
+Only the fields of a dialog scroll. The button row lies on the glass without a background of its own.

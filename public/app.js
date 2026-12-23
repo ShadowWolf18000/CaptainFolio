@@ -108,6 +108,11 @@ function draw(){
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
 const numberField=(key,label,value,min=1)=>'<label>'+label+' (Ft)<input name="'+key+'" type="number" min="'+min+'" max="999999999" value="'+value+'" required></label>'
+// The first field gets the focus, not the scrolling area around the fields.
+function showDialog(){
+ dialog.showModal()
+ $('#fields').querySelector?.('input,select')?.focus?.()
+}
 function openForm(mode,id=-1){
  edit=id
  const item=entries[id]||{kind:'expense',date:today,amount:'',label:'',category:0,account:0,target:accounts.findIndex((a,i)=>i!==0&&!a.archived)}
@@ -161,7 +166,7 @@ function openForm(mode,id=-1){
   }
   dialog.close();if(page===5)page=0;draw()
  }
- dialog.showModal()
+ showDialog()
 }
 document.addEventListener('click',event=>{
  const button=event.target.closest('button')
