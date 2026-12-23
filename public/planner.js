@@ -11,7 +11,7 @@ function trend(data){
  return `<div class="scroll"><svg class="trend" viewBox="0 0 790 235" role="img" aria-label="Szabad egyenleg havonta, ezer forintban">
  ${ticks.map(v=>`<path d="M80 ${y(v)}h690" stroke="currentColor" opacity=".25" stroke-dasharray="4 6"/><text x="70" y="${y(v)+4}" text-anchor="end">${Math.round(v/1000)}</text>`).join('')}
  <rect x="${x(selectedMonth)-21}" y="7" width="42" height="202" fill="currentColor" opacity=".07" rx="12"/>
- ${['#81e1d3','#ffda91'].map((color,j)=>`<polyline points="${data.map((r,i)=>x(i)+','+y(r.cases[j].free)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${j?'7 4':'none'}"/>
+ ${['#a9cdf5','#ecca8a'].map((color,j)=>`<polyline points="${data.map((r,i)=>x(i)+','+y(r.cases[j].free)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${j?'7 4':'none'}"/>
  ${data.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.cases[j].free)}" r="${i===selectedMonth?6:3}" fill="${color}"/>`).join('')}`).join('')}
  ${months.map((m,i)=>`<text x="${x(i)}" y="228" text-anchor="middle">${m.slice(0,3)}</text>`).join('')}</svg></div>`
 }

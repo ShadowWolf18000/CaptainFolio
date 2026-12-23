@@ -1,5 +1,5 @@
-const palette=['#196d66','#bb9247','#526784','#88566d','#64834e']
-const shades=['Boróka','Pezsgő','Pala','Szeder','Olíva']
+const palette=['#3f6fb0','#c9a04f','#5f7f8f','#8a5f86','#6f8f7a']
+const shades=['Tengerkék','Pezsgő','Pala','Szeder','Zsálya']
 const assetTypes=['Deviza','Részvény','Kötvény','Kriptovaluta','Egyéb']
 const assets=[]
 function accountName(i){
@@ -38,8 +38,9 @@ function removePocket(id){
 function pocketEditor(id){
  const pocket=accounts[id]
  if(!pocket||pocket.type!==2||pocket.archived)return
- editor('Persely szerkesztése',textField('Persely neve',pocket.name)+numberField('opening','Nyitóegyenleg',pocket.opening,0)+'<small>A nyitóegyenleg módosítása a teljes előzményre hat. Új pénzmozgáshoz használd a Betét vagy Kivét gombot.</small>',data=>{
+ editor('Persely szerkesztése',textField('Persely neve',pocket.name)+numberField('opening','Nyitóegyenleg',pocket.opening,0)+goalField(accountGoal(id))+'<small>A nyitóegyenleg módosítása a teljes előzményre hat. Új pénzmozgáshoz használd a Betét vagy Kivét gombot.</small>',data=>{
   Object.assign(pocket,{name:data.label,opening:+data.opening})
+  setAccountGoal(id,+data.goal)
  })
 }
 function confirmPocketRemoval(id){
@@ -76,7 +77,7 @@ function accountPanel(values){
   if(a.type===2||i===1)return ''
   const children=accounts.map((p,id)=>({...p,id})).filter(p=>p.parent===i&&!p.archived)
   const held=sum(children.map(p=>values[p.id]))
-  return `<section class="bank">${i===0?`<div class="spread"><h2>${safe(a.name)}</h2><small class="money">${a.last?'•••• '+safe(a.last):'HUF'}</small></div>`:`<div class="plastic" style="--shade:${palette[a.shade]}">
+  return `<section class="bank">${i===0?`<div class="spread"><h2>${safe(a.name)}</h2><small class="money">${a.last?'•••• '+safe(a.last):'HUF'}</small><button data-bank="0">Szerkesztés</button></div>`:`<div class="plastic" style="--shade:${palette[a.shade]}">
   <div class="spread">${icon(a.type?1:8)}<span>${safe(a.name)}</span><button data-bank="${i}">Szerkesztés</button></div>
   <small>${a.type?'Készpénz':'Számla perselyekkel együtt'}</small><strong class="money">${money(values[i]+held)}</strong>
   <div class="spread"><span class="money">${a.last?'••••　••••　'+safe(a.last):'HUF'}</span><small>${a.type?"Készpénz":"Bankszámla"}</small></div></div>`}
@@ -85,8 +86,8 @@ function accountPanel(values){
   ${children.map(p=>`<div class="pocket-row"><div class="spread"><span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions"><button data-fill="${p.id}" title="Pénz a bankszámláról a perselybe">+ Betét</button><button data-move="${p.id}" title="Pénz a perselyből a bankszámlára">− Kivét</button><button data-pocketedit="${p.id}">Szerkesztés</button><button class="danger" data-pocketdelete="${p.id}" title="Üres persely megszüntetése">Törlés</button></div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
   <button class="link" data-pocket="${i}">+ Új persely</button></details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span><button data-pocketrestore="${id}">Visszaállítás</button></div>`:'').join('')}</details>`:''}`}</section>`
  }).join('')
- return `${watchPanel(values)}<div class="tools watch-tools"><button data-bank="-1">+ Számla vagy készpénz</button><button data-asset="-1">+ Deviza vagy befektetés</button></div>
- <div class="grid portfolio"><div class="stack">${cards}</div><div class="stack">${distribution}
+ return `${watchPanel(values)}<div class="tools watch-tools"><button data-move="0">Pénzmozgatás ↗</button><button data-bank="-1">+ Számla vagy készpénz</button><button data-asset="-1">+ Deviza vagy befektetés</button></div>
+ <div class="grid portfolio"><div class="stack">${cards}${cashPanel(values[1])}</div><div class="stack">${distribution}
  <section><h2>Devizák és befektetések</h2><p class="note">Árfolyam forintban · Frankfurter, kriptónál Coinbase és Frankfurter. A dátum a devizaárfolyam napja.</p>
  ${assets.map((a,i)=>`<div class="line"><span>${safe(a.name)}<small>${assetTypes[a.type]} · ${a.date} · ${a.code?safe(a.code)+(a.checked===today?'':' (frissítésre vár)'):'kézi'}</small><small class="money">${a.units.toLocaleString('hu-HU',{maximumFractionDigits:10})} × ${money(a.price)}</small></span>${amount(Math.round(a.units*a.price))}<button data-asset="${i}">Módosítás</button><button data-feature="sale${i}">Eladás</button></div>`).join('')}
  <button class="link" data-asset="-1">+ Eszköz hozzáadása</button></section></div></div>`
@@ -112,11 +113,12 @@ function editor(title,body,save){
 function bankEditor(i){
  const a=accounts[i]||{name:'',type:0,shade:0,last:''}
  editor(i<0?'Új számla':'Számla szerkesztése',textField('Elnevezés',a.name)+
- (i<0?choice('type','Típus',['Bankszámla','Készpénz'],0):'')+numberField('opening','Nyitóösszeg perselyek nélkül',a.opening||0,0)+'<small>A nyitóösszeg módosítása a teljes előzményre hat.</small>'+
+ (i<0?choice('type','Típus',['Bankszámla','Készpénz'],0):'')+numberField('opening','Nyitóösszeg perselyek nélkül',a.opening||0,0)+goalField(i<0?0:accountGoal(i))+'<small>A nyitóösszeg módosítása a teljes előzményre hat.</small>'+
  choice('shade','Kártya színe',shades,a.shade)+
  `<label>Számlaszám utolsó négy jegye (opcionális)<input name="last" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="${safe(a.last)}"></label>`,d=>{
   if(i<0){if(accounts.length>=500)return 'Legfeljebb 500 számlát lehet felvenni.';a.type=+d.type;a.opening=+d.opening;accounts.push(a)}
   Object.assign(a,{name:d.label,opening:+d.opening,shade:+d.shade,last:a.type?'':d.last})
+  setAccountGoal(accounts.indexOf(a),+d.goal)
  })
 }
 function assetEditor(i){
@@ -130,6 +132,7 @@ function assetEditor(i){
  })
 }
 function portfolioAction(d){
+ if(d.goal!==undefined)return goalEditor(d.goal)
  if(d.bank!==undefined)return bankEditor(+d.bank)
  if(d.asset!==undefined)return assetEditor(+d.asset)
  if(d.pocketedit!==undefined)return pocketEditor(+d.pocketedit)
@@ -149,169 +152,59 @@ function portfolioAction(d){
  $('#fields h2').textContent=parent===undefined?'Pénzmozgatás':d.fill!==undefined?'Betét a perselybe':'Kivét a perselyből'
 }
 
-// A shared continuous scale reaches its midpoint at 100,000 HUF.
-function watchScale(value){
- const positive=Math.max(0,value)
- return positive/(positive+100000)
+// Goals. The two pockets of the overview gauges keep their goal in "targets", every other
+// account keeps it on its own record. Zero means that there is no goal.
+function accountGoal(id){
+ const linked=preferences.goalAccounts.indexOf(id)
+ return linked<0?accounts[id].goal||0:targets[linked+1]
 }
-// Foreground dials overlap the bottom of the circular case.
-const pocketBaseline=206
-const dialLayout={
- bank:[[-139,58],[0,74],[139,58]].map(([x,r])=>[x,pocketBaseline-r,r]),
- cash:[[-81,148,72],[81,148,72]]
-}
-function seatStyle([x,y,r]){
- return 'left:'+(210+x-r)/4.2+'%;top:'+(210+y-r)/4.2+'%;width:'+2*r/4.2+'%'
-}
-// Revolve a stepped metal profile into an indexed 3D bezel. Coordinates are
-// in the same 420-unit dial space as the progress tube. Z points at the viewer.
-function bezelMesh(steps=192){
- const profile=[[196,0],[197,1],[198,3],[200,4],[203,4.6],[206,4],[208,2],[209,-1],[210,-4]]
- const vertices=[],faces=[]
- for(let i=0;i<steps;i++){
-  const a=2*Math.PI*i/steps,c=Math.cos(a),s=Math.sin(a)
-  profile.forEach(([r,z],j)=>{
-   const [r0,z0]=profile[Math.max(0,j-1)],[r1,z1]=profile[Math.min(j+1,profile.length-1)]
-   const len=Math.hypot(r1-r0,z1-z0)
-   vertices.push([r*c,r*s,z,(z0-z1)*c/len,(z0-z1)*s/len,(r1-r0)/len])
-   if(!j)return
-   const k=i*profile.length+j,l=((i+1)%steps)*profile.length+j
-   faces.push([k-1,k,l],[k-1,l,l-1])
-  })
- }
- return {vertices,faces}
-}
-const bezelModel=bezelMesh()
-const bezelCache=new Map()
-// Software rasterization of the front-facing annulus. Radii increase strictly,
-// so this projection has no hidden triangles. Interpolate lit vertices.
-function projectBezel(size,dark){
- const rgba=new Uint8ClampedArray(size*size*4)
- const points=bezelModel.vertices.map(([x,y,z,nx,ny,nz])=>{
-  const light=Math.max(0,-.48*nx-.67*ny+.56*nz)
-  const glint=Math.max(0,-.27*nx-.38*ny+.885*nz)**22
-  const luminance=(dark?19:147)+(dark?32:83)*light+(dark?24:34)*glint+z*.8
-  // Extend the edge triangles past the coverage band to avoid hard polygon edges.
-  const radius=Math.hypot(x,y)
-  const scale=radius<196.5?194/196:radius>209.5?212/210:1
-  return [(x*scale+210)*size/420,(y*scale+210)*size/420,luminance]
+function setAccountGoal(id,goal){
+ preferences.goalAccounts.forEach((linked,i)=>{
+  if(linked!==id)return
+  if(goal)targets[i+1]=goal
+  else preferences.goalAccounts[i]=null
  })
- for(const face of bezelModel.faces){
-  const [[ax,ay,al],[bx,by,bl],[cx,cy,cl]]=face.map(i=>points[i])
-  const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
-  const right=Math.min(size,Math.ceil(Math.max(ax,bx,cx))),bottom=Math.min(size,Math.ceil(Math.max(ay,by,cy)))
-  for(let y=Math.max(0,Math.floor(Math.min(ay,by,cy)));y<bottom;y++){
-   for(let x=Math.max(0,Math.floor(Math.min(ax,bx,cx)));x<right;x++){
-    const u=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/det
-    const v=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/det
-    if(u<-.00001||v<-.00001||u+v>1.00001)continue
-    const index=(y*size+x)*4,t=al*u+bl*v+cl*(1-u-v)
-    // Signed distance to the two circular boundaries in backing pixels.
-    const radius=Math.hypot(x+.5-size/2,y+.5-size/2)
-    const inset=Math.min(radius-size*196/420,size/2-radius)
-    const coverage=Math.max(0,Math.min(1,.5+inset/Math.max(1.25,size/420)))
-    rgba[index]=t+(dark?0:8);rgba[index+1]=t+(dark?14:4);rgba[index+2]=t+(dark?10:-7)
-    rgba[index+3]=255*coverage*coverage*(3-2*coverage)
-   }
-  }
+ if(goal)accounts[id].goal=goal
+ else delete accounts[id].goal
+}
+const progress=(value,goal)=>goal?Math.max(0,Math.min(1,value/goal)):0
+const goalField=goal=>numberField('goal','Cél, 0 ha nincs',goal,0)
+const goalText=(value,goal)=>goal?Math.round(value/goal*100)+'% · cél\u00a0'+money(goal).replace(' Ft','\u00a0Ft'):'+ Cél megadása'
+function goalEditor(id){
+ if(id==='wealth')return editor('Nettó vagyon célja',goalField(preferences.wealthGoal||0)+'<small>A középső számlap íve azt mutatja, hol tartasz ehhez képest.</small>',data=>{preferences.wealthGoal=+data.goal||null})
+ editor(safe(accounts[id].name)+' célja',goalField(accountGoal(+id))+(+id===0?'<small>A perselyekkel együtt számított egyenleghez mérjük.</small>':''),data=>setAccountGoal(+id,+data.goal))
+}
+// Dial geometry, shared by the shader and the text above it. A dial is x, y (upwards), radius,
+// 1 for a large case or 0 for a register in front, and half of the arc in degrees.
+// A box is width, height and the height of its middle. Narrow stages use the slim layout.
+const dialSlimWidth=620
+const dialScenes={
+ wealth:{
+  wide:{box:[3.05,1.84,-.03],dials:[[0,.1,.72,1,78],[-1,-.17,.43,0,132],[1,-.17,.43,0,132],[-.4,-.6,.185,0,138],[0,-.68,.215,0,138],[.4,-.6,.185,0,138]]},
+  slim:{box:[1.62,2.66,.02],dials:[[0,.6,.69,1,100],[-.4,-.3,.345,0,132],[.4,-.3,.345,0,132],[-.52,-.86,.215,0,138],[0,-.98,.235,0,138],[.52,-.86,.215,0,138]]}
+ },
+ gauge:{wide:{box:[.82,.82,0],dials:[[0,0,.36,0,138]]}}
+}
+// Position of one dial as CSS variables, in percent of its stage.
+function seatStyle(scene,index){
+ return ['wide','slim'].map(kind=>{
+  const shape=dialScenes[scene][kind]
+  if(!shape)return ''
+  const [w,h,middle]=shape.box,[x,y,r]=shape.dials[index]
+  return [['x',(x-r+w/2)/w],['y',(h/2-(y+r-middle))/h],['d',2*r/w]].map(([key,value])=>'--'+kind+'-'+key+':'+(value*100).toFixed(3)+'%').join(';')
+ }).filter(Boolean).join(';')
+}
+function dialCanvas(scene,items,key=''){
+ return `<canvas class="dials3d" aria-hidden="true" data-scene="${scene}" data-key="${key}" data-fills="${items.map(item=>item.fill.toFixed(4))}" data-tones="${items.map(item=>item.tone)}"></canvas>`
+}
+// The plain arc for browsers without WebGL.
+function plainArc(fill,sweep){
+ const point=degrees=>{
+  const a=degrees*Math.PI/180
+  return (50+43*Math.sin(a)).toFixed(2)+' '+(50-43*Math.cos(a)).toFixed(2)
  }
- return rgba
-}
-function renderBezels(){
- const dark=document.body.classList.contains('dark')
- for(const canvas of document.querySelectorAll('canvas.bezel')){
-  try{
-   const size=canvas.parentElement.classList.contains('watch-face')?1280:420
-   const key=size+'-'+dark
-   const ctx=canvas.getContext('2d')
-   if(!ctx)continue
-   if(!bezelCache.has(key))bezelCache.set(key,projectBezel(size,dark))
-   canvas.width=canvas.height=size
-   const frame=ctx.createImageData(size,size)
-   frame.data.set(bezelCache.get(key))
-   ctx.putImageData(frame,0,0)
-  }catch{ /* The CSS case remains visible without a canvas context. */ }
- }
-}
-function hourIndices(){
- return Array.from({length:12},(_,i)=>`<rect x="${i%3?208.6:207.5}" y="41" width="${i%3?2.8:5}" height="${i%3?8:13}" rx="1.4" transform="rotate(${i*30} 210 210)" fill="currentColor" opacity="${i%3?.38:.72}"/>`).join('')
-}
-function dialArc(fraction,radius,full=false){
- const start=full?0:radius===189?-114:-138,span=full?360:-2*start
- const point=deg=>{
-  const a=deg*Math.PI/180
-  return (210+radius*Math.sin(a)).toFixed(3)+' '+(210-radius*Math.cos(a)).toFixed(3)
- }
- const step=span*fraction/2
- return 'M'+point(start)+[1,2].map(n=>' A'+radius+' '+radius+' 0 0 1 '+point(start+n*step)).join('')
-}
-function watchTrack(value,mini=false){
- const fraction=watchScale(value),radius=mini?182:189,width=mini?19:12
- const track=dialArc(1,radius)
- return `<svg viewBox="0 0 420 420" class="watch-track" aria-hidden="true">
- ${mini?'':hourIndices()}
- <g fill="none" stroke-linecap="round">
- <path d="${track}" stroke="var(--glint)" transform="translate(0 2)" stroke-width="${width+3}"/>
- <path d="${track}" stroke="var(--groove)" stroke-width="${width+3}"/>
- <path d="${track}" stroke="var(--track-face)" stroke-width="${width}"/>
- ${fraction?`<path class="arc-fallback" d="${dialArc(fraction,radius)}" stroke="var(--accent)" stroke-width="${width}"/>`:''}</g></svg>
- ${tubeLayer(fraction,radius,width,false)}<canvas aria-hidden="true" class="bezel"></canvas>`
-}
-function tubeLayer(fraction,radius,width,full){
- if(!fraction)return ''
- return `<canvas aria-hidden="true" class="tube" data-shape="${fraction},${radius},${width},${full?1:0}"></canvas>`
-}
-// Orthographic projection of a solid tube with spherical end caps. For each
-// visible point, recover its Z coordinate and shade the 3D surface normal.
-function shadeTube(pixels,size,shape,rgb){
- const [fraction,radius,width,full]=shape
- const start=full?0:(radius===189?-114:-138)*Math.PI/180
- const sweep=(full?2*Math.PI:-2*start)*fraction
- const stop=start+sweep,scale=420/size,r=width/2
- const ends=[start,stop].map(a=>[radius*Math.sin(a),-radius*Math.cos(a)])
- for(let y=0;y<size;y++){
-  const py=(y+.5)*scale-210
-  for(let x=0;x<size;x++){
-   const px=(x+.5)*scale-210,d2=px*px+py*py
-   if(d2<(radius-r-scale)**2||d2>(radius+r+scale)**2)continue
-   const d=Math.sqrt(d2)
-   let a=Math.atan2(px,-py)-start
-   if(a<0)a+=2*Math.PI
-   let nx=px*(1-radius/d),ny=py*(1-radius/d)
-   if(a>sweep){
-    const end=ends[a-sweep<2*Math.PI-a?1:0]
-    nx=px-end[0];ny=py-end[1]
-   }
-   const distance=Math.sqrt(nx*nx+ny*ny)
-   const alpha=Math.min(1,.5+(r-distance)/scale)
-   if(alpha<=0)continue
-   nx/=r;ny/=r
-   const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny))
-   const diffuse=Math.max(0,-.34*nx-.51*ny+.79*nz)
-   const shine=.35*Math.max(0,-.18*nx-.27*ny+.945*nz)**18
-   const k=(y*size+x)*4
-   for(let j=0;j<3;j++)pixels[k+j]=rgb[j]*(.64+.43*diffuse)+shine*(255-rgb[j])
-   pixels[k+3]=255*alpha
-  }
- }
-}
-function renderTubes(){
- if(typeof getComputedStyle!=='function')return
- renderBezels()
- for(const canvas of document.querySelectorAll('canvas.tube')){
-  try{
-   const ctx=canvas.getContext('2d')
-   if(!ctx)continue
-   const shape=canvas.dataset.shape.split(',').map(Number)
-   const size=shape[2]===12?900:360
-   const rgb=getComputedStyle(canvas).color.match(/[0-9.]+/g).slice(0,3).map(Number)
-   canvas.width=canvas.height=size
-   const pixels=ctx.createImageData(size,size)
-   shadeTube(pixels.data,size,shape,rgb)
-   ctx.putImageData(pixels,0,0)
-   canvas.classList.add('lit')
-  }catch{canvas.classList.remove('lit')}
- }
+ const arc=share=>'M'+point(-sweep)+[1,2].map(n=>' A43 43 0 0 1 '+point(-sweep+n*sweep*share)).join('')
+ return `<svg class="plain-arc" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="6" stroke-linecap="round"><path d="${arc(1)}" stroke="var(--groove)"/>${fill?`<path d="${arc(fill)}" stroke="var(--accent)"/>`:''}</g></svg>`
 }
 function availablePockets(){
  return accounts.flatMap((a,i)=>a.type===2&&a.parent===0&&!a.archived?[i]:[])
@@ -324,33 +217,40 @@ function watchSlots(values){
  for(const i of [0,1,2])if(result[i]===null&&free.length)result[i]=free.shift()
  return result
 }
-function watchSlot(id,slot,values){
- const title=id===null?'Új persely':accounts[id].name
- const value=id===null?0:values[id]
- return `<button type="button" class="subwatch slot-${slot}" style="${seatStyle(dialLayout.bank[slot])}" data-slot="${slot}" title="${safe(title)} · Kattints a választáshoz vagy húzd át egy másik helyre">
- ${watchTrack(value,true)}<span>${safe(title)}</span><strong class="money" style="--digits:${money(value).length}">${id===null?'+':money(value)}</strong></button>`
+const digits=text=>`style="--digits:${text.length}"`
+function mainDial(index,item){
+ return `<div class="face ${index?'':'wealth-face'} tone-${item.tone}" style="${seatStyle('wealth',index)}">${plainArc(item.fill,dialScenes.wealth.wide.dials[index][4])}
+ <div class="face-text"><h2>${safe(item.name)}</h2><strong class="money" ${digits(money(item.value))}>${money(item.value)}</strong>
+ <button type="button" class="link goal-link" data-goal="${item.key}" title="${safe(item.name)} · cél módosítása"><span class="money">${goalText(item.value,item.goal)}</span></button></div></div>`
 }
-function watchFace(id,values){
- const bank=id===0,a=accounts[id]
- const held=bank?sum(availablePockets().map(i=>values[i])):0
- const value=values[id]+held
- const flows=['income','expense'].map(kind=>sum(entries.filter(e=>e.account===id&&e.kind===kind&&e.date.startsWith(month)).map(e=>e.amount)))
- return `<article class="watch-unit ${bank?'primary-watch':'cash-watch'}">
- <div class="watch-face">${watchTrack(value)}
- <div class="watch-title">${icon(bank?8:1)}<h2 title="${safe(a.name)}">${safe(a.name)}</h2></div>
- <div class="watch-value"><strong class="money" style="--digits:${money(value).length}">${money(value)}</strong>
- <small>${bank?'Perselyekkel együtt':'Készpénzegyenleg'}</small></div>
- ${bank?watchSlots(values).map((p,i)=>watchSlot(p,i,values)).join(''):`<div class="cash-flows">${flows.map((v,i)=>`<div class="flow-watch" style="${seatStyle(dialLayout.cash[i])}">${watchTrack(v,true)}<span>${i?'Havi kiadás':'Havi bevétel'}</span><strong class="money" style="--digits:${money(v).length}">${money(v)}</strong></div>`).join('')}</div>`}
- </div>
- <div class="watch-actions"><button data-move="${id}">Pénzmozgatás ↗</button><button data-bank="${id}">Szerkesztés</button></div>
- </article>`
+function pocketDial(slot,item){
+ const title=item.id===null?'Új persely':accounts[item.id].name
+ const text=item.id===null?'+':money(item.value)
+ const hint=item.id===null?'Új persely létrehozása':title+' · '+(item.goal?'':'nincs cél · ')+'kattints a módosításhoz, vagy húzd át egy másik helyre'
+ return `<button type="button" class="face pocket-face slot-${slot} tone-${item.tone}" style="${seatStyle('wealth',slot+3)}" data-slot="${slot}" title="${safe(hint)}">${plainArc(item.fill,138)}
+ <span class="face-text"><span class="face-name">${safe(title)}</span><strong class="money" ${digits(text)}>${text}</strong></span></button>`
 }
 function watchPanel(values){
- return `<section class="watch-panel"><div class="watch-pair">${watchFace(0,values)}${watchFace(1,values)}</div>
+ const held=sum(availablePockets().map(i=>values[i]))
+ const main=[
+  {key:'wealth',name:'Nettó vagyon',value:sum(values)+assetValue()-debtTotal(),goal:preferences.wealthGoal||0,tone:'teal'},
+  {key:0,name:accounts[0].name,value:values[0]+held,goal:accountGoal(0),tone:'teal'},
+  {key:1,name:accounts[1].name,value:values[1],goal:accountGoal(1),tone:'gold'}
+ ]
+ const pockets=watchSlots(values).map((id,slot)=>({id,value:id===null?0:values[id],goal:id===null?0:accountGoal(id),tone:slot===1?'gold':'teal'}))
+ const items=[...main,...pockets]
+ for(const item of items)item.fill=progress(item.value,item.goal)
+ return `<div class="watch-panel"><div class="stage wealth-stage">${dialCanvas('wealth',items)}${main.map((item,i)=>mainDial(i,item)).join('')}${pockets.map((item,i)=>pocketDial(i,item)).join('')}</div></div>
  <details class="watch-help"><summary>Mutatók és perselyek beállítása</summary>
- <p>A skála bal alul indul, 100 000 Ft-nál ér felülre, nagyobb összegeknél fokozatosan közelít a jobb alsó végponthoz. Nulla vagy negatív egyenlegnél a sáv üres marad.</p>
+ <p>Az ívek azt mutatják, hol tartasz a megadott célhoz képest. Cél nélkül az ív üres. A célt a számlapon lévő feliratra, perselynél magára a kis számlapra kattintva állíthatod be.</p>
  <p>Alapból a főszámla három legnagyobb perselye látszik. Kattints egy kis számlapra a választáshoz, vagy húzd egy másikra a cseréhez. A sorrend módosítása csak a megjelenítést érinti.</p>
- <button data-auto-watch>Automatikus sorrend visszaállítása</button></details></section>`
+ <button data-auto-watch>Automatikus sorrend visszaállítása</button></details>`
+}
+function cashPanel(value){
+ const flow=kind=>sum(entries.filter(e=>e.account===1&&e.kind===kind&&e.date.startsWith(month)).map(e=>e.amount))
+ return `<section class="bank"><div class="spread"><h2>${safe(accounts[1].name)}</h2><button data-bank="1">Szerkesztés</button></div>
+ <div class="line"><span>Egyenleg</span>${signed(value)}<button data-move="1">Pénzmozgatás ↗</button></div>
+ <div class="line"><span>Bevétel ebben a hónapban</span>${amount(flow('income'),'pos')}</div><div class="line"><span>Kiadás ebben a hónapban</span>${amount(-flow('expense'),'neg')}</div></section>`
 }
 function assignWatch(slot,id){
  const slots=watchSlots(wallet()),other=slots.indexOf(id)
@@ -361,7 +261,13 @@ function assignWatch(slot,id){
 function editWatch(slot){
  const ids=availablePockets(),current=watchSlots(wallet())[slot]
  if(current===null)return portfolioAction({pocket:'0'})
- editor('Persely kiválasztása',choice('pin','Megjelenített persely',ids.map(id=>accounts[id].name),ids.indexOf(current))+'<small>Ha a kiválasztott persely már látszik, a két mutató helyet cserél.</small>',data=>{assignWatch(slot,ids[+data.pin])})
+ editor('Persely kiválasztása',choice('pin','Megjelenített persely',ids.map(id=>accounts[id].name),ids.indexOf(current))+goalField(accountGoal(current))+'<small>Ha a kiválasztott persely már látszik, a két mutató helyet cserél.</small>',data=>{
+  const id=ids[+data.pin]
+  if(id!==current)assignWatch(slot,id)
+  setAccountGoal(id,+data.goal)
+ })
+ const {pin,goal}=form.elements
+ pin.onchange=()=>{goal.value=accountGoal(ids[+pin.value])}
 }
 function swapWatch(from,to){
  const slots=watchSlots(wallet())
@@ -370,22 +276,10 @@ function swapWatch(from,to){
  preferences.watchPins=slots
  draw()
 }
-let lastWatchPage=false
 function bindWatches(){
- const panel=$('.primary-watch')
+ const panel=$('.wealth-stage')
  if(!panel?.querySelectorAll)return
- if(!lastWatchPage)$('.watch-panel').classList.add('arriving')
- lastWatchPage=true
  const buttons=[...panel.querySelectorAll('[data-slot]')]
- for(const face of document.querySelectorAll('.watch-face')){
-  face.onpointermove=e=>{
-   if(e.pointerType!=='mouse'||e.buttons||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
-   const box=face.getBoundingClientRect()
-   face.style.setProperty('--pitch',(0.5-(e.clientY-box.top)/box.height)*6+'deg')
-   face.style.setProperty('--yaw',((e.clientX-box.left)/box.width-0.5)*6+'deg')
-  }
-  face.onpointerleave=()=>{face.style.removeProperty('--pitch');face.style.removeProperty('--yaw')}
- }
  const reset=$('[data-auto-watch]')
  reset.onclick=()=>{preferences.watchPins=null;draw()}
  for(const button of buttons){
@@ -425,15 +319,8 @@ function bindWatches(){
    swapWatch(from,to)
    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     for(const i of [from,to]){
-     const other=i===to?from:to
-     const start=rects[other],end=rects[i]
-     const dx=start.x-end.x+(start.width-end.width)/2,dy=start.y-end.y+(start.height-end.height)/2
-     const lift=i===to?38:4
-     $('.slot-'+i)?.animate?.([
-      {transform:`translate3d(${dx}px,${dy}px,12px) scale(${start.width/end.width})`},
-      {transform:`translate3d(${dx/2}px,${dy/2-lift}px,${lift}px) rotateY(${i===to?12:-9}deg)`},
-      {transform:'translateZ(12px)'}
-     ],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'})
+     const start=rects[i===to?from:to],end=rects[i]
+     $('.slot-'+i)?.animate?.([{transform:`translate(${start.x-end.x+(start.width-end.width)/2}px,${start.y-end.y+(start.height-end.height)/2}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'})
     }
    }
   }

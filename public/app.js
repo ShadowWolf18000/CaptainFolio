@@ -42,25 +42,21 @@ const net=e=>e.kind==='income'?e.amount:e.kind==='expense'?-e.amount:0
 const monthly=kind=>sum(entries.filter(e=>e.date.startsWith(month)&&e.kind===kind).map(e=>e.amount))
 const sorted=()=>entries.map((item,id)=>({...item,id})).reverse().sort((a,b)=>b.date.localeCompare(a.date))
 const form=$('dialog form'),dialog=$('dialog')
-function gauge(name,value,target,color,index){
+function gauge(name,value,target,tone,index){
  const ratio=value/target
- if(ratio>1&&index===0)color='var(--red)'
- const bound=Math.max(0,Math.min(1,ratio))
+ if(ratio>1&&index===0)tone='red'
+ const fill=Math.max(0,Math.min(1,ratio))
  const linked=index===0||preferences.goalAccounts[index-1]!==null
  const percent=linked?Math.round(ratio*100)+'%':'–'
  const label=index===0?'felhasználva':linked?'összegyűlt':'nincs persely'
- return `<div class="dial"><div class="meter" role="img" aria-label="${safe(name)}: ${percent}" style="--accent:${color}">
- <svg viewBox="0 0 420 420" aria-hidden="true"><circle cx="210" cy="210" r="177" fill="none" stroke="var(--groove)" stroke-width="30"/>
- <circle cx="210" cy="210" r="177" fill="none" stroke="var(--track-face)" stroke-width="25"/>
- ${bound?`<path class="arc-fallback" fill="none" stroke="var(--accent)" stroke-width="24" stroke-linecap="round" d="${dialArc(bound,177,true)}"/>`:''}</svg>
- ${tubeLayer(bound,177,24,true)}<canvas aria-hidden="true" class="bezel"></canvas>
- <div class="meter-core"><strong style="--length:${percent.length}">${percent}</strong><span>${label}</span></div></div>
+ return `<div class="dial"><div class="meter stage" role="img" aria-label="${safe(name)}: ${percent}">${dialCanvas('gauge',[{fill,tone}],index)}
+ <div class="face tone-${tone}" style="${seatStyle('gauge',0)}">${plainArc(fill,138)}<div class="face-text"><strong style="--digits:${percent.length}">${percent}</strong><span>${label}</span></div></div></div>
  <div class="dial-copy"><h3>${safe(name)}</h3><span class="money dial-amount">${money(value)}</span><small class="money">${index===0?'Keret: ':'Cél: '}${money(target)}</small>${linked?'':'<small>Válassz perselyt a célhoz.</small>'}</div></div>`
 }
 function dashboardGauges(spent,values){
  const goals=preferences.goalAccounts.map((id,i)=>({name:accounts[id]?.name||labels[i+1],value:id===null?0:values[id]||0}))
  const items=[{name:labels[0],value:spent},...goals]
- return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2><button class="link" data-action="limits">Célok beállítása</button></div><div class="dials">${items.map(({name,value},i)=>gauge(name,value,targets[i],['var(--teal)','var(--gold)','var(--teal)'][i],i)).join('')}</div></section>`
+ return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2><button class="link" data-action="limits">Célok beállítása</button></div><div class="dials">${items.map(({name,value},i)=>gauge(name,value,targets[i],['teal','gold','teal'][i],i)).join('')}</div></section>`
 }
 function graph(){
  const points=[sum(accounts.map(a=>a.opening))+assetValue()-debtTotal()]
@@ -68,7 +64,7 @@ function graph(){
  const high=Math.max(...points),low=Math.min(...points)
  const coords=points.map((v,i)=>[i*600/(points.length-1||1),120-106*(v-low)/(high-low||1)])
  const line=coords.map(p=>p.join(',')).join(' ')
- return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Számlaegyenlegek tranzakciónként, az eszközök mai értékével"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#9adac6" stop-opacity=".38"/><stop offset="1" stop-color="#9adac6" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="#fff" opacity=".14" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="#abe4ce" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#fae1a4"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
+ return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Számlaegyenlegek tranzakciónként, az eszközök mai értékével"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#9cc4f5" stop-opacity=".38"/><stop offset="1" stop-color="#9cc4f5" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="#fff" opacity=".14" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="#b7d8fb" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#ecca8a"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
 }
 function accountsView(){
  const active=accounts.map((a,i)=>({...a,i})).filter(a=>!a.archived)
@@ -79,7 +75,6 @@ function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
- if(page!==1)lastWatchPage=false
  if(page!==2)filters={}
  today=localDate(new Date());month=today.slice(0,7)
  $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
@@ -90,11 +85,14 @@ function draw(){
  const metrics=[['Szabad egyenleg',sum(values.filter((v,i)=>accounts[i].type!==2))],['Havi bevétel',income],['Havi kiadás',spent]]
  const dials=dashboardGauges(spent,values)
  const hero='<section class="hero"><div><small>Nettó vagyon</small><strong class="money">'+money(total)+'</strong></div>'+graph()+(assets.length?'<small>A grafikon az eszközöket végig a jelenlegi értékükön mutatja.</small>':'')+'<div class="metrics">'+metrics.map(([label,n])=>'<div><small>'+label+'</small><span class="value money">'+money(n)+'</span></div>').join('')+'</div></section>'
- const overview='<div class="grid overview-grid">'+hero+accountsView()+'</div>'
- $('nav').innerHTML=pages.slice(0,5).map((name,i)=>'<button data-page="'+i+'" aria-current="'+(page===i?'page':'false')+'" class="'+(page===i?'active':'')+'">'+icon(i)+'<span class="nav-label">'+name+'</span><span class="mobile-label">'+['Kezdőlap','Vagyon','Tételek','Fizetések','Tervező'][i]+'</span>'+'</button>').join('')
+ $('nav').innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'" aria-current="'+(page===i?'page':'false')+'" class="'+(page===i?'active':'')+'">'+icon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
  $('h1').textContent=pages[page]
+ $('#arrange').hidden=page!==0
  let html=''
- if(page===0)html=overview+dials+'<div class="grid dashboard-bottom"><section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section><div class="stack">'+upcomingPanel()+(preferences.hideQueue?'':due())+'</div></div>'
+ if(page===0)html=overviewPage({
+  wealth:hero,accounts:accountsView(),gauges:dials,upcoming:upcomingPanel(),queue:due(),
+  recent:'<section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'
+ })
  if(page===1)html=accountPanel(values)
  if(page===2)html='<section><div class="tools filters"><input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"><select id="filter" aria-label="Típus"><option value="">Minden típus</option><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select><select id="category" aria-label="Kategória"><option value="">Minden kategória</option>'+options(categories)+'</select></div><div id="list">'+rows(sorted())+'</div></section><h2 class="note">Lomtár</h2>'+trash.map((e,i)=>'<div class="line"><span>'+safe(e.label)+'</span>'+amount(e.amount)+'<button data-restore="'+i+'">Visszaállítás</button></div>').join('')
  if(page===3)html=subscriptions()
@@ -103,7 +101,7 @@ function draw(){
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
- renderTubes()
+ redrawDials()
  if(page===2){
   // Every save redraws the page, so the filters have to survive it.
   for(const el of document.querySelectorAll('.tools input,.tools select')){
@@ -143,6 +141,8 @@ function openForm(mode,id=-1){
   if(mode==='limits'){
    targets.forEach((v,i)=>targets[i]=Number(data['target'+i]))
    preferences.goalAccounts=[data.goal1,data.goal2].map(v=>v===''?null:Number(v))
+   // Keep the goal on the account too, so it survives if another pocket takes this gauge.
+   preferences.goalAccounts.forEach((id,i)=>{if(id!==null)accounts[id].goal=targets[i+1]})
   }
   
   if(mode==='entry'){
@@ -172,7 +172,7 @@ document.addEventListener('click',event=>{
  const button=event.target.closest('button')
  if(!button||dialog.open)return
  const d=button.dataset
- if(['bank','pocket','pocketedit','pocketdelete','pocketrestore','move','fill','asset'].some(k=>k in d))return portfolioAction(d)
+ if(['goal','bank','pocket','pocketedit','pocketdelete','pocketrestore','move','fill','asset'].some(k=>k in d))return portfolioAction(d)
  if(['pause','adjust','sub'].some(k=>k in d))return subscriptionAction(d)
  if(d.backup!==undefined)return backupAction(d.backup)
  if(d.plan!==undefined)return planAction(d.plan)
@@ -194,18 +194,31 @@ document.addEventListener('click',event=>{
  }else return
  draw()
 })
-for(const [id,cls] of [['theme','dark'],['mask','mask']]){
- const button=$('#'+id)
- const show=()=>button.setAttribute('aria-checked',String(document.body.classList.toggle(cls)))
- button.onclick=()=>{
-  show()
-  try{localStorage.setItem('cf.'+id,document.body.classList.contains(cls)?'1':'')}catch{}
-  if(cls==='dark')renderTubes()
- }
- let stored=''
- try{stored=localStorage.getItem('cf.'+id)}catch{}
- if(stored)show()
+function redrawDials(){if(typeof renderDials==='function')renderDials()}
+const remember=(key,value)=>{try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}
+const recall=key=>{try{return localStorage.getItem(key)}catch{return null}}
+// Switches a class of the page body to the wanted state and updates its button.
+function setMode(id,cls,on){
+ if(document.body.classList.contains(cls)!==on)document.body.classList.toggle(cls)
+ $('#'+id).setAttribute('aria-checked',String(on))
+ redrawDials()
 }
+// The theme follows the device until the owner picks one: '1' is dark, '' is light, no key is automatic.
+const deviceTheme=window.matchMedia?.('(prefers-color-scheme: dark)')
+function applyTheme(){
+ const choice=recall('cf.theme')
+ setMode('theme','dark',choice===null?!!deviceTheme?.matches:!!choice)
+}
+function chooseTheme(choice){remember('cf.theme',choice);applyTheme();if(page===5)draw()}
+deviceTheme?.addEventListener?.('change',applyTheme)
+$('#theme').onclick=()=>chooseTheme(document.body.classList.contains('dark')?'':'1')
+$('#mask').onclick=()=>{
+ const on=!document.body.classList.contains('mask')
+ remember('cf.mask',on?'1':'')
+ setMode('mask','mask',on)
+}
+if(document.body.classList?.contains){applyTheme();setMode('mask','mask',!!recall('cf.mask'))}
+$('#arrange').onclick=toggleArranging
 $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
 $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()

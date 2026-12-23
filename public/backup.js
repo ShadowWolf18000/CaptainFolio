@@ -88,7 +88,7 @@ function checkBackup(b,progress){
  requireValid(b.targets.length===3&&b.targets.every(v=>integer(v)&&v>0))
  requireValid(b.accounts.length>=2&&b.accounts.length<=500&&b.schedules.length<=200)
  each('Számlák',b.accounts,(a,i)=>{
-  requireValid(name(a.name)&&integer(a.opening)&&integer(a.type,2))
+  requireValid(name(a.name)&&integer(a.opening)&&integer(a.type,2)&&(a.goal===undefined||integer(a.goal)&&a.goal>0))
   if(i<2)requireValid(a.type===[0,1][i])
   requireValid(a.archived===undefined||a.type===2&&typeof a.archived==='boolean')
   if(a.type===2)requireValid(integer(a.parent,i-1)&&b.accounts[a.parent].type===0)
@@ -131,7 +131,8 @@ function checkBackup(b,progress){
   const selected=pins.filter(i=>i!==null)
   requireValid(new Set(selected).size===selected.length)
  }
- b.preferences={watchPins:pins,goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
+ b.preferences={watchPins:pins,goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue,
+  wealthGoal:integer(pref.wealthGoal)&&pref.wealthGoal>0?pref.wealthGoal:null,...cleanCards(pref)}
  progress.at='Éves terv'
  b.plan=parsePlan(JSON.stringify(b.plan))
  return b
