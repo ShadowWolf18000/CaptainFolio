@@ -9,8 +9,8 @@ function accountName(i){
 function accountChoice(key,label,current=0,pocketsOnly=false){
  return `<label>${label}<select name="${key}" ${pocketsOnly?'':'required'}>${pocketsOnly?'<option value="">Nincs kiválasztva</option>':''}${accounts.map((a,i)=>(!a.archived||i===current)&&(!pocketsOnly||a.type===2&&!a.archived)?`<option value="${i}" ${i===current?'selected':''}>${safe(accountName(i))}</option>`:'').join('')}</select></label>`
 }
-// Account indices are reference keys in the existing snapshot format. Never remove
-// a referenced pocket. Unreferenced empty pockets can be removed with an index remap.
+// Records in memory point to accounts by position (see pack in backup.js). Never remove a
+// referenced pocket. Removing an unreferenced empty one moves the later positions.
 function pocketRemoval(id){
  const a=accounts[id]
  if(!a||a.type!==2||a.archived)return 'invalid'

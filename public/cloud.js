@@ -106,11 +106,13 @@ function startSession(row,replaced=false){
  if(row.payload){
   let b
   try{b=validateBackup(JSON.stringify(row.payload))}catch(error){openRecovery(row,error);return}
+  const loaded=row.payload.format===oldFormat?pack({...b,plan:{...b.plan,version:1}}):null
   restoreBackup(b)
   base=replaced?null:JSON.stringify(row.payload)
   // Save after login only when loading really changed something.
-  const content=JSON.stringify(snapshot())
-  saved=!replaced&&sameData(row.payload,JSON.parse(content))?content:''
+  // An old format alone is no reason: it is converted by the owner's next change.
+  const content=JSON.stringify(snapshot()),current=JSON.parse(content)
+  saved=!replaced&&(sameData(row.payload,current)||loaded&&sameData(JSON.parse(JSON.stringify(loaded)),current))?content:''
  }else{
   entries.length=schedules.length=queue.length=0
   accounts.splice(2);preferences.goalAccounts=[null,null]

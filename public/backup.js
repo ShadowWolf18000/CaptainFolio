@@ -1,5 +1,46 @@
+// In memory, records point to accounts and schedules by position. Stored snapshots use the
+// permanent "uid" of the record instead, so a position never leaves the page.
+const oldFormat='CaptainFolio-4',newFormat='CaptainFolio-5'
 function snapshot(){
- return {format:'CaptainFolio-4',categories,preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}}
+ return pack({format:newFormat,categories,preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}})
+}
+// Gives every new record its permanent uid.
+function nameRecords(lists){
+ const all=lists.flat(),used=new Set(all.map(item=>item.uid))
+ for(const item of all)if(!item.uid){
+  do item.uid=Math.random().toString(36).slice(2,12);while(!item.uid||used.has(item.uid))
+  used.add(item.uid)
+ }
+}
+// Replaces the references of one record. The unused target of an older non-transfer entry
+// and the unused rule of an approved payment are dropped if they lead nowhere.
+function relink(item,account,rule){
+ const copy={...item,account:account(item.account)}
+ if(item.target!==undefined){
+  copy.target=account(item.target)
+  if(item.kind!=='transfer'&&!(copy.target!==undefined&&copy.target!==-1))delete copy.target
+ }
+ if(item.rule!==undefined){
+  copy.rule=rule(item.rule)
+  if(item.status===undefined&&(copy.rule===undefined||copy.rule===-1))delete copy.rule
+ }
+ return copy
+}
+function relinkAll(b,account,rule){
+ const move=list=>list.map(item=>relink(item,account,rule)),choice=i=>i===null?null:account(i)
+ const preferences={...b.preferences}
+ for(const key of ['goalAccounts','watchPins'])if(Array.isArray(preferences[key]))preferences[key]=preferences[key].map(choice)
+ return {...b,preferences,accounts:b.accounts.map(a=>a.parent===undefined?{...a}:{...a,parent:account(a.parent)}),
+  entries:move(b.entries),trash:move(b.trash),queue:move(b.queue),schedules:move(b.schedules)}
+}
+function pack(b){
+ nameRecords([b.accounts,b.entries,b.trash,b.schedules])
+ return relinkAll(b,i=>b.accounts[i]?.uid,i=>b.schedules[i]?.uid)
+}
+// An unknown uid becomes -1, which the checks below refuse.
+function unpack(b){
+ const positions=list=>{const map=new Map(list.map((item,i)=>[item?.uid,i]));return uid=>typeof uid==='string'?map.get(uid)??-1:-1}
+ return relinkAll(b,positions(b.accounts),positions(b.schedules))
 }
 const firstDate='2000-01-01',lastDate='2099-12-31'
 // A real calendar day in any four-digit year. Stored records are held to this rule only,
@@ -29,8 +70,21 @@ function checkBackup(b,progress){
  const name=s=>typeof s==='string'&&s.trim().length>0&&s.length<=60
  b.categories??=[...defaultCategories]
  requireValid(Array.isArray(b.categories)&&b.categories.length>=8&&b.categories.length<=60&&b.categories.every(name))
- requireValid(b.format==='CaptainFolio-4')
+ requireValid([oldFormat,newFormat].includes(b.format))
  for(const key of ['accounts','assets','entries','queue','schedules','targets','trash'])requireValid(Array.isArray(b[key])&&b[key].length<=20000)
+ if(b.format===newFormat){
+  const uids=new Set()
+  for(const [title,key] of [['Számlák','accounts'],['Tranzakciók','entries'],['Lomtár','trash'],['Rendszeres fizetések','schedules']])each(title,b[key],item=>{
+   requireValid(typeof item?.uid==='string'&&/^[a-z0-9]{1,40}$/.test(item.uid)&&!uids.has(item.uid))
+   uids.add(item.uid)
+  })
+  b=unpack(b)
+ }else{
+  // The same old snapshot must get the same uids on every device.
+  for(const [prefix,key] of [['a','accounts'],['e','entries'],['t','trash'],['s','schedules']])each('Adatok',b[key],(item,i)=>{item.uid=prefix+i})
+  b.format=newFormat
+ }
+ progress.at='A fájl szerkezete'
  requireValid(b.targets.length===3&&b.targets.every(v=>integer(v)&&v>0))
  requireValid(b.accounts.length>=2&&b.accounts.length<=500&&b.schedules.length<=200)
  each('Számlák',b.accounts,(a,i)=>{

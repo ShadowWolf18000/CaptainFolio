@@ -150,6 +150,7 @@ function openForm(mode,id=-1){
    if(data.kind==='transfer'){data.target=Number(data.target);data.category=7}else delete data.target
    data.label=data.label.trim()
    if(data.kind==='transfer'&&!data.label)data.label='Pénzmozgatás'
+   if(edit>=0&&entries[edit].uid)data.uid=entries[edit].uid
    if(!Number.isSafeInteger(data.amount)||data.amount<=0||data.amount>999999999){error.textContent='Adj meg pozitív, egész forintösszeget.';return}
    if(!validDate(data.date)){error.textContent=dateHint;return}
    if(data.date>today){error.textContent='A tranzakció dátuma nem lehet a mai napnál későbbi.';return}
