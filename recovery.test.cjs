@@ -13,6 +13,7 @@ async function start(prepare=()=>{}){
  env.fetch=async(url,params)=>{
   const body=JSON.parse(params.body)
   if(body.action==='load')return Response.json(server.db)
+  if(body.action==='logout'&&server.logout)await server.logout
   if(body.action!=='save')return Response.json({})
   server.saves++
   if(server.db.revision!==body.revision)return new Response('',{status:409})
@@ -116,5 +117,30 @@ async function main(){
   assert.equal(app.server.db.payload.entries[2].amount,777)
   console.log('Recovery exports the original, never overwrites it unasked and restores a valid backup')
  }
+ // Ending the recovery while a chosen file is still being read must not reopen the app.
+ for(const end of ["$('#recoveryExit').onclick()",'expireSession()','lock()']){
+  const app=await start(payload=>{payload.entries[2].amount=-1})
+  const stored=JSON.stringify(app.server.db)
+  const valid=JSON.parse(stored).payload
+  valid.entries[2].amount=777
+  app.node('#recoverySave').onclick()
+  let finishLogout
+  app.server.logout=new Promise(resolve=>{finishLogout=resolve})
+  app.run(`let finishRead;replaceDamaged({size:1,text:()=>new Promise(resolve=>{finishRead=resolve})})`)
+  app.run(end)
+  for(const id of ['Save','Load','Exit'])assert.equal(app.node('#recovery'+id).disabled,true,end)
+  app.run(`finishRead(${JSON.stringify(JSON.stringify(valid))})`)
+  await settle()
+  assert.equal(app.run('ready'),false,end)
+  assert.equal(app.run('signedIn()'),false,end)
+  // A read started after the end is ignored too.
+  app.run(`replaceDamaged({size:1,text:async()=>${JSON.stringify(JSON.stringify(valid))}})`)
+  finishLogout()
+  await settle()
+  assert.equal(app.run('ready'),false,end)
+  assert.equal(app.server.saves,0,end)
+  assert.equal(JSON.stringify(app.server.db),stored,end)
+ }
+ console.log('Logout, expiry and lock cancel a pending recovery')
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

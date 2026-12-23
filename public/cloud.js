@@ -18,6 +18,7 @@ function api(action,args={}){
 }
 function lock(){
  ready=false
+ closeRecovery()
  document.body.classList.add('locked')
  if(dialog.open)dialog.close()
  $('#view').innerHTML=''
@@ -71,6 +72,10 @@ function startSession(row,replaced=false){
  if(row.payload)sync()
  if(typeof dailyQuotes==='function')dailyQuotes()
 }
+function closeRecovery(){
+ recovery=null
+ for(const id of ['Save','Load','Exit'])$('#recovery'+id).disabled=true
+}
 // Signed in, but the stored snapshot is not usable. Offer the untouched original first,
 // and replace it only with a valid backup that the owner picks and confirms.
 function openRecovery(row,error){
@@ -80,8 +85,10 @@ function openRecovery(row,error){
  $('#gateTitle').textContent='Helyreállítás'
  $('#authText').textContent=''
  $('#recoveryPlace').textContent='Hibás rész: '+(error.at||'ismeretlen')+'.'
+ $('#recoverySave').disabled=$('#recoveryExit').disabled=false
  $('#recoveryLoad').disabled=true
  $('#recoverySave').onclick=()=>{
+  if(!recovery)return
   if(!confirm('A fájl titkosítás nélkül tartalmazza az összes adatot. Letöltöd?'))return
   download('CaptainFolio-'+localDate(new Date())+'-eredeti.json',JSON.stringify(recovery.payload),'application/json')
   $('#recoveryLoad').disabled=false
@@ -92,20 +99,23 @@ function openRecovery(row,error){
   input.onchange=()=>input.files[0]&&replaceDamaged(input.files[0])
   input.click()
  }
- $('#recoveryExit').onclick=()=>api('logout').finally(lock)
+ $('#recoveryExit').onclick=()=>{closeRecovery();api('logout').finally(lock)}
 }
 async function replaceDamaged(file){
- const message=$('#authText')
+ const message=$('#authText'),row=recovery
+ if(!row)return
+ // Logout or expiry can end the recovery while the file is being read.
+ const ended=()=>recovery!==row
  try{
   if(file.size>15000000)throw Error('Too large')
   const text=await file.text()
+  if(ended())return
   validateBackup(text)
-  if(!recovery||!confirm('A felhőben tárolt hibás adatokat lecseréled a kiválasztott mentésre?'))return
-  const row=recovery
+  if(!confirm('A felhőben tárolt hibás adatokat lecseréled a kiválasztott mentésre?'))return
   recovery=null
   $('#login').hidden=false;$('#recovery').hidden=true
   startSession({revision:row.revision,payload:JSON.parse(text)},true)
- }catch(error){message.textContent='Ez a fájl nem tölthető be.'+(error.at?' Hibás rész: '+error.at+'.':'')}
+ }catch(error){if(!ended())message.textContent='Ez a fájl nem tölthető be.'+(error.at?' Hibás rész: '+error.at+'.':'')}
 }
 function changePassword(){
  const password=$('#passwordChange')
@@ -146,7 +156,7 @@ async function initCloud(){
  if(!token)try{startSession(await api('load'))}catch(error){if(error.message!=='401')explain(error)}
 }
 function expireSession(){
- ready=false;recovery=null;document.body.classList.add('locked')
+ ready=false;closeRecovery();document.body.classList.add('locked')
  if(dialog.open)dialog.close()
  api('logout').finally(lock)
 }
