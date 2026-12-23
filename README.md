@@ -151,3 +151,9 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 
 ## 0.22.0 — Monthly summary
 `summary.js` owns the Havi összefoglaló tab of the transactions page: income, spending and the rest of a month, spending by category next to the month before, the largest changes, and the yearly cost of the active recurring payments. It opens on the last full month. A running month is compared with the same days of the month before. Transfers do not count, and nothing is stored.
+
+## 0.23.0 — Pages that scroll and glide on their own
+- On phones each page is a pane with its own scrolling (`pager.js`). A page keeps its place, and it glides on while another one comes in. The app still draws into `#view`; `pager.js` moves that id, the header and the top bar to the pane in front. Resting panes carry their old ids as `data-was`, so look elements up under `#view` when a class or data attribute can occur on several pages.
+- The bottom menu lies outside the panes and reacts when the finger lifts, so the first tap counts even while a page is gliding. A tap on the open page's item goes back to the top.
+- Pages and the glass lens hang on springs. They follow the finger, keep its speed and can be caught midway. Dragging along the menu turns the pages with it.
+- Coming back to the app checks for a new release and loads it, if nothing is open or unsaved. An app on a home screen could otherwise run an old release for days.

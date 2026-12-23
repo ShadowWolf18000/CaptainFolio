@@ -9,6 +9,11 @@ const complete=()=>{
  const styles=getComputedStyle(document.documentElement).getPropertyValue('--release').replace(/["'\s]/g,'')
  return parts.length===scripts&&[...parts,styles].every(part=>part===release)
 }
+// The app on a home screen can stay open for days, so it asks for the current release itself.
+window.newRelease=async()=>{
+ const answer=await fetch('./',{cache:'no-store'}),found=answer.ok&&(await answer.text()).match(/release\.js\?v=([\d.]+)/)?.[1]
+ return !!found&&found!==release
+}
 const key='cf.reloads'
 const count=value=>{try{if(value===undefined)return Number(sessionStorage.getItem(key));sessionStorage.setItem(key,value)}catch{return 9}}
 const again=()=>{
@@ -25,7 +30,7 @@ const again=()=>{
   text.textContent='Az alkalmazás nem töltődött be teljesen. Frissítsd az oldalt egy perc múlva.'
  }
 }
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')
 if(release&&!complete())again()
 else if(release)document.addEventListener('DOMContentLoaded',()=>{if(complete())count(0);else again()})
 }

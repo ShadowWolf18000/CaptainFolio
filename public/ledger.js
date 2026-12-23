@@ -12,4 +12,4 @@ function balances(accounts, entries) {
   return values
 }
 if (typeof module !== 'undefined') module.exports = balances
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

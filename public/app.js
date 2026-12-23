@@ -73,6 +73,8 @@ function accountsView(){
 function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+(page===2?'':e.date.replaceAll('-','.')+'. · ')+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<span class="row-actions"><button class="act-edit" data-edit="'+e.id+'" title="Szerkesztés" aria-label="'+safe(e.label)+' szerkesztése">'+uiIcon('edit')+'</button><button class="act-trash" data-delete="'+e.id+'" title="Lomtárba" aria-label="'+safe(e.label)+' lomtárba">'+uiIcon('trash')+'</button></span>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
+// What scrolls the open page: its own pane on phones (pager.js), elsewhere the window.
+const pageScroller=()=>$('#view').closest?.('.pane')||window
 function draw(){
  if(page!==2){filters={};filterOpen=trashOpen=summing=false;listLimit=150}
  today=localDate(new Date());month=today.slice(0,7)
@@ -89,7 +91,7 @@ function draw(){
  if(nav.children?.length!==5)nav.innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'">'+navIcon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
  for(const [i,button] of [...nav.children||[]].entries()){button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')}
  if(typeof restLens==='function')restLens()
- $('h1').textContent=pages[page]
+ $('#title').textContent=pages[page]
  $('#arrange').hidden=page!==0
  let html=''
  if(page===0)html=overviewPage({
@@ -182,7 +184,12 @@ document.addEventListener('click',event=>{
   $('#detail')?.scrollIntoView?.({block:'center'})
   return
  }
- if(d.page!==undefined){page=Number(d.page);window.scrollTo(0,0)}
+ if(d.page!==undefined){
+  const again=page===Number(d.page)
+  page=Number(d.page)
+  // On phones a page keeps its place. A tap on the menu item of the open page goes back to the top.
+  if(again)pageScroller().scrollTo({top:0,behavior:'smooth'});else window.scrollTo(0,0)
+ }
  else if(d.action)return openForm(d.action)
  else if(d.edit!==undefined)return openForm('entry',Number(d.edit))
  else if(d.delete!==undefined)trash.push(...entries.splice(Number(d.delete),1))
@@ -243,4 +250,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

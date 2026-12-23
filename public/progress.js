@@ -108,9 +108,9 @@ document.addEventListener('click',event=>{
  if(!d||dialog.open)return
  if(d.factLinks!==undefined)return linkEditor()
  if(d.factCase!==undefined)remember('cf.case',d.factCase==='1'?'1':null)
- else if(d.factMonth!==undefined){factMonth=d.factMonth||null;window.scrollTo(0,0)}
+ else if(d.factMonth!==undefined){factMonth=d.factMonth||null;pageScroller().scrollTo(0,0)}
  else return
  draw()
 })
 if(typeof module!=='undefined')module.exports={monthActuals,yearProgress}
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

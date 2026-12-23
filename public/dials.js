@@ -171,7 +171,7 @@ const dialSizes=typeof ResizeObserver==='function'?new ResizeObserver(wakeDials)
 function renderDials(){
  dialSizes?.disconnect()
  const hidden=document.body.classList.contains('mask')
- dialViews=[...document.querySelectorAll('canvas.dials3d')].map(canvas=>{
+ dialViews=[...document.querySelectorAll('#view canvas.dials3d')].map(canvas=>{
   const name=canvas.dataset.scene+canvas.dataset.key
   const goals=canvas.dataset.fills.split(',').map(value=>hidden?0:Number(value))
   const fills=calmMotion?.matches||hidden?[...goals]:shownFills.get(name)||goals.map(()=>0)
@@ -187,4 +187,4 @@ document.addEventListener('pointermove',event=>{
  lightTarget=[event.clientX/window.innerWidth*2-1,1-event.clientY/window.innerHeight*2]
  wakeDials()
 })
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

@@ -251,6 +251,9 @@ async function refreshOnReturn(){
  const idle=()=>ready&&!blocked&&!unsaved()&&!dialog.open&&!document.activeElement?.matches?.('input,select,textarea')
  const from=revision
  if(!idle())return
+ // Nothing is open or unsaved here, so a new release can take over.
+ try{if(await window.newRelease?.()&&idle()){location.reload();return}}catch{}
+ if(!idle()||revision!==from)return
  try{
   if((await api('touch')).revision===from||!idle())return
   const row=await api('load')
@@ -269,4 +272,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')

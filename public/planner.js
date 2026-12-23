@@ -132,7 +132,7 @@ function planAction(action){
  if(['year','current','buy'].includes(action)){annual=action==='year';buying=action==='buy';factMonth=null;draw();return}
  if(!isNaN(Number(action))){
   selectedMonth=Number(action);draw()
-  document.querySelector('.months [data-plan="'+action+'"]')?.focus?.({preventScroll:true})
+  document.querySelector('#view .months [data-plan="'+action+'"]')?.focus?.({preventScroll:true})
   return
  }
  if(action==='copy'){
@@ -192,4 +192,4 @@ function importPlan(){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.22.0')
+;(globalThis.loadedParts??=[]).push('0.23.0')
