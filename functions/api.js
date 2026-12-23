@@ -82,6 +82,15 @@ export async function onRequest({request,env}){
   if(!row)return expire()
   updateCookies(access,refresh)
   if(['login','load','touch'].includes(action))return reply(200,row)
+  if(action==='history'||action==='version'){
+   if(action==='version'&&(!Number.isSafeInteger(data.id)||data.id<1))return reply(400)
+   const res=await call('/rest/v1/captain_history?'+(action==='history'?'select=id,revision,saved_at,bytes&order=id.desc&limit=100':'select=payload&id=eq.'+data.id),'GET',null,access)
+   // 404 also means that the history migration has not been applied yet.
+   if(!res.ok)return reply(res.status===404?404:502)
+   const rows=await res.json()
+   if(action==='history')return reply(200,{versions:rows})
+   return rows[0]?reply(200,rows[0]):reply(404)
+  }
   if(action==='password'){
    if(typeof data.password!=='string'||data.password.length<12)return reply(400)
    const res=await call('/auth/v1/user','PUT',{password:data.password},access)
