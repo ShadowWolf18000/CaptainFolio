@@ -25,7 +25,7 @@ const again=()=>{
   text.textContent='Az alkalmazás nem töltődött be teljesen. Frissítsd az oldalt egy perc múlva.'
  }
 }
-;(globalThis.loadedParts??=[]).push('0.13.1')
+;(globalThis.loadedParts??=[]).push('0.14.0')
 if(release&&!complete())again()
 else if(release)document.addEventListener('DOMContentLoaded',()=>{if(complete())count(0);else again()})
 }

@@ -111,7 +111,7 @@ document.addEventListener('click',event=>{
  if(button.dataset.delete!==undefined&&!calm()){const row=button.closest('.line');if(row)throwAway(row)}
  const row=button.closest('.due-list .line')
  if(row&&!calm()&&(button.dataset.accept??button.dataset.skip)!==undefined)dismiss(row,button.dataset.accept!==undefined)
- if(button.closest('.row-actions'))play(button,'pressed',600)
+ if(button.matches('.act,.row-actions *,.watch-tools *'))play(button,'pressed',600)
  if(button.dataset.pause!==undefined){const again=`[data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
  // Each time covers the longest animation of the icon.
  if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:button.dataset.page==='3'?1900:button.closest('nav')?1350:900)
@@ -142,4 +142,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.13.1')
+;(globalThis.loadedParts??=[]).push('0.14.0')

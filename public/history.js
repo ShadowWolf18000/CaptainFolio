@@ -12,7 +12,7 @@ async function listVersions(){
  place.innerHTML='<p>Betöltés…</p>'
  try{
   const {versions}=await api('history')
-  place.innerHTML=versions.map(v=>`<div class="line"><span>${safe(versionTime(v.saved_at))}<small>${Math.max(1,Math.round(v.bytes/1024))} KB</small></span><button data-history="${Number(v.id)}" data-time="${safe(v.saved_at)}">Visszaállítás</button></div>`).join('')||'<p>Még nincs korábbi változat. Az első a következő módosításod után jelenik meg.</p>'
+  place.innerHTML=versions.map(v=>`<div class="line"><span>${safe(versionTime(v.saved_at))}<small>${Math.max(1,Math.round(v.bytes/1024))} KB</small></span>${iconButton('restore','Visszaállítás',`data-history="${Number(v.id)}" data-time="${safe(v.saved_at)}"`,versionTime(v.saved_at))}</div>`).join('')||'<p>Még nincs korábbi változat. Az első a következő módosításod után jelenik meg.</p>'
  }catch(error){
   if(error.message==='401')return failed(error)
   place.innerHTML='<p>'+(error.message==='404'?'A korábbi változatok még nincsenek bekapcsolva az adatbázisban.':'A korábbi változatok most nem érhetők el. Próbáld újra később.')+'</p>'
@@ -40,4 +40,4 @@ document.addEventListener('click',event=>{
  if(d.history==='list')listVersions()
  else restoreVersion(Number(d.history),d.time)
 })
-;(globalThis.loadedParts??=[]).push('0.13.1')
+;(globalThis.loadedParts??=[]).push('0.14.0')

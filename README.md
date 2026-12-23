@@ -109,4 +109,7 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
 ## 0.13.1 — No mixed releases
-For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.13\.1/0.14.0/g' public/index.html public/*.js public/style.css`.
+For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.14\.0/0.15.0/g' public/index.html public/*.js public/style.css`.
+
+## 0.14.0 — Icon buttons
+Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh rates and others) are animated icon buttons made by `iconButton()` in `transactions.js`. The name shows on hover and is read by screen readers. Main actions, dialog buttons and backup buttons keep their text.
