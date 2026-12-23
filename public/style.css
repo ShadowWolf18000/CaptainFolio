@@ -93,11 +93,15 @@ section>.tools{margin:10px 0}
 .tools label{font-size:11px;margin:0}
 .tools label input{margin-top:2px}
 .tools :is(input[type=number],input[type=date]){width:145px}
-dialog{background:var(--paper);color:var(--fg);border:0;border-radius:var(--radius);padding:24px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 28px);overflow:auto;box-shadow:0 25px 90px #1a0e0866}
+dialog{background:var(--paper);color:var(--fg);border:0;border-radius:var(--radius);padding:24px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 28px);overflow:hidden;box-shadow:0 25px 90px #1a0e0866}
 dialog::backdrop{background:#1a120d8c;backdrop-filter:blur(3px)}
 dialog h2{margin-bottom:13px}
 dialog h3{margin:5px 0}
-dialog form>.spread{position:sticky;bottom:-24px;background:var(--paper);padding:10px 0 6px;border-top:1px solid var(--line)}
+/* Only the fields scroll, so the buttons below need no background of their own. */
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 76px)}
+#fields:focus-visible{outline:0}
+#fields{flex:1 1 auto;min-height:0;overflow:auto;margin:-6px -12px 0;padding:6px 12px}
+dialog form>.spread{padding-top:12px;border-top:1px solid var(--line)}
 dialog [role=alert]:empty{display:none}
 label{display:block;margin:9px 0;font-size:12px}
 label>*{width:100%;display:block;margin-top:4px}

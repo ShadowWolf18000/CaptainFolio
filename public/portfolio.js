@@ -108,7 +108,7 @@ function editor(title,body,save){
   if(message){error.textContent=message;return}
   dialog.close();draw()
  }
- dialog.showModal()
+ showDialog()
 }
 function bankEditor(i){
  const a=accounts[i]||{name:'',type:0,shade:0,last:''}
