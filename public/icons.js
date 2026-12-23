@@ -47,4 +47,4 @@ function setPocketIcon(id,key){
 }
 // The empty choice keeps the pocket without an icon of its own.
 const iconField=(current='')=>`<fieldset class="icon-field"><legend>Ikon</legend><div>${[['','Nincs saját ikon'],...Object.entries(pocketIcons).map(([key,[name]])=>[key,name])].map(([key,name])=>`<label title="${name}"><input type="radio" name="icon" value="${key}" aria-label="${name}" ${key===current?'checked':''}>${key?pocketIcon(key):'<span aria-hidden="true">–</span>'}</label>`).join('')}</div></fieldset>`
-;(globalThis.loadedParts??=[]).push('0.25.1')
+;(globalThis.loadedParts??=[]).push('0.25.2')

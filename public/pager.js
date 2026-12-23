@@ -446,4 +446,4 @@ window.restLens=rest
 fit()
 rest()
 })()
-;(globalThis.loadedParts??=[]).push('0.25.1')
+;(globalThis.loadedParts??=[]).push('0.25.2')

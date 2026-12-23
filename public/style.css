@@ -107,7 +107,7 @@ label{display:block;margin:9px 0;font-size:12px}
 label>*{width:100%;display:block;margin-top:4px}
 .goal-field{border:1px solid var(--line);border-radius:13px;background:var(--surface);padding:10px 12px;margin:9px 0}
 [hidden]{display:none!important}
-.mask :is(.money,.meter .face-text,input[type=number],input[name=last],.trend,.chart-box){filter:blur(8px);user-select:none;transition:none}
+.mask :is(.money,.watch-small small,input[type=number],input[name=last],.trend,.chart-box){filter:blur(max(8px,.38em));user-select:none;transition:none}
 .mask :is(.trend,.chart-box){pointer-events:none}
 .tab{padding:4px;background:var(--pale);border-radius:99px;gap:3px}
 .tab button{padding:6px 9px;background:transparent;border:none;font-size:12px}
@@ -788,7 +788,7 @@ aside button svg *{transform-box:view-box}
 .fact-dial .face strong{font-size:min(14cqw,calc(100cqw / var(--digits)))}
 .fact-dial .face span{font-size:max(12px,5cqw);color:#4f443c}
 .fact-dial .neg{color:#a33d27}
-.mask .fact-dial .face-text{filter:blur(8px)}
+.mask :is(.meter,.fact-dial) .face-text{filter:blur(max(8px,.85em))}
 .year-end{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .year-end .value{font-size:clamp(20px,2vw,27px)}
 .cost-bar{margin-top:15px;font-size:14px}
@@ -848,7 +848,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.25.1"}
+:root{--release:"0.25.2"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */

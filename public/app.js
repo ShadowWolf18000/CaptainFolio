@@ -251,4 +251,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.25.1')
+;(globalThis.loadedParts??=[]).push('0.25.2')
