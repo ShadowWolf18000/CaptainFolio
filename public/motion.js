@@ -165,7 +165,7 @@ document.addEventListener('click',event=>{
   if(!window.turnPage?.(button.id==='help'?5:Number(button.dataset.page)))setTimeout(floatIn,0)
  }
 },true)
-// Glass surfaces catch the light where the pointer is. Dials lean a little towards it.
+// Glass surfaces catch the light where the pointer is.
 let spot=null,frame=0
 function follow(){
  frame=0
@@ -175,14 +175,6 @@ function follow(){
   const box=glass.getBoundingClientRect()
   glass.style.setProperty('--mx',(x-box.x)+'px');glass.style.setProperty('--my',(y-box.y)+'px')
  }
- if(document.querySelector('.moving'))return
- for(const stage of document.querySelectorAll('.wealth-stage,.meter.stage')){
-  const box=stage.getBoundingClientRect(),reach=stage.matches('.meter')?box.width*1.6:box.width
-  const dx=(x-box.x-box.width/2)/reach,dy=(y-box.y-box.height/2)/reach,near=Math.hypot(dx,dy)<1
-  const lean=stage.matches('.meter')?13:5
-  stage.style.setProperty('--lean-y',near?(dx*lean).toFixed(2)+'deg':'0deg')
-  stage.style.setProperty('--lean-x',near?(-dy*lean).toFixed(2)+'deg':'0deg')
- }
 }
 document.addEventListener('pointermove',event=>{
  if(event.pointerType!=='mouse'||calm())return
@@ -190,4 +182,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.26.1')
+;(globalThis.loadedParts??=[]).push('0.27.0')

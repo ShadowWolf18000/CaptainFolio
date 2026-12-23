@@ -272,4 +272,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.26.1')
+;(globalThis.loadedParts??=[]).push('0.27.0')
