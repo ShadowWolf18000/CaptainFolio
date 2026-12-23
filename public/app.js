@@ -92,7 +92,7 @@ function draw(){
  $('#arrange').hidden=page!==0
  let html=''
  if(page===0)html=overviewPage({
-  wealth:hero,accounts:accountsView(),gauges:dials,upcoming:upcomingPanel(),queue:due(),
+  today:dailyPanel(),wealth:hero,accounts:accountsView(),gauges:dials,upcoming:upcomingPanel(),queue:due(),
   recent:'<section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'
  })
  if(page===1)html=accountPanel(values)
@@ -242,4 +242,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.18.0')
+;(globalThis.loadedParts??=[]).push('0.19.0')

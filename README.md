@@ -125,7 +125,7 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - When the page becomes visible again, `refreshOnReturn` in cloud.js loads what another device saved since. It does nothing while there are unsaved changes, an open dialog or a focused field.
 
 ## 0.13.1 — No mixed releases
-For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.16\.0/0.17.0/g' public/index.html public/*.js public/style.css`.
+For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.19\.0/0.20.0/g' public/index.html public/*.js public/style.css`.
 
 ## 0.14.0 — Icon buttons
 Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh rates and others) are animated icon buttons made by `iconButton()` in `transactions.js`. The name shows on hover and is read by screen readers. Main actions, dialog buttons and backup buttons keep their text.
@@ -135,3 +135,8 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 - `progress.js` owns the Terv és valóság tab, which replaces the monthly budget tab. Transfers do not count. The year-end estimate adds the average monthly difference of the closed months to the plan for each remaining month, the current one included. Closed months without entries are left out. A month without a plan is measured against the monthly budget.
 - Categories belong to the cost line with the same name until the owner pairs them; the pairs are stored in the optional `links` of a plan, by category position.
 - `plan.test.cjs` covers all of this with fictional data.
+
+## 0.19.0 — What can be spent today
+- `daily.js` owns the first card of the overview. A day may spend (free money - recurring payments still due this month - unpaid fixed lines of the plan - the planned savings that are not in pockets yet - the amount that always stays) / (days left, today included), rounded down to 100 Ft. Free money is every account except pockets. Income counts once it is booked.
+- Everyday spending of a day is compared with the allowance that the same day had. Approved recurring payments and fixed lines are not everyday spending.
+- Optional additions to the `CaptainFolio-5` snapshot: `fixed` (cost line positions) in a plan and `preferences.keep`. Both are absent until used.

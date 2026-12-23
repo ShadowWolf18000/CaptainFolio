@@ -1,5 +1,5 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
-const files=['ledger','forecast','planner','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app']
+const files=['ledger','forecast','planner','progress','daily','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app']
 function open(store,deviceDark=false){
  const nodes={},classes=new Set()
  const node=q=>nodes[q]??={value:'',attributes:{},setAttribute(k,v){this.attributes[k]=v},elements:{},close(){}}

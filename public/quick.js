@@ -114,4 +114,4 @@ window.openQuick=()=>{
  dialog.showModal()
 }
 }
-;(globalThis.loadedParts??=[]).push('0.18.0')
+;(globalThis.loadedParts??=[]).push('0.19.0')
