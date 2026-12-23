@@ -111,7 +111,7 @@ function paintView(view){
  const width=stage.clientWidth
  if(!width)return
  dialGl??=startDialGl()
- const gl=dialGl,shape=scene[scene.slim&&width<dialSlimWidth?'slim':'wide'],[w,h,middle]=shape.box
+ const gl=dialGl,[w,h,middle]=scene.box
  const density=Math.max(1.5,Math.min(2,window.devicePixelRatio||1))
  const columns=Math.round(width*dialMargin*density),lines=Math.round(columns*h/w)
  // The shared canvas only grows, so that scenes of different size do not reallocate it.
@@ -121,8 +121,8 @@ function paintView(view){
  gl.viewport(0,0,columns,lines)
  gl.uniform2f(dialUniforms.res,columns,lines)
  gl.uniform3f(dialUniforms.box,w*dialMargin,h*dialMargin,middle)
- gl.uniform1i(dialUniforms.N,shape.dials.length)
- gl.uniform3fv(dialUniforms.D,shape.dials.flat())
+ gl.uniform1i(dialUniforms.N,scene.dials.length)
+ gl.uniform3fv(dialUniforms.D,scene.dials.flat())
  gl.uniform1fv(dialUniforms.V,view.fills)
  gl.uniform2f(dialUniforms.ptr,...dialLight)
  gl.uniform1f(dialUniforms.night,document.body.classList.contains('dark')?1:0)

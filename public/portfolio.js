@@ -177,23 +177,15 @@ function goalEditor(id){
 }
 // Dial geometry, shared by the shader and the text above it. A dial is x, y (upwards) and radius;
 // later dials lie on top. Only the cases overlap, so every scale stays whole.
-// A box is width, height and the height of its middle. Narrow stages use the slim layout.
-const dialSlimWidth=620
+// A box is width, height and the height of its middle.
 const dialScenes={
- wealth:{
-  wide:{box:[2.9,2.04,-.11],dials:[[0,.1,.8],[-1.005,-.495,.44],[1.005,-.495,.44],[-.443,-.78,.23],[0,-.885,.23],[.443,-.78,.23]]},
-  slim:{box:[1.56,2.6,.05],dials:[[0,.6,.74],[-.37,-.4,.385],[.37,-.4,.385],[-.485,-.995,.25],[0,-.875,.25],[.485,-.995,.25]]}
- },
- gauge:{wide:{box:[.78,.78,0],dials:[[0,0,.36]]}}
+ wealth:{box:[2.9,2.04,-.11],dials:[[0,.1,.8],[-1.005,-.495,.44],[1.005,-.495,.44],[-.443,-.78,.23],[0,-.885,.23],[.443,-.78,.23]]},
+ gauge:{box:[.78,.78,0],dials:[[0,0,.36]]}
 }
 // Position of one dial as CSS variables, in percent of its stage.
 function seatStyle(scene,index){
- return ['wide','slim'].map(kind=>{
-  const shape=dialScenes[scene][kind]
-  if(!shape)return ''
-  const [w,h,middle]=shape.box,[x,y,r]=shape.dials[index]
-  return [['x',(x-r+w/2)/w],['y',(h/2-(y+r-middle))/h],['d',2*r/w]].map(([key,value])=>'--'+kind+'-'+key+':'+(value*100).toFixed(3)+'%').join(';')
- }).filter(Boolean).join(';')
+ const {box:[w,h,middle],dials}=dialScenes[scene],[x,y,r]=dials[index]
+ return [['x',(x-r+w/2)/w],['y',(h/2-(y+r-middle))/h],['d',2*r/w]].map(([key,value])=>'--'+key+':'+(value*100).toFixed(3)+'%').join(';')
 }
 function dialCanvas(scene,items,key=''){
  return `<canvas class="dials3d" aria-hidden="true" data-scene="${scene}" data-key="${key}" data-fills="${items.map(item=>item.fill.toFixed(4))}"></canvas>`
@@ -215,8 +207,8 @@ function watchSlots(values){
  return result
 }
 const digits=text=>`style="--digits:${text.length}"`
-function mainDial(index,item){
- return `<div class="face ${index?'':'wealth-face'}" style="${seatStyle('wealth',index)}">${plainArc(item.fill)}
+function mainDial(index,item,scene='wealth'){
+ return `<div class="face ${index?'':'wealth-face'}" style="${seatStyle(scene,index)}">${plainArc(item.fill)}
  <div class="face-text"><h2>${safe(item.name)}</h2><strong class="money" ${digits(money(item.value))}>${money(item.value)}</strong>
  <button type="button" class="link goal-link" data-goal="${item.key}" title="${safe(item.name)} · cél módosítása"><span class="money">${goalText(item.value,item.goal)}</span></button></div></div>`
 }
@@ -226,6 +218,20 @@ function pocketDial(slot,item){
  const hint=item.id===null?'Új persely létrehozása':title+' · '+(item.goal?'':'nincs cél · ')+'kattints a módosításhoz, vagy húzd át egy másik helyre'
  return `<button type="button" class="face pocket-face slot-${slot}" style="${seatStyle('wealth',slot+3)}" data-slot="${slot}" title="${safe(hint)}">${plainArc(item.fill)}
  <span class="face-text">${accounts[item.id]?.icon?pocketIcon(accounts[item.id].icon):''}<span class="face-name">${safe(title)}</span><strong class="money" ${digits(text)}>${text}</strong></span></button>`
+}
+// Phones get the net worth dial alone, the two main accounts as rows and the pockets as tiles, each
+// with a small dial of its own. The text stands beside the small dials, where it has room.
+function smallDial(item,mark){
+ return `<div class="stage small-dial" aria-hidden="true">${dialCanvas('gauge',[item],'small-'+(item.key??'slot'+item.slot))}<div class="face" style="${seatStyle('gauge',0)}">${plainArc(item.fill)}<span class="face-text">${mark}</span></div></div>`
+}
+function smallWatch(main,pockets){
+ const [wealth,...rest]=main
+ return `<div class="watch-small"><div class="stage small-wealth">${dialCanvas('gauge',[wealth],'small-wealth')}${mainDial(0,wealth,'gauge')}</div>
+ ${rest.map(item=>`<section class="dial-row">${smallDial(item,icon(item.key===0?8:1))}<div><h2>${safe(item.name)}</h2><button type="button" class="link goal-link" data-goal="${item.key}" title="${safe(item.name)} · cél módosítása"><span class="money">${goalText(item.value,item.goal)}</span></button></div><strong class="money" ${digits(money(item.value))}>${money(item.value)}</strong></section>`).join('')}
+ <div class="dial-tiles">${pockets.map((item,slot)=>{
+  const pocket=accounts[item.id]
+  return `<button type="button" class="dial-tile slot-${slot}" data-slot="${slot}">${smallDial({...item,slot},pocket?pocketIcon(pocket.icon):'+')}<span>${safe(pocket?.name||'Új persely')}</span>${pocket?`<strong class="money" ${digits(money(item.value))}>${money(item.value)}</strong><small>${item.goal?Math.round(item.value/item.goal*100)+'%':'nincs cél'}</small>`:'<small>Létrehozás</small>'}</button>`
+ }).join('')}</div></div>`
 }
 function watchPanel(values){
  const held=sum(availablePockets().map(i=>values[i]))
@@ -237,7 +243,7 @@ function watchPanel(values){
  const pockets=watchSlots(values).map((id,slot)=>({id,value:id===null?0:values[id],goal:id===null?0:accountGoal(id)}))
  const items=[...main,...pockets]
  for(const item of items)item.fill=progress(item.value,item.goal)
- return `<div class="watch-panel"><div class="stage wealth-stage">${dialCanvas('wealth',items)}${main.map((item,i)=>mainDial(i,item)).join('')}${pockets.map((item,i)=>pocketDial(i,item)).join('')}</div></div>
+ return `<div class="watch-panel"><div class="stage wealth-stage">${dialCanvas('wealth',items)}${main.map((item,i)=>mainDial(i,item)).join('')}${pockets.map((item,i)=>pocketDial(i,item)).join('')}</div>${smallWatch(main,pockets)}</div>
  <details class="watch-help"><summary>Mutatók és perselyek beállítása</summary>
  <p>A mutató azt jelzi, hol tartasz a megadott célhoz képest: 12-nél indul, és egy teljes kör a cél elérése. Cél nélkül nincs mutató. A célt a számlapon lévő feliratra, perselynél magára a kis számlapra kattintva állíthatod be.</p>
  <p>Alapból a főszámla három legnagyobb perselye látszik. Kattints egy kis számlapra a választáshoz, vagy húzd egy másikra a cseréhez. A sorrend módosítása csak a megjelenítést érinti.</p>
@@ -274,7 +280,10 @@ function swapWatch(from,to){
  draw()
 }
 function bindWatches(){
- const panel=$('.wealth-stage')
+ for(const name of ['.wealth-stage','.watch-small'])bindWatchPanel(name)
+}
+function bindWatchPanel(name){
+ const panel=$(name)
  if(!panel?.querySelectorAll)return
  const buttons=[...panel.querySelectorAll('[data-slot]')]
  const reset=$('[data-auto-watch]')
@@ -317,7 +326,7 @@ function bindWatches(){
    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     for(const i of [from,to]){
      const start=rects[i===to?from:to],end=rects[i]
-     $('.slot-'+i)?.animate?.([{transform:`translate(${start.x-end.x+(start.width-end.width)/2}px,${start.y-end.y+(start.height-end.height)/2}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'})
+     $(name+' .slot-'+i)?.animate?.([{transform:`translate(${start.x-end.x+(start.width-end.width)/2}px,${start.y-end.y+(start.height-end.height)/2}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'})
     }
    }
   }
