@@ -89,6 +89,7 @@ function draw(){
  // The buttons stay in place between redraws, so that their animations can finish.
  const nav=$('nav')
  if(nav.children?.length!==5)nav.innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'">'+navIcon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
+ if(typeof turnMenu==='function')turnMenu(nav,page)
  for(const [i,button] of [...nav.children||[]].entries()){button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')}
  if(typeof restLens==='function')restLens()
  $('#title').textContent=pages[page]
@@ -106,6 +107,7 @@ function draw(){
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
+ if(typeof slideTabs==='function')slideTabs()
  redrawDials()
  if(page===2&&!trashOpen&&!summing)showTransactions()
 }
@@ -251,4 +253,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.25.3')
+;(globalThis.loadedParts??=[]).push('0.26.0')

@@ -590,8 +590,8 @@ aside button svg *{transform-box:view-box}
  .sky-icon :is(.sun,.moon){transition:transform .8s cubic-bezier(.5,0,.2,1)}
  .slash{transition:stroke-dashoffset .35s ease-out .12s}
  .slider-icon circle,.pupil,.leaver{transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
- /* On phones a finger that slides along the menu hovers over every item, so there only .played counts. */
- aside button:is(:hover:not(:where(.paged nav *)),:focus-visible,.played){
+ /* The pointer passes over many menu items on its way, so for pages only .played counts. */
+ aside button:is(:is(:hover,:focus-visible):not(:where(nav *)),.played){
   .q1{transform:translate(-2px,-2px)}.q2{transform:translate(2px,-2px)}.q3{transform:translate(-2px,2px)}.q4{transform:translate(2px,2px)}
   .flap{transform:rotate(-26deg)}.note{opacity:1;transform:translateY(-3px)}.clasp{transform:translateX(1.5px)}
   .there,.back{animation:pass .8s both}.gust{animation:gust .4s ease-out 2}
@@ -602,12 +602,12 @@ aside button svg *{transform-box:view-box}
   .knob-a{transform:translateX(-8px)}.knob-b{transform:translateX(8px)}
   .leaver{transform:translateX(3px)}
  }
- /* The bottom menu: the open page's icon stays open, the one that was left closes. */
- .paged nav button.active{
+ /* The open page's icon stays open, the one that was left closes. */
+ aside nav button.active{
   .q1{transform:translate(-1.4px,-1.4px)}.q2{transform:translate(1.4px,-1.4px)}.q3{transform:translate(-1.4px,1.4px)}.q4{transform:translate(1.4px,1.4px)}
   .flap{transform:rotate(-26deg)}.note{opacity:1;transform:translateY(-3px)}.clasp{transform:translateX(1.5px)}
  }
- .paged nav button.left{
+ aside nav button.left{
   .there,.back{animation:pass-shut .55s ease-in-out}
   .spin{animation:spin-shut .7s cubic-bezier(.4,0,.2,1)}
   .needle{animation:rev-shut .7s ease-in-out}
@@ -701,12 +701,25 @@ aside button svg *{transform-box:view-box}
 @media(prefers-reduced-motion:no-preference){.chart-tip{transition:left .16s ease-out,top .16s ease-out}}
 
 /* Sliding choice */
-.tab.sliding{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-.sliding>i{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/4);border-radius:99px;transform:translateX(calc(100%*var(--at,0)));transition:transform .42s cubic-bezier(.4,0,.15,1);
+.tab.sliding{position:relative;display:grid;grid-template-columns:repeat(var(--count,4),minmax(0,1fr));gap:0}
+.sliding>i{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/var(--count,4));border-radius:99px;transform:translateX(calc(100%*var(--at,0)));transition:transform .42s cubic-bezier(.4,0,.15,1);
  background:linear-gradient(200deg,#ffffff3d,transparent 55%),color-mix(in srgb,var(--action) 90%,transparent);box-shadow:inset -1px 1px 1px #ffffff70,inset 1px -1px 1px #ffffff2e,0 4px 10px -4px var(--drop)}
 .dark .sliding>i{background:linear-gradient(200deg,#fff,transparent 60%),color-mix(in srgb,var(--action) 88%,#8a7768)}
 .sliding>button{position:relative;transition:color .25s}
 .sliding>.active,.dark .sliding>.active{background:none;box-shadow:none}
+
+/* Side menu marker. Each item is 46 pixels tall with 4 between them. */
+@media(min-width:801px){
+ nav{position:relative;--item:0}
+ nav::before{content:'';position:absolute;inset:0 0 auto;height:46px;border-radius:17px;pointer-events:none;transform:translateY(calc(50px*var(--item)));transition:transform .5s cubic-bezier(.3,1.18,.4,1),opacity .25s;
+  background:linear-gradient(200deg,#ffffff3d,transparent 55%),color-mix(in srgb,var(--action) 90%,transparent);box-shadow:inset -1px 1px 1px #ffffff70,inset 1px -1px 1px #ffffff2e,0 4px 10px -4px var(--drop)}
+ .dark nav::before{background:linear-gradient(200deg,#fff,transparent 60%),color-mix(in srgb,var(--action) 88%,#8a7768);box-shadow:inset -1px 1px 1px #fff,inset 1px -2px 3px #8a776866,0 4px 10px -4px var(--drop)}
+ nav.jump::before{transition:opacity .25s}
+ nav.none::before{opacity:0}
+ nav button{position:relative;transition:color .3s}
+ aside nav button:is(.active,.active:hover),.dark aside nav button:is(.active,.active:hover){background:none;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){nav::before,.sliding>i{transition:none!important}}
 
 /* Icon buttons */
 .line .row-actions{min-width:0}
@@ -848,7 +861,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.25.3"}
+:root{--release:"0.26.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */

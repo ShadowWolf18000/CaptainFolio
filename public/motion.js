@@ -13,6 +13,41 @@ function play(element,name,time){
  element['timer-'+name]=setTimeout(()=>element.classList.remove(name),time)
 }
 window.playIcon=play
+// The side menu: the marker slides to the new page, the icon that is left closes and the new one opens.
+// On phones pager.js does this, and it also draws pages that nobody has opened yet.
+window.turnMenu=(nav,to)=>{
+ if(document.documentElement.classList.contains('paged'))return
+ const items=[...nav.children||[]],from=items.findIndex(item=>item.classList.contains('active'))
+ nav.classList.toggle('none',!items[to])
+ if(items[to]){
+  // Coming from a page outside the menu the marker appears in its place.
+  nav.classList.toggle('jump',from<0)
+  nav.style?.setProperty('--item',to)
+ }
+ if(from===to||from<0)return
+ items[from].classList.remove('played');items[to]?.classList.remove('left')
+ play(items[from],'left',750)
+ play(items[to],'played',to===3?1900:1350)
+}
+// Every row of tabs gets one marker that slides between them. A redraw replaces the buttons, so the
+// new marker starts where the old one was.
+const tabSpots=new Map()
+window.slideTabs=()=>{
+ for(const tab of document.querySelectorAll('#view .tab:not(#kindTabs)')){
+  const buttons=[...tab.querySelectorAll('button')],at=buttons.findIndex(button=>button.classList.contains('active'))
+  if(at<0)continue
+  const kind=Object.keys(buttons[0].dataset)[0],before=tabSpots.get(kind)
+  if(!tab.classList.contains('sliding')){
+   tab.classList.add('sliding')
+   tab.insertAdjacentHTML('afterbegin','<i aria-hidden="true"></i>')
+   tab.style.setProperty('--count',buttons.length)
+   tab.style.setProperty('--at',before??at)
+   if(before!==undefined&&before!==at)tab.firstElementChild.getBoundingClientRect()
+  }
+  tab.style.setProperty('--at',at)
+  tabSpots.set(kind,at)
+ }
+}
 // Runs "change" while the sun sets and the moon rises, or the other way round.
 let skyRun=0
 // The sky covers the page while it changes, so the browser no longer sees the pointer over the menu.
@@ -124,7 +159,7 @@ document.addEventListener('click',event=>{
  if(button.matches('.act,.row-actions *,.watch-tools *'))play(button,'pressed',600)
  if(button.dataset.pause!==undefined){const again=`#view [data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
  // Each time covers the longest animation of the icon.
- if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:button.dataset.page==='3'?1900:button.closest('nav')?1350:900)
+ if(button.closest('aside')&&!button.closest('nav'))play(button,'played',button.matches('.brand')?1100:900)
  if(button.dataset.page!==undefined||button.id==='help'){
   // On phones the pages slide (pager.js). Elsewhere the parts of the new page float in.
   if(!window.turnPage?.(button.id==='help'?5:Number(button.dataset.page)))setTimeout(floatIn,0)
@@ -155,4 +190,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.25.3')
+;(globalThis.loadedParts??=[]).push('0.26.0')
