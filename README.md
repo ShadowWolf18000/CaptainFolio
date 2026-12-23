@@ -19,7 +19,7 @@ The 2027 planner is separate from the ledger. Monthly net wages are rounded and 
 The application uses a single versioned JSON snapshot for a small personal ledger. Keep saves under 9 MB and below 20,000 entries per collection. A failed save requires manual backup. No automatic external backups.
 
 ## Verification
-Node 24, no package install. Run `node test.cjs`, `node smoke.cjs`, and `node gateway.test.mjs`. DOM and gateway tests use mocks. These tests are separate from live provider checks.
+Node 24, no package install. Run `node test.cjs`, `node smoke.cjs`, `node pocket.test.cjs`, `node session.test.cjs`, `node recovery.test.cjs` and `node gateway.test.mjs`. DOM and gateway tests use mocks. These tests are separate from live provider checks.
 
 Use the separate balance CSV importer for an exact two-column header and rows such as `Account name;12000`. It matches unique account names, adjusts opening values after preview and expects balances excluding pockets. Manual category renaming updates all historical records. Run `node session.test.cjs` to check the client save queue and stale revisions with a mocked endpoint.
 
@@ -47,3 +47,7 @@ Each bezel uses a revolved profile with 3,072 triangles projected into cached li
 
 ## 0.9.1 — Bezel smoothing and pocket alignment
 The renderer blends inner and outer bezel edges at higher resolution. Bank pocket radii are 58, 74 and 58 on the 420-unit face. Each center sits one radius above a shared baseline so swapping pockets preserves alignment.
+
+## 0.9.2 — Date validation and recovery
+New and imported dates must be real calendar days between 2000 and 2099, and transactions cannot be dated after today. Stored records only need a real calendar day, so a snapshot with a mistyped year such as 0026 still opens and can be corrected. The client runs the same validation before saving as on loading and pauses saving with the failing item named, so it cannot store a snapshot that it would refuse to load.
+If a stored snapshot still fails validation, the owner stays signed in on a recovery screen. It offers the untouched original for download first, then accepts a valid full backup after confirmation. Nothing is saved before that. The idle logout applies there too. The backup format and the database are unchanged.

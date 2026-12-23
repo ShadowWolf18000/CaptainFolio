@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CaptainFolio</title><link rel="stylesheet" href="style.css?v=0.9.1"></head>
+<title>CaptainFolio</title><link rel="stylesheet" href="style.css?v=0.9.2"></head>
 <body class="locked">
 <aside><div class="brand"><i></i>CaptainFolio</div><div id="identity"></div><nav></nav>
 <footer><button id="signout">Kijelentkezés</button><button id="theme" role="switch" aria-checked="false" title="Sötét mód (S)">Sötét mód<b></b></button>
@@ -9,8 +9,11 @@
 <main><header><div><small id="date"></small><h1>Áttekintés</h1></div><div class="header-actions"><div class="sync"><small id="sync" role="status"></small><button id="retry" class="link" hidden>Újrapróbálás</button></div><button class="primary" id="add" title="Új tranzakció (N)">＋ Új tranzakció</button></div></header>
 <div id="view"></div></main>
 <dialog><form><div id="fields"></div><p role="alert"></p><div class="spread"><button type="button" id="cancel">Mégse</button><button class="primary">Mentés</button></div></form></dialog>
-<div id="gate"><section><div class="brand"><i></i>CaptainFolio</div><h1>Belépés</h1>
+<div id="gate"><section><div class="brand"><i></i>CaptainFolio</div><h1 id="gateTitle">Belépés</h1>
 <form id="login"><label>E-mail-cím<input id="email" type="email" autocomplete="username" required></label><label>Jelszó<input id="pass" type="password" autocomplete="current-password" required></label>
 <button id="enter" class="primary">Bejelentkezés</button> <button type="button" class="link" id="reset">Elfelejtett jelszó</button></form>
+<div id="recovery" hidden><p>Sikerült belépned, de a tárolt adatok egy része hibás, ezért az alkalmazás nem nyitja meg őket. Az adataid megvannak, semmi sem íródott felül.</p><p id="recoveryPlace"></p>
+<p>Először töltsd le az eredeti adatokat. Ezután betölthetsz egy korábbi vagy kijavított teljes mentést.</p>
+<button type="button" class="primary" id="recoverySave">Eredeti adatok letöltése</button> <button type="button" id="recoveryLoad" disabled>Mentés betöltése</button> <button type="button" class="link" id="recoveryExit">Kijelentkezés</button></div>
 <p id="authText" role="status"></p></section></div>
-<script src="ledger.js?v=0.9.1"></script><script src="forecast.js?v=0.9.1"></script><script src="planner.js?v=0.9.1"></script><script src="portfolio.js?v=0.9.1"></script><script src="subscriptions.js?v=0.9.1"></script><script src="backup.js?v=0.9.1"></script><script src="files.js?v=0.9.1"></script><script src="features.js?v=0.9.1"></script><script src="app.js?v=0.9.1"></script><script src="cloud.js?v=0.9.1"></script></body></html>
+<script src="ledger.js?v=0.9.2"></script><script src="forecast.js?v=0.9.2"></script><script src="planner.js?v=0.9.2"></script><script src="portfolio.js?v=0.9.2"></script><script src="subscriptions.js?v=0.9.2"></script><script src="backup.js?v=0.9.2"></script><script src="files.js?v=0.9.2"></script><script src="features.js?v=0.9.2"></script><script src="app.js?v=0.9.2"></script><script src="cloud.js?v=0.9.2"></script></body></html>

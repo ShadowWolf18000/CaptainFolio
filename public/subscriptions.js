@@ -65,9 +65,10 @@ function subscriptionAction(d){
  const item=(single?queue:schedules)[id]||{label:'',amount:'',start:today,interval:1,account:0,category:5,paused:false}
  const locked=id>=0&&queue.some(e=>e.rule===id&&e.status)
  const cycle=single?'':choice('interval','Gyakoriság',['Havonta','Évente'],item.interval===1?0:1).replace('<select ',locked?'<select disabled ':'<select ')+
- `<label>Első terhelés<input type="date" name="start" min="2000-01-01" max="2099-12-31" required value="${item.start}" ${locked?'disabled':''}></label><label>Utolsó nap (opcionális)<input type="date" name="end" max="2099-12-31" value="${item.end||''}"></label><small>A már esedékes sorokat külön szerkesztheted.</small>`
+ `<label>Első terhelés<input type="date" name="start" min="2000-01-01" max="2099-12-31" required value="${item.start}" ${locked?'disabled':''}></label><label>Utolsó nap (opcionális)<input type="date" name="end" min="${firstDate}" max="2099-12-31" value="${item.end||''}"></label><small>A már esedékes sorokat külön szerkesztheted.</small>`
  editor(single?'Esedékes díj':'Előfizetés',textField('Szolgáltató',item.label)+numberField('amount','Díj',item.amount)+cycle+
  accountChoice('account','Melyik számláról vonják le?',item.account)+choice('category','Kategória',categories,item.category),data=>{
+  if(!single&&[data.start,data.end].some(d=>d&&!validDate(d)))return dateHint
   if(!single&&data.end&&data.end<(data.start||item.start))return 'A záródátum korábbi a kezdésnél.'
   if(!single){
    if(!locked){

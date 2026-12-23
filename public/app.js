@@ -112,7 +112,7 @@ function openForm(mode,id=-1){
  const item=entries[id]||{kind:'expense',date:today,amount:'',label:'',category:0,account:0,target:accounts.findIndex((a,i)=>i!==0&&!a.archived)}
  const select=(key,label,names)=>'<label>'+label+'<select name="'+key+'">'+options(names)+'</select></label>'
  const name='<label>Megnevezés<input name="label" maxlength="60" required></label>'
- const content=mode==='limits'?numberField('target0',labels[0],targets[0])+[1,2].map(i=>`<div class="goal-field"><h3>${labels[i]}</h3>${accountChoice('goal'+i,'Melyik perselyhez kötöd?',preferences.goalAccounts[i-1],true)}${numberField('target'+i,'Célösszeg',targets[i])}</div>`).join(''):mode==='account'?name+numberField('amount','Nyitóegyenleg',0,0):'<label>Típus<select name="kind"><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select></label>'+name+numberField('amount','Összeg',item.amount)+'<label>Dátum<input name="date" type="date" max="'+today+'" required></label>'+accountChoice('account','Számla',item.account)+accountChoice('target','Hová érkezik a pénz?',item.target)+'<p class="note" id="transferHint" hidden>Ez csak a nyilvántartásban rögzíti a pénzmozgást, nem indít banki utalást.</p>'+select('category','Kategória',categories)+'<label>Dokumentum (HTTPS)<input type="url" name="url" maxlength="1500" value="'+safe(item.url||'')+'"></label>'
+ const content=mode==='limits'?numberField('target0',labels[0],targets[0])+[1,2].map(i=>`<div class="goal-field"><h3>${labels[i]}</h3>${accountChoice('goal'+i,'Melyik perselyhez kötöd?',preferences.goalAccounts[i-1],true)}${numberField('target'+i,'Célösszeg',targets[i])}</div>`).join(''):mode==='account'?name+numberField('amount','Nyitóegyenleg',0,0):'<label>Típus<select name="kind"><option value="expense">Kiadás</option><option value="income">Bevétel</option><option value="transfer">Saját számlák között</option></select></label>'+name+numberField('amount','Összeg',item.amount)+'<label>Dátum<input name="date" type="date" min="'+firstDate+'" max="'+today+'" required></label>'+accountChoice('account','Számla',item.account)+accountChoice('target','Hová érkezik a pénz?',item.target)+'<p class="note" id="transferHint" hidden>Ez csak a nyilvántartásban rögzíti a pénzmozgást, nem indít banki utalást.</p>'+select('category','Kategória',categories)+'<label>Dokumentum (HTTPS)<input type="url" name="url" maxlength="1500" value="'+safe(item.url||'')+'"></label>'
  $('#fields').innerHTML='<h2>'+(mode==='limits'?'Keret és célok beállítása':mode==='account'?'Új számla':id<0?'Új tranzakció':'Szerkesztés')+'</h2>'+content
  $('[role=alert]').textContent=''
  if(mode==='entry'){
@@ -143,6 +143,8 @@ function openForm(mode,id=-1){
    data.label=data.label.trim()
    if(data.kind==='transfer'&&!data.label)data.label='Pénzmozgatás'
    if(!Number.isSafeInteger(data.amount)||data.amount<=0||data.amount>999999999){error.textContent='Adj meg pozitív, egész forintösszeget.';return}
+   if(!validDate(data.date)){error.textContent=dateHint;return}
+   if(data.date>today){error.textContent='A tranzakció dátuma nem lehet a mai napnál későbbi.';return}
    if(!accounts[data.account]||data.kind==='transfer'&&!accounts[data.target]){error.textContent='Válassz két elérhető számlát.';return}
    if(data.kind==='transfer'&&data.account===data.target){error.textContent='A kiinduló és a fogadó számla nem lehet ugyanaz.';return}
    if(data.url&&!documentLink(data.url)){error.textContent='HTTPS-hivatkozást adj meg.';return}

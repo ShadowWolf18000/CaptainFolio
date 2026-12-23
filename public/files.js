@@ -38,7 +38,8 @@ function importCsv(){
      const account=get('accountName')?accounts.findIndex(a=>!a.archived&&a.name===get('accountName')):+d.account
      const target=accounts.findIndex(a=>!a.archived&&a.name===get('destination'))
      const url=get('link')
-     if(account<0||get('destination')&&(target<0||target===account)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today||localDate(new Date(date+'T12:00:00'))!==date||!label||label.length>60||!Number.isSafeInteger(value)||!value||Math.abs(value)>999999999||url&&!documentLink(url))return 'Ellenőrizd az oszlopokat és a(z) '+(i+2)+'. sort.'
+     if(!validDate(date))return 'Hibás dátum a(z) '+(i+2)+'. sorban. '+dateHint
+     if(account<0||get('destination')&&(target<0||target===account)||date>today||!label||label.length>60||!Number.isSafeInteger(value)||!value||Math.abs(value)>999999999||url&&!documentLink(url))return 'Ellenőrizd az oszlopokat és a(z) '+(i+2)+'. sort.'
      const group=categories.indexOf(get('group'))
      const item={date,label,url,account,amount:Math.abs(value),category:group<0?7:group,kind:target>=0?'transfer':value>0?'income':'expense'}
      if(target>=0)item.target=target

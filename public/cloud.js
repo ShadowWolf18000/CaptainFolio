@@ -1,4 +1,7 @@
 const online=location.protocol!=='file:'
+// A stored snapshot that failed validation. Nothing is saved while this is set.
+let recovery=null
+const signedIn=()=>ready||recovery!==null
 let ready=false,revision=0,saved='',saving=false,blocked=false,lastActive=Date.now(),lastPing=Date.now()
 const statusLine=$('#sync')
 const statusText=t=>{statusLine.textContent=t;$('#retry').hidden=!t.startsWith('A mentés sikertelen')}
@@ -34,6 +37,11 @@ async function sync(){
  if(!online||!ready||saving||blocked)return
  const content=JSON.stringify(snapshot())
  if(content===saved)return
+ // Never store a snapshot that the next login would refuse to load.
+ try{validateBackup(content)}catch(error){
+  statusText('A mentés szünetel, mert hibás adat van itt: '+error.at+'. Javítsd, vagy készíts teljes mentést.')
+  return
+ }
  saving=true;statusText('Mentés…')
  try{
   const result=await api('save',{revision,payload:JSON.parse(content)})
@@ -41,11 +49,13 @@ async function sync(){
  }catch(e){failed(e);return}finally{saving=false}
  if(ready&&content!==JSON.stringify(snapshot()))sync()
 }
-function startSession(row){
+// "replaced" marks a payload that is not stored on the server yet.
+function startSession(row,replaced=false){
  revision=row.revision
  if(row.payload){
-  const b=validateBackup(JSON.stringify(row.payload))
-  saved=JSON.stringify(row.payload)
+  let b
+  try{b=validateBackup(JSON.stringify(row.payload))}catch(error){openRecovery(row,error);return}
+  saved=replaced?'':JSON.stringify(row.payload)
   restoreBackup(b)
  }else{
   entries.length=schedules.length=queue.length=0
@@ -60,6 +70,42 @@ function startSession(row){
  statusText(row.payload?'Betöltve':'Első belépés · töltsd be a személyes mentésedet.')
  if(row.payload)sync()
  if(typeof dailyQuotes==='function')dailyQuotes()
+}
+// Signed in, but the stored snapshot is not usable. Offer the untouched original first,
+// and replace it only with a valid backup that the owner picks and confirms.
+function openRecovery(row,error){
+ ready=false;recovery=row
+ lastActive=lastPing=Date.now()
+ $('#login').hidden=true;$('#recovery').hidden=false
+ $('#gateTitle').textContent='Helyreállítás'
+ $('#authText').textContent=''
+ $('#recoveryPlace').textContent='Hibás rész: '+(error.at||'ismeretlen')+'.'
+ $('#recoveryLoad').disabled=true
+ $('#recoverySave').onclick=()=>{
+  if(!confirm('A fájl titkosítás nélkül tartalmazza az összes adatot. Letöltöd?'))return
+  download('CaptainFolio-'+localDate(new Date())+'-eredeti.json',JSON.stringify(recovery.payload),'application/json')
+  $('#recoveryLoad').disabled=false
+ }
+ $('#recoveryLoad').onclick=()=>{
+  const input=document.createElement('input')
+  input.type='file';input.accept='.json'
+  input.onchange=()=>input.files[0]&&replaceDamaged(input.files[0])
+  input.click()
+ }
+ $('#recoveryExit').onclick=()=>api('logout').finally(lock)
+}
+async function replaceDamaged(file){
+ const message=$('#authText')
+ try{
+  if(file.size>15000000)throw Error('Too large')
+  const text=await file.text()
+  validateBackup(text)
+  if(!recovery||!confirm('A felhőben tárolt hibás adatokat lecseréled a kiválasztott mentésre?'))return
+  const row=recovery
+  recovery=null
+  $('#login').hidden=false;$('#recovery').hidden=true
+  startSession({revision:row.revision,payload:JSON.parse(text)},true)
+ }catch(error){message.textContent='Ez a fájl nem tölthető be.'+(error.at?' Hibás rész: '+error.at+'.':'')}
 }
 function changePassword(){
  const password=$('#passwordChange')
@@ -100,26 +146,26 @@ async function initCloud(){
  if(!token)try{startSession(await api('load'))}catch(error){if(error.message!=='401')explain(error)}
 }
 function expireSession(){
- ready=false;document.body.classList.add('locked')
+ ready=false;recovery=null;document.body.classList.add('locked')
  if(dialog.open)dialog.close()
  api('logout').finally(lock)
 }
 if(online){
  for(const event of ['pointerdown','keydown','scroll','input'])document.addEventListener(event,()=>{
-  if(!ready)return
+  if(!signedIn())return
   if(Date.now()-lastActive>=3600000){expireSession();return}
   lastActive=Date.now()
   if(lastActive-lastPing>240000){lastPing=lastActive;api('touch').catch(failed)}
  },true)
- setInterval(()=>{if(ready&&Date.now()-lastActive>=3600000)expireSession()},10000)
+ setInterval(()=>{if(signedIn()&&Date.now()-lastActive>=3600000)expireSession()},10000)
  window.addEventListener('beforeunload',event=>{
   if(ready&&(saving||saved!==JSON.stringify(snapshot()))){event.preventDefault();event.returnValue=true}
  })
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 }
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden||online&&!ready)return
+ if(document.hidden||online&&!signedIn())return
  if(online&&Date.now()-lastActive>=3600000){expireSession();return}
- if(today!==localDate(new Date())&&!dialog.open){draw();dailyQuotes()}
+ if(recovery===null&&today!==localDate(new Date())&&!dialog.open){draw();dailyQuotes()}
 })
 initCloud()
