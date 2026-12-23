@@ -42,7 +42,13 @@ function validateBackup(text){
  const legacyGoals=[2,3].map(i=>b.accounts[i]?.type===2&&!b.accounts[i].archived?i:null)
  const goals=pref.goalAccounts??legacyGoals
  requireValid(Array.isArray(goals)&&goals.length===2&&goals.every(i=>i===null||integer(i,b.accounts.length-1)&&b.accounts[i].type===2&&!b.accounts[i].archived))
- b.preferences={goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
+ const pins=pref.watchPins??null
+ if(pins!==null){
+  requireValid(Array.isArray(pins)&&pins.length===3&&pins.every(i=>i===null||integer(i,b.accounts.length-1)&&b.accounts[i].type===2&&b.accounts[i].parent===0&&!b.accounts[i].archived))
+  const selected=pins.filter(i=>i!==null)
+  requireValid(new Set(selected).size===selected.length)
+ }
+ b.preferences={watchPins:pins,goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
  for(const a of b.assets)requireValid(!a.code||codes.includes(a.code))
  for(const e of [...b.entries,...b.trash])requireValid(!e.url||documentLink(e.url))
  b.plan=parsePlan(JSON.stringify(b.plan))

@@ -15,6 +15,7 @@ function enhance(){
 
  }
  if(page===1){
+  bindWatches()
   view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','＋ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Tartozások</h2>'+debts.map((d,i)=>'<div class="line"><span>'+safe(d.name)+'</span>'+amount(-d.amount,'neg')+featureButton('debt'+i,'Módosítás')+'</div>').join('')+'<p class="note">A fennálló tartozás csökkenti a nettó vagyont. A törlesztést külön könyveld és frissítsd a tartozást.</p></section>')
  }

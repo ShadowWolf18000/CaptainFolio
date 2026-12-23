@@ -1,4 +1,4 @@
-# CaptainFolio 0.6
+# CaptainFolio 0.7
 Hungarian financial planner. The public source contains fictional examples only. HTTPS mode requires a Cloudflare Worker or Pages Function and a single-owner Supabase project. Local file mode is an offline sandbox with no automatic storage. Never deploy a private HTML copy or backup.
 
 ## Production setup
@@ -32,3 +32,7 @@ Use the separate balance CSV importer for an exact two-column header and rows su
 
 ## 0.6.1
 The dashboard lists occasional 2027 planned costs for the current and next two calendar months, plus the next payment of each active or upcoming subscription of at least HUF 20,000. Subscription names take precedence over matching plan names. Estimates remain visible through the month, irrespective of ledger payments. Select a planned item to open that month. Scrollbars follow the selected theme where supported by the browser. Transaction date labels float on field borders.
+
+## 0.7 — Account dials
+The first bank balance includes all its active pockets. Its available balance is listed separately. The matching cash dial reports the first cash account and current-month cash income and expenses, excluding transfers. Additional accounts remain below. The scales use 276 degrees times max(0, balance) / (max(0, balance) + 100000). The exact amount is shown even for negative balances.
+The three largest active main-account pockets appear by default. Click a subdial to choose a pocket or drag it to swap positions. Empty slots create pockets. Manual selection pins the arrangement in preferences.watchPins until reset under the dials. Closing a pocket clears its pin. No transaction is created by rearranging dials.
