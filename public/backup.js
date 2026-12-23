@@ -92,6 +92,8 @@ function restoreBackup(b){
 }
 function reminder(){
  try{
+  const lost=Number(localStorage.getItem('cf.unsaved'))
+  if(lost)return '<p class="notice">Az előző munkameneted '+new Date(lost).toLocaleString('hu-HU',{dateStyle:'long',timeStyle:'short'})+'-kor úgy zárult le, hogy a legutóbbi módosításaid talán nem mentődtek el. Ellenőrizd az utolsó tételeket. <button data-backup="dismiss">Rendben</button></p>'
   const time=Number(localStorage.getItem('cf.lastExport'))
   if(!time){localStorage.setItem('cf.lastExport',String(Date.now()));return ''}
   if(Date.now()-time>=604800000)return '<p class="notice">Ideje biztonsági mentést készíteni. <button data-backup="save">Teljes mentés</button></p>'
@@ -104,6 +106,10 @@ function backupPanel(){
  <small>A JSON olvasható, titkosítatlan fájl. Őrizd biztonságos helyen. A heti emlékeztető csak a böngészőben, az oldal megnyitásakor működik, ha engedélyezett a helyi tárolás.</small></section>`
 }
 function backupAction(action){
+ if(action==='dismiss'){
+  try{localStorage.removeItem('cf.unsaved')}catch{}
+  draw();return
+ }
  if(action==='save'){
   if(document.body.classList.contains('mask'))return alert('Mentés előtt kapcsold ki az összegek elrejtését.')
   if(!confirm('A fájl titkosítás nélkül tartalmazza az összes adatot. Letöltöd?'))return

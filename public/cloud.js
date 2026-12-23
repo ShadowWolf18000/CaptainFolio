@@ -25,14 +25,53 @@ function lock(){
  location.replace(location.pathname)
 }
 async function logout(){
- if((saving||saved!==JSON.stringify(snapshot()))&&!confirm('Van még nem mentett módosítás. Folytatod a kijelentkezést?'))return
+ if(unsaved()&&!confirm('Van még nem mentett módosítás. Folytatod a kijelentkezést?'))return
  ready=false
  try{await api('logout')}finally{lock()}
 }
+const unsaved=()=>ready&&(saving||saved!==JSON.stringify(snapshot()))
+// Leave a note without any financial data, so the next login can warn about lost changes.
+function noteUnsaved(){
+ if(unsaved())try{localStorage.setItem('cf.unsaved',String(Date.now()))}catch{}
+}
+// PostgreSQL may return object keys in another order, so compare values, not text.
+function sameData(a,b){
+ if(a===b)return true
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+ const keys=Object.keys(a)
+ return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&sameData(a[key],b[key]))
+}
+// "base" is the snapshot last known to be on the server. "unconfirmed" holds sent snapshots
+// whose answer never arrived: the server may or may not have stored one of them.
+let base=null,unconfirmed=[],retryTimer,failures=0
+function confirmed(content,newRevision){
+ revision=newRevision;saved=base=content
+ unconfirmed=[];failures=0
+}
 function failed(error){
- if(error.message==='401'){lock();return}
- if(error.message==='409')blocked=true
- statusText(blocked?'Másik eszközön változott az adat. Mentsd fájlba a helyi változatot, majd töltsd újra az oldalt.':'A mentés sikertelen. Próbáld újra vagy készíts teljes mentést.')
+ if(error.message==='401'){noteUnsaved();lock();return}
+ if(error.message==='409'){
+  blocked=true
+  statusText('Másik eszközön változott az adat. Mentsd fájlba a helyi változatot, majd töltsd újra az oldalt.')
+  return
+ }
+ if(['400','403','413'].includes(error.message)){
+  statusText('A mentés sikertelen, a szerver nem fogadta el az adatokat. Készíts teljes mentést.')
+  return
+ }
+ statusText('A mentés sikertelen. Hamarosan automatikusan újrapróbáljuk.')
+ clearTimeout(retryTimer)
+ retryTimer=setTimeout(sync,Math.min(300000,5000*3**failures++))
+}
+// The server has another revision. Continue only if its data proves that nothing else changed:
+// it holds a snapshot that this page sent, or still the one that this page started from.
+async function reconcile(){
+ const row=await api('load')
+ const arrived=unconfirmed.find(text=>sameData(row.payload,JSON.parse(text)))
+ if(arrived!==undefined){confirmed(arrived,row.revision);return}
+ if(base===null||!sameData(row.payload,JSON.parse(base)))throw Error('409')
+ if(row.revision===revision)throw Error('502')
+ revision=row.revision;unconfirmed=[]
 }
 async function sync(){
  if(!online||!ready||saving||blocked)return
@@ -43,12 +82,23 @@ async function sync(){
   statusText('A mentés szünetel, mert hibás adat van itt: '+error.at+'. Javítsd, vagy készíts teljes mentést.')
   return
  }
+ clearTimeout(retryTimer)
  saving=true;statusText('Mentés…')
  try{
-  const result=await api('save',{revision,payload:JSON.parse(content)})
-  revision=result.revision;saved=content;statusText('Mentve')
- }catch(e){failed(e);return}finally{saving=false}
- if(ready&&content!==JSON.stringify(snapshot()))sync()
+  try{
+   const result=await api('save',{revision,payload:JSON.parse(content)})
+   confirmed(content,result.revision)
+  }catch(error){
+   if(error.message!=='409'){
+    if(!unconfirmed.includes(content))unconfirmed=[...unconfirmed.slice(-19),content]
+    throw error
+   }
+   await reconcile()
+  }
+ }catch(error){failed(error);return}finally{saving=false}
+ if(!ready)return
+ if(saved===JSON.stringify(snapshot()))statusText('Mentve')
+ else return sync()
 }
 // "replaced" marks a payload that is not stored on the server yet.
 function startSession(row,replaced=false){
@@ -56,8 +106,11 @@ function startSession(row,replaced=false){
  if(row.payload){
   let b
   try{b=validateBackup(JSON.stringify(row.payload))}catch(error){openRecovery(row,error);return}
-  saved=replaced?'':JSON.stringify(row.payload)
   restoreBackup(b)
+  base=replaced?null:JSON.stringify(row.payload)
+  // Save after login only when loading really changed something.
+  const content=JSON.stringify(snapshot())
+  saved=!replaced&&sameData(row.payload,JSON.parse(content))?content:''
  }else{
   entries.length=schedules.length=queue.length=0
   accounts.splice(2);preferences.goalAccounts=[null,null]
@@ -155,22 +208,33 @@ async function initCloud(){
  $('#retry').onclick=sync
  if(!token)try{startSession(await api('load'))}catch(error){if(error.message!=='401')explain(error)}
 }
-function expireSession(){
- ready=false;closeRecovery();document.body.classList.add('locked')
+let closing=false
+// Hide everything at once, then give unsaved changes one last chance before logging out.
+async function expireSession(){
+ if(closing)return
+ closing=true
+ closeRecovery();document.body.classList.add('locked')
  if(dialog.open)dialog.close()
- api('logout').finally(lock)
+ $('#view').innerHTML=''
+ if(unsaved()){
+  await Promise.race([sync().then(()=>chain),new Promise(resolve=>setTimeout(resolve,8000))])
+  noteUnsaved()
+ }
+ ready=false
+ api('logout').catch(()=>{}).finally(lock)
 }
 if(online){
  for(const event of ['pointerdown','keydown','scroll','input'])document.addEventListener(event,()=>{
   if(!signedIn())return
   if(Date.now()-lastActive>=3600000){expireSession();return}
   lastActive=Date.now()
-  if(lastActive-lastPing>240000){lastPing=lastActive;api('touch').catch(failed)}
+  if(lastActive-lastPing>240000){lastPing=lastActive;api('touch').catch(error=>{if(error.message==='401')failed(error)})}
  },true)
  setInterval(()=>{if(signedIn()&&Date.now()-lastActive>=3600000)expireSession()},10000)
  window.addEventListener('beforeunload',event=>{
-  if(ready&&(saving||saved!==JSON.stringify(snapshot()))){event.preventDefault();event.returnValue=true}
+  if(unsaved()){event.preventDefault();event.returnValue=true}
  })
+ window.addEventListener('online',()=>{sync()})
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 }
 document.addEventListener('visibilitychange',()=>{
