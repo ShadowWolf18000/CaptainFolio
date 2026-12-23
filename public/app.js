@@ -42,21 +42,20 @@ const net=e=>e.kind==='income'?e.amount:e.kind==='expense'?-e.amount:0
 const monthly=kind=>sum(entries.filter(e=>e.date.startsWith(month)&&e.kind===kind).map(e=>e.amount))
 const sorted=()=>entries.map((item,id)=>({...item,id})).reverse().sort((a,b)=>b.date.localeCompare(a.date))
 const form=$('dialog form'),dialog=$('dialog')
-function gauge(name,value,target,tone,index){
+function gauge(name,value,target,index){
  const ratio=value/target
- if(ratio>1&&index===0)tone='red'
  const fill=Math.max(0,Math.min(1,ratio))
  const linked=index===0||preferences.goalAccounts[index-1]!==null
  const percent=linked?Math.round(ratio*100)+'%':'–'
  const label=index===0?'felhasználva':linked?'összegyűlt':'nincs persely'
- return `<div class="dial"><div class="meter stage" role="img" aria-label="${safe(name)}: ${percent}">${dialCanvas('gauge',[{fill,tone}],index)}
- <div class="face tone-${tone}" style="${seatStyle('gauge',0)}">${plainArc(fill,138)}<div class="face-text"><strong style="--digits:${percent.length}">${percent}</strong><span>${label}</span></div></div></div>
+ return `<div class="dial"><div class="meter stage" role="img" aria-label="${safe(name)}: ${percent}">${dialCanvas('gauge',[{fill}],index)}
+ <div class="face" style="${seatStyle('gauge',0)}">${plainArc(fill)}<div class="face-text"><strong ${index===0&&ratio>1?'class="neg"':''} style="--digits:${percent.length}">${percent}</strong><span>${label}</span></div></div></div>
  <div class="dial-copy"><h3>${safe(name)}</h3><span class="money dial-amount">${money(value)}</span><small class="money">${index===0?'Keret: ':'Cél: '}${money(target)}</small>${linked?'':'<small>Válassz perselyt a célhoz.</small>'}</div></div>`
 }
 function dashboardGauges(spent,values){
  const goals=preferences.goalAccounts.map((id,i)=>({name:accounts[id]?.name||labels[i+1],value:id===null?0:values[id]||0}))
  const items=[{name:labels[0],value:spent},...goals]
- return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2><button class="link" data-action="limits">Célok beállítása</button></div><div class="dials">${items.map(({name,value},i)=>gauge(name,value,targets[i],['teal','gold','teal'][i],i)).join('')}</div></section>`
+ return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2><button class="link" data-action="limits">Célok beállítása</button></div><div class="dials">${items.map(({name,value},i)=>gauge(name,value,targets[i],i)).join('')}</div></section>`
 }
 function graph(){
  const points=[sum(accounts.map(a=>a.opening))+assetValue()-debtTotal()]
@@ -64,7 +63,7 @@ function graph(){
  const high=Math.max(...points),low=Math.min(...points)
  const coords=points.map((v,i)=>[i*600/(points.length-1||1),120-106*(v-low)/(high-low||1)])
  const line=coords.map(p=>p.join(',')).join(' ')
- return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Számlaegyenlegek tranzakciónként, az eszközök mai értékével"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#9cc4f5" stop-opacity=".38"/><stop offset="1" stop-color="#9cc4f5" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="#fff" opacity=".14" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="#b7d8fb" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#ecca8a"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
+ return '<svg class="chart" viewBox="0 0 600 132" preserveAspectRatio="none" aria-label="Számlaegyenlegek tranzakciónként, az eszközök mai értékével"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--hero-line)" stop-opacity=".38"/><stop offset="1" stop-color="var(--hero-line)" stop-opacity="0"/></linearGradient></defs><path d="M0 20H600M0 67H600M0 114H600" stroke="currentColor" opacity=".16" stroke-dasharray="4 5"/><polygon fill="url(#fade)" points="0,132 '+line+' 600,132"/><polyline fill="none" stroke="var(--hero-line)" stroke-width="3" stroke-linejoin="round" points="'+line+'"/>'+coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="currentColor"><title>'+money(points[i])+'</title></circle>').join('')+'</svg>'
 }
 function accountsView(){
  const active=accounts.map((a,i)=>({...a,i})).filter(a=>!a.archived)
@@ -194,7 +193,10 @@ document.addEventListener('click',event=>{
  }else return
  draw()
 })
-function redrawDials(){if(typeof renderDials==='function')renderDials()}
+function redrawDials(){
+ if(typeof renderDials==='function')renderDials()
+ if(typeof layGround==='function')layGround()
+}
 const remember=(key,value)=>{try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}
 const recall=key=>{try{return localStorage.getItem(key)}catch{return null}}
 // Switches a class of the page body to the wanted state and updates its button.

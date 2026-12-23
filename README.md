@@ -78,3 +78,10 @@ Snapshot format `CaptainFolio-5`. Accounts, transactions (also in the bin) and s
 Beállítások és súgó lists the versions. Restoring one is an ordinary save with a new revision, so the current state is archived first. Until the migration is applied, the panel says that history is not enabled and everything else works as before. History lives in the same database, so downloaded full backups are still needed.
 To test the migration, run `psql -v ON_ERROR_STOP=1 -f database/history.test.sql` in an empty throwaway PostgreSQL database, never in Supabase. GitHub Actions does this on every pull request.
 To remove it: drop the trigger captain_archive on public.captain_state, then the function public.captain_archive() and the table public.captain_history.
+
+## 0.10.0 — New look, clock dials and goals
+- `ground.js` paints the page ground once per size and theme: random carbon shards, so nothing repeats. `dials.js` draws the clock dials with one WebGL2 shader and no library. Amounts stay HTML text above the canvas. Without WebGL plain CSS and SVG dials remain. Frames are painted only while something moves, and reduced motion is respected.
+- Dial geometry lives in `dialScenes` (portfolio.js) and is shared by the shader and the text. Only the cases overlap; `smoke.cjs` checks that no dial covers the scale of another.
+- The hand of a dial shows progress towards a goal: twelve is zero, a full turn is the goal. Every account can have one (`accounts[i].goal`), and net worth has `preferences.wealthGoal`. Both are optional additions to the `CaptainFolio-5` snapshot. Without a goal there is no hand.
+- Overview cards can be reordered and hidden. The theme follows the device until the switch is used; the choice is stored on the device only.
+- The menu is an icon rail that opens on hover or keyboard focus, and a bottom bar on phones.

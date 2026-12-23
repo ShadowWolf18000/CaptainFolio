@@ -12,7 +12,7 @@ click({page:3});click({accept:'0'});click({accept:'0'})
 assert.equal(run('sum(wallet())'),before-2490)
 click({page:2});click({delete:'0'});click({restore:'0'})
 assert.equal(run('sum(wallet())'),before-2490)
-click({page:4});click({plan:'11'});assert.equal(run('selectedMonth'),11);click({plan:'current'});run('targets[0]=1;draw()');assert(node('#view').innerHTML.includes('data-tones="red"'))
+click({page:4});click({plan:'11'});assert.equal(run('selectedMonth'),11);click({plan:'current'});run('targets[0]=1;draw()');assert(node('#view').innerHTML.includes('<strong class="neg" style="--digits'))
 console.log('Navigation, gauges, approvals and undo passed')
 const evaluate=s=>JSON.parse(JSON.stringify(run(s)))
 assert.deepEqual(evaluate("occurrences({start:'2028-01-31',interval:1},'2028-03-31')"),['2028-01-31','2028-02-29','2028-03-31','2028-04-30'])
@@ -69,12 +69,13 @@ assert.deepEqual(evaluate('[progress(50,0),progress(50,100),progress(-5,100),pro
 assert.throws(()=>run('validateBackup(JSON.stringify({...snapshot(),accounts:snapshot().accounts.map(a=>({...a,goal:-1}))}))'))
 assert.equal(run('validateBackup(JSON.stringify({...snapshot(),preferences:{...snapshot().preferences,wealthGoal:"x"}})).preferences.wealthGoal'),null)
 console.log('Goals, their persistence and arc progress passed')
-// Every dial fits its stage, and dials of one layout never cover the face of another register.
+// Every dial fits its stage. Cases may overlap, but no dial covers the scale of one below it.
+const scaleEdge=.905
 for(const [name,scene] of Object.entries(evaluate('dialScenes'))){
  for(const {box:[w,h,middle],dials} of Object.values(scene)){
-  for(const [i,[x,y,r,big]] of dials.entries()){
+  for(const [i,[x,y,r]] of dials.entries()){
    assert(Math.abs(x)+r<=w/2&&Math.abs(y-middle)+r<=h/2,name)
-   for(const [u,v,q,other] of dials.slice(i+1))if(!big&&!other)assert(Math.hypot(x-u,y-v)>r+q,name)
+   for(const [u,v,q] of dials.slice(i+1))assert(Math.hypot(x-u,y-v)>r*scaleEdge+q,name)
   }
  }
 }

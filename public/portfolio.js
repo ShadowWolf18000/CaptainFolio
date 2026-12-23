@@ -1,5 +1,5 @@
-const palette=['#3f6fb0','#c9a04f','#5f7f8f','#8a5f86','#6f8f7a']
-const shades=['Tengerkék','Pezsgő','Pala','Szeder','Zsálya']
+const palette=['#a83f28','#c79a62','#7d5238','#6f8a6a','#8b7d72']
+const shades=['Tégla','Homok','Dió','Zsálya','Kő']
 const assetTypes=['Deviza','Részvény','Kötvény','Kriptovaluta','Egyéb']
 const assets=[]
 function accountName(i){
@@ -169,21 +169,21 @@ function setAccountGoal(id,goal){
 }
 const progress=(value,goal)=>goal?Math.max(0,Math.min(1,value/goal)):0
 const goalField=goal=>numberField('goal','Cél, 0 ha nincs',goal,0)
-const goalText=(value,goal)=>goal?Math.round(value/goal*100)+'% · cél\u00a0'+money(goal).replace(' Ft','\u00a0Ft'):'+ Cél megadása'
+const goalText=(value,goal)=>goal?Math.round(value/goal*100)+'%<span class="goal-sum"> · cél\u00a0'+money(goal).replace(' Ft','\u00a0Ft')+'</span>':'+ Cél megadása'
 function goalEditor(id){
- if(id==='wealth')return editor('Nettó vagyon célja',goalField(preferences.wealthGoal||0)+'<small>A középső számlap íve azt mutatja, hol tartasz ehhez képest.</small>',data=>{preferences.wealthGoal=+data.goal||null})
+ if(id==='wealth')return editor('Nettó vagyon célja',goalField(preferences.wealthGoal||0)+'<small>A középső számlap mutatója azt jelzi, hol tartasz ehhez képest.</small>',data=>{preferences.wealthGoal=+data.goal||null})
  editor(safe(accounts[id].name)+' célja',goalField(accountGoal(+id))+(+id===0?'<small>A perselyekkel együtt számított egyenleghez mérjük.</small>':''),data=>setAccountGoal(+id,+data.goal))
 }
-// Dial geometry, shared by the shader and the text above it. A dial is x, y (upwards), radius,
-// 1 for a large case or 0 for a register in front, and half of the arc in degrees.
+// Dial geometry, shared by the shader and the text above it. A dial is x, y (upwards) and radius;
+// later dials lie on top. Only the cases overlap, so every scale stays whole.
 // A box is width, height and the height of its middle. Narrow stages use the slim layout.
 const dialSlimWidth=620
 const dialScenes={
  wealth:{
-  wide:{box:[3.05,1.84,-.03],dials:[[0,.1,.72,1,78],[-1,-.17,.43,0,132],[1,-.17,.43,0,132],[-.4,-.6,.185,0,138],[0,-.68,.215,0,138],[.4,-.6,.185,0,138]]},
-  slim:{box:[1.62,2.66,.02],dials:[[0,.6,.69,1,100],[-.4,-.3,.345,0,132],[.4,-.3,.345,0,132],[-.52,-.86,.215,0,138],[0,-.98,.235,0,138],[.52,-.86,.215,0,138]]}
+  wide:{box:[2.9,2.04,-.11],dials:[[0,.1,.8],[-1.005,-.495,.44],[1.005,-.495,.44],[-.443,-.78,.23],[0,-.885,.23],[.443,-.78,.23]]},
+  slim:{box:[1.56,2.6,.05],dials:[[0,.6,.74],[-.37,-.4,.385],[.37,-.4,.385],[-.485,-.995,.25],[0,-.875,.25],[.485,-.995,.25]]}
  },
- gauge:{wide:{box:[.82,.82,0],dials:[[0,0,.36,0,138]]}}
+ gauge:{wide:{box:[.78,.78,0],dials:[[0,0,.36]]}}
 }
 // Position of one dial as CSS variables, in percent of its stage.
 function seatStyle(scene,index){
@@ -195,16 +195,12 @@ function seatStyle(scene,index){
  }).filter(Boolean).join(';')
 }
 function dialCanvas(scene,items,key=''){
- return `<canvas class="dials3d" aria-hidden="true" data-scene="${scene}" data-key="${key}" data-fills="${items.map(item=>item.fill.toFixed(4))}" data-tones="${items.map(item=>item.tone)}"></canvas>`
+ return `<canvas class="dials3d" aria-hidden="true" data-scene="${scene}" data-key="${key}" data-fills="${items.map(item=>item.fill.toFixed(4))}"></canvas>`
 }
 // The plain arc for browsers without WebGL.
-function plainArc(fill,sweep){
- const point=degrees=>{
-  const a=degrees*Math.PI/180
-  return (50+43*Math.sin(a)).toFixed(2)+' '+(50-43*Math.cos(a)).toFixed(2)
- }
- const arc=share=>'M'+point(-sweep)+[1,2].map(n=>' A43 43 0 0 1 '+point(-sweep+n*sweep*share)).join('')
- return `<svg class="plain-arc" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="6" stroke-linecap="round"><path d="${arc(1)}" stroke="var(--groove)"/>${fill?`<path d="${arc(fill)}" stroke="var(--accent)"/>`:''}</g></svg>`
+function plainArc(fill){
+ const point=share=>(50+36*Math.sin(share*Math.PI*2)).toFixed(2)+' '+(50-36*Math.cos(share*Math.PI*2)).toFixed(2)
+ return `<svg class="plain-arc" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="2"><circle cx="50" cy="50" r="36" stroke="#1c151222"/>${fill?`<path d="M${point(0)}${[1,2].map(n=>' A36 36 0 0 1 '+point(n*fill/2)).join('')}" stroke="#a83f28"/>`:''}</g></svg>`
 }
 function availablePockets(){
  return accounts.flatMap((a,i)=>a.type===2&&a.parent===0&&!a.archived?[i]:[])
@@ -219,7 +215,7 @@ function watchSlots(values){
 }
 const digits=text=>`style="--digits:${text.length}"`
 function mainDial(index,item){
- return `<div class="face ${index?'':'wealth-face'} tone-${item.tone}" style="${seatStyle('wealth',index)}">${plainArc(item.fill,dialScenes.wealth.wide.dials[index][4])}
+ return `<div class="face ${index?'':'wealth-face'}" style="${seatStyle('wealth',index)}">${plainArc(item.fill)}
  <div class="face-text"><h2>${safe(item.name)}</h2><strong class="money" ${digits(money(item.value))}>${money(item.value)}</strong>
  <button type="button" class="link goal-link" data-goal="${item.key}" title="${safe(item.name)} · cél módosítása"><span class="money">${goalText(item.value,item.goal)}</span></button></div></div>`
 }
@@ -227,22 +223,22 @@ function pocketDial(slot,item){
  const title=item.id===null?'Új persely':accounts[item.id].name
  const text=item.id===null?'+':money(item.value)
  const hint=item.id===null?'Új persely létrehozása':title+' · '+(item.goal?'':'nincs cél · ')+'kattints a módosításhoz, vagy húzd át egy másik helyre'
- return `<button type="button" class="face pocket-face slot-${slot} tone-${item.tone}" style="${seatStyle('wealth',slot+3)}" data-slot="${slot}" title="${safe(hint)}">${plainArc(item.fill,138)}
+ return `<button type="button" class="face pocket-face slot-${slot}" style="${seatStyle('wealth',slot+3)}" data-slot="${slot}" title="${safe(hint)}">${plainArc(item.fill)}
  <span class="face-text"><span class="face-name">${safe(title)}</span><strong class="money" ${digits(text)}>${text}</strong></span></button>`
 }
 function watchPanel(values){
  const held=sum(availablePockets().map(i=>values[i]))
  const main=[
-  {key:'wealth',name:'Nettó vagyon',value:sum(values)+assetValue()-debtTotal(),goal:preferences.wealthGoal||0,tone:'teal'},
-  {key:0,name:accounts[0].name,value:values[0]+held,goal:accountGoal(0),tone:'teal'},
-  {key:1,name:accounts[1].name,value:values[1],goal:accountGoal(1),tone:'gold'}
+  {key:'wealth',name:'Nettó vagyon',value:sum(values)+assetValue()-debtTotal(),goal:preferences.wealthGoal||0},
+  {key:0,name:accounts[0].name,value:values[0]+held,goal:accountGoal(0)},
+  {key:1,name:accounts[1].name,value:values[1],goal:accountGoal(1)}
  ]
- const pockets=watchSlots(values).map((id,slot)=>({id,value:id===null?0:values[id],goal:id===null?0:accountGoal(id),tone:slot===1?'gold':'teal'}))
+ const pockets=watchSlots(values).map((id,slot)=>({id,value:id===null?0:values[id],goal:id===null?0:accountGoal(id)}))
  const items=[...main,...pockets]
  for(const item of items)item.fill=progress(item.value,item.goal)
  return `<div class="watch-panel"><div class="stage wealth-stage">${dialCanvas('wealth',items)}${main.map((item,i)=>mainDial(i,item)).join('')}${pockets.map((item,i)=>pocketDial(i,item)).join('')}</div></div>
  <details class="watch-help"><summary>Mutatók és perselyek beállítása</summary>
- <p>Az ívek azt mutatják, hol tartasz a megadott célhoz képest. Cél nélkül az ív üres. A célt a számlapon lévő feliratra, perselynél magára a kis számlapra kattintva állíthatod be.</p>
+ <p>A mutató azt jelzi, hol tartasz a megadott célhoz képest: 12-nél indul, és egy teljes kör a cél elérése. Cél nélkül nincs mutató. A célt a számlapon lévő feliratra, perselynél magára a kis számlapra kattintva állíthatod be.</p>
  <p>Alapból a főszámla három legnagyobb perselye látszik. Kattints egy kis számlapra a választáshoz, vagy húzd egy másikra a cseréhez. A sorrend módosítása csak a megjelenítést érinti.</p>
  <button data-auto-watch>Automatikus sorrend visszaállítása</button></details>`
 }
