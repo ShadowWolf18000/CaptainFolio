@@ -17,9 +17,10 @@ async function main(){
   app.server.answers={touch:()=>Response.json({revision:app.server.db.revision})}
   app.run('page=3;draw()')
   app.server.db={revision:5,payload}
+  const saves=app.server.saves
   await app.run('refreshOnReturn()');await settle()
   assert.equal(app.run('revision'),5);assert.equal(app.run('targets[0]'),9);assert.equal(app.run('page'),3)
-  assert.equal(app.server.saves,0)
+  assert.equal(app.server.saves,saves)
   // Unsaved changes stay, and a change made during the check stays too.
   app.server.save=502
   edit(app,77);await settle()

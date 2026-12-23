@@ -63,7 +63,7 @@ function gauge(name,value,target,index,mark=''){
 function dashboardGauges(spent,values){
  const goals=preferences.goalAccounts.map((id,i)=>({name:accounts[id]?.name||labels[i+1],value:id===null?0:values[id]||0,mark:accounts[id]?.icon}))
  const items=[{name:labels[0],value:spent},...goals]
- return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2><button class="link" data-action="limits">Célok beállítása</button></div><div class="dials">${items.map(({name,value,mark},i)=>gauge(name,value,targets[i],i,mark)).join('')}</div></section>`
+ return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2>${iconButton('target','Célok beállítása','data-action="limits"')}</div><div class="dials">${items.map(({name,value,mark},i)=>gauge(name,value,targets[i],i,mark)).join('')}</div></section>`
 }
 function accountsView(){
  const active=accounts.map((a,i)=>({...a,i})).filter(a=>!a.archived)
@@ -230,6 +230,7 @@ $('#mask').onclick=()=>{
 }
 if(document.body.classList?.contains){applyTheme();setMode('mask','mask',!!recall('cf.mask'))}
 $('#arrange').onclick=toggleArranging
+labelArranging()
 $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
 $('#add').onclick=()=>openForm('entry')
 $('#cancel').onclick=()=>dialog.close()
@@ -240,4 +241,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')

@@ -14,8 +14,24 @@ const uiIcon=(name,extra='')=>`<svg class="ui-icon ${extra}" viewBox="0 0 24 24"
  pause:'<path class="bar-a" d="M9 6v12" stroke-width="2.6"/><path class="bar-b" d="M15 6v12" stroke-width="2.6"/>',
  play:'<path class="go" d="M8 5.5v13l10.5-6.5z"/>',
  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
- copy:'<path d="M4 12h15M13 6l6 6-6 6"/>'
+ copy:'<path d="M4 12h15M13 6l6 6-6 6"/>',
+ move:'<path class="to" d="M4 8h16M16.5 4.5L20 8l-3.5 3.5"/><path class="fro" d="M20 16H4M7.5 12.5L4 16l3.5 3.5"/>',
+ deposit:'<path class="drop" d="M12 3v11M8 10l4 4 4-4"/><path d="M4 14v6h16v-6"/>',
+ withdraw:'<path class="rise" d="M12 15V4M8 8l4-4 4 4"/><path d="M4 14v6h16v-6"/>',
+ sell:'<g class="tag"><path d="M3.5 12V3.5H12l8.5 8.5-8.5 8.5z"/><path d="M8 8h.01" stroke-width="2.8"/></g>',
+ restore:'<path class="undo" d="M4 4.5V10h5.5M4.6 10A8 8 0 114 13.5"/>',
+ refresh:'<path class="turn" d="M20 4.5V10h-5.5M4 19.5V14h5.5M19.4 10A8 8 0 005.6 7.2M4.6 14a8 8 0 0013.8 2.8"/>',
+ import:'<path d="M6 3h8l4.5 4.5V21H6zM14 3v4.5h4.5"/><path class="rise" d="M12.2 17.5v-6M9.7 14l2.5-2.5 2.5 2.5"/>',
+ calendar:'<path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/><path class="plus" d="M12 12.5v5M9.5 15h5"/>',
+ target:'<circle class="ripple" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01" stroke-width="2.8"/>',
+ sheets:'<path class="sheet" d="M9 9h11v11H9z"/><path d="M15 5.5V4H4v11h1.5"/>',
+ cards:'<path class="card-a" d="M4 4h6.5v6.5H4z"/><path class="card-b" d="M13.5 4H20v6.5h-6.5z"/><path class="card-c" d="M4 13.5h6.5V20H4z"/><path class="card-d" d="M13.5 13.5H20V20h-6.5z"/>',
+ eye:'<g class="blink"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>',
+ hide:'<g class="blink"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g><path class="tick" pathLength="1" d="M4 4l16 16"/>'
 }[name]}</svg>`
+// A button that shows only an icon. The title names it on hover and for screen readers, where
+// "about" tells which item it belongs to.
+const iconButton=(name,title,attributes,about='')=>`<button type="button" class="act act-${name}" ${attributes} title="${title}" aria-label="${title}${about?': '+safe(about):''}">${uiIcon(name)}</button>`
 function periodRange(name){
  const year=+today.slice(0,4),index=+today.slice(5,7)-1
  if(name==='year')return [year+'-01-01',year+'-12-31']
@@ -64,7 +80,7 @@ function transactionsPage(){
  const bin=`<button type="button" id="trashButton" class="bin-button" data-ledger="trash" aria-pressed="${trashOpen}">${uiIcon('trash')}<span>Lomtár</span>${trash.length?`<b class="count">${trash.length}</b>`:''}</button>`
  if(trashOpen)return `<div class="ledger-bar"><button type="button" data-ledger="trash">${uiIcon('back')}Vissza a tranzakciókhoz</button></div>
  <section><h2>Lomtár</h2><p class="note">Az ide dobott tételek nem számítanak bele az egyenlegekbe. Bármelyiket visszaállíthatod.</p>
- ${trash.map((e,i)=>`<div class="line"><span>${safe(e.label)}<small>${e.date.replaceAll('-','.')}.</small></span>${amount(e.kind==='transfer'?e.amount:net(e))}<button data-restore="${i}">Visszaállítás</button></div>`).reverse().join('')||'<p class="empty">A lomtár üres.</p>'}</section>`
+ ${trash.map((e,i)=>`<div class="line"><span>${safe(e.label)}<small>${e.date.replaceAll('-','.')}.</small></span>${amount(e.kind==='transfer'?e.amount:net(e))}${iconButton('restore','Visszaállítás',`data-restore="${i}"`,e.label)}</div>`).reverse().join('')||'<p class="empty">A lomtár üres.</p>'}</section>`
  return `<div class="ledger-bar tools"><label class="search-box">${uiIcon('search')}<input type="search" id="search" placeholder="Keresés név szerint" aria-label="Keresés"></label>
  <button type="button" id="filterButton" data-ledger="filter" aria-expanded="${filterOpen}" aria-controls="filterPanel">${uiIcon('filter')}<span>Szűrők</span><b class="count" id="filterCount" hidden></b></button>${bin}
  <details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('csv','CSV mentése')}${featureButton('import','CSV beolvasása')}</div></details>
@@ -118,4 +134,4 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
 })
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')

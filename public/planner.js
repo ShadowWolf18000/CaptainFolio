@@ -62,7 +62,7 @@ function annualView(){
  <div id="planChart">${parts.planChart}</div><small><span>━━ A terv</span>　<span>┅┅ B terv</span>　·　ezer Ft, a félretett pénz nélkül</small></section>
  <p class="note plan-hint">Az A és a B terv két munkaidő-változat, minden más közös bennük. Válassz egy hónapot, és írd át a számait: az eredmény azonnal változik.</p>
  <div class="months" id="planMonths" role="group" aria-label="Hónap">${parts.planMonths}</div>
- <div class="grid plan-grid" id="detail"><section id="planForm"><div class="spread"><h2>${months[selectedMonth]}</h2><button type="button" data-plan="copy" ${selectedMonth<11?'':'disabled'}>Másolás a következő hónapokra</button></div>
+ <div class="grid plan-grid" id="detail"><section id="planForm"><div class="spread"><h2>${months[selectedMonth]}</h2>${iconButton('sheets','Másolás a következő hónapokra','data-plan="copy"'+(selectedMonth<11?'':' disabled'))}</div>
  <h3>Munka és bevétel</h3>${work(0,'Munkaidő az A tervben')}${work(1,'Munkaidő a B tervben')}${field('rate','Nettó órabér',row.rate,'Ft')}${field('extra','Egyéb bevétel',row.extra,'Ft')}
  ${featureButton('shifts','Munkaidő számolása műszakokból')}
  <h3>Kiadások <span id="planSpent">${parts.planSpent}</span></h3>${row.costs.map((v,i)=>field('cost'+i,plan.costs[i],v,'Ft')).join('')}
@@ -157,4 +157,4 @@ function importPlan(){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')

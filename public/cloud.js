@@ -250,6 +250,8 @@ async function refreshOnReturn(){
   const row=await api('load')
   if(!idle()||revision!==from||!row.payload)return
   const at=page
+  // Restoring redraws the page, and a redraw must not save the half-loaded state.
+  ready=false
   startSession(row)
   if(ready&&page!==at){page=at;draw()}
  }catch(error){if(error.message==='401'&&ready)failed(error)}
@@ -261,4 +263,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')

@@ -25,15 +25,20 @@ function moveCard(id,to){
 function overviewPage(cards){
  const order=cardOrder().filter(id=>arranging||!cardHidden(id))
  const controls=(id,i)=>arranging?`<div class="card-bar"><button type="button" class="card-grip" data-grip="${id}" title="Húzd a kártyát az új helyére">⠿ ${overviewCards[id]}</button>
- <button type="button" data-shift="${id}" data-to="${i-1}" aria-label="${overviewCards[id]} előrébb" ${i?'':'disabled'}>←</button><button type="button" data-shift="${id}" data-to="${i+1}" aria-label="${overviewCards[id]} hátrébb" ${i<order.length-1?'':'disabled'}>→</button>
- <button type="button" data-hide="${id}">${cardHidden(id)?'Megjelenítés':'Elrejtés'}</button></div>`:''
+ ${iconButton('back','Előrébb',`data-shift="${id}" data-to="${i-1}"${i?'':' disabled'}`,overviewCards[id])}${iconButton('copy','Hátrébb',`data-shift="${id}" data-to="${i+1}"${i<order.length-1?'':' disabled'}`,overviewCards[id])}
+ ${cardHidden(id)?iconButton('eye','Megjelenítés',`data-hide="${id}"`,overviewCards[id]):iconButton('hide','Elrejtés',`data-hide="${id}"`,overviewCards[id])}</div>`:''
  return (arranging?'<p class="notice">Fogd meg egy kártya fejlécét, és húzd az új helyére, vagy használd a nyilakat. <button type="button" data-reset-cards>Alaphelyzet</button></p>':'')+
  `<div class="overview ${arranging?'arranging':''}">${order.map((id,i)=>`<div class="card card-${id} ${cardHidden(id)?'card-off':''}" data-card="${id}">${controls(id,i)}<div class="card-body" ${arranging?'inert':''}>${cards[id]}</div></div>`).join('')||'<p>Minden kártya rejtve van. A Kártyák rendezése gombbal visszahozhatod őket.</p>'}</div>`
 }
+function labelArranging(){
+ const button=$('#arrange'),title=arranging?'Rendezés kész':'Kártyák rendezése'
+ button.innerHTML=uiIcon(arranging?'check':'cards')
+ button.title=title
+ button.setAttribute('aria-label',title)
+}
 function toggleArranging(){
  arranging=!arranging
- $('#arrange').setAttribute('aria-pressed',String(arranging))
- $('#arrange').textContent=arranging?'Kész':'Kártyák rendezése'
+ labelArranging()
  draw()
 }
 // Redraws the page and lets the cards glide from their old places to the new ones.
@@ -102,4 +107,4 @@ document.addEventListener('click',event=>{
  const theme=event.target.closest('button')?.dataset.theme
  if(theme&&!dialog.open)chooseTheme({auto:null,light:'',dark:'1'}[theme])
 })
-;(globalThis.loadedParts??=[]).push('0.14.0')
+;(globalThis.loadedParts??=[]).push('0.15.0')
