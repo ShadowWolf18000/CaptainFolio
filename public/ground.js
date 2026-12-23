@@ -27,4 +27,4 @@ function layGround(){
  }
 }
 window.addEventListener('resize',layGround)
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

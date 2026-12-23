@@ -1,7 +1,8 @@
 // Paging on phones. The pages lie side by side on a track, and a glass lens in the bottom menu shows
 // where the track stands. Both hang on springs: they follow the finger, keep its speed when it lets go,
 // and can be caught again at any moment.
-if(typeof matchMedia==='function'){
+// A function of its own keeps names such as "stop" and "open" away from the window.
+if(typeof matchMedia==='function')(()=>{
 const phone=matchMedia('(max-width:800px)'),calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const nav=$('nav'),main=$('main'),last=4
 const moving=()=>phone.matches&&!calm()
@@ -18,10 +19,10 @@ function route(spring,goal){
  while(way.length<150&&(Math.abs(goal-x)>.0008||Math.abs(v)>.01||up>.004)){
   for(let i=0;i<4;i++){
    const dt=step/4
-   lead+=(goal-lead)*dt/.07
+   lead+=(goal-lead)*dt/.035
    v+=(spring.force*(lead-x)-2*Math.sqrt(spring.force)*v)*dt
    x+=v*dt
-   up+=((Math.abs(goal-x)>.12?1:0)-up)*dt/.08
+   up+=((Math.abs(goal-x)>.12?1:0)-up)*dt/.06
   }
   way.push({x,v,up})
  }
@@ -30,7 +31,7 @@ function route(spring,goal){
 }
 // Reads where a running spring is now.
 function read(spring){
- const {way}=spring,at=(spring.moves[0].currentTime||0)/1000/step,i=Math.min(way.length-1,Math.floor(at)),a=way[i],b=way[Math.min(way.length-1,i+1)],part=Math.min(1,at-i)
+ const {way}=spring,at=Math.max(0,(spring.moves[0].currentTime||0)/1000/step),i=Math.min(way.length-1,Math.floor(at)),a=way[i],b=way[Math.min(way.length-1,i+1)],part=Math.min(1,at-i)
  for(const key of ['x','v','up'])spring[key]=a[key]+(b[key]-a[key])*part
 }
 function run(spring,goal,v=0){
@@ -83,7 +84,7 @@ const shape=({x,v,up})=>{
  const pull=Math.min(.12,Math.abs(v)*.014)
  return {translate:`calc(${x.toFixed(4)}*(100% + 4px))`,scale:`${(1+up*.06+pull).toFixed(4)} ${(1+up*.1-pull*.5).toFixed(4)}`}
 }
-const lens={x:0,v:0,up:0,force:95,show:showLens,watch:markLens,
+const lens={x:0,v:0,up:0,force:170,show:showLens,watch:markLens,
  animate:(way,timing)=>[nav.animate(way.map(shape),{...timing,pseudoElement:'::before'})],
  done(){if(!swipe?.active)nav.classList.remove('held');markLens()}}
 let hold=null,swipe=null
@@ -100,6 +101,9 @@ const raise=()=>nav.classList.add('held')
 // Each redraw calls this first. It also brings the pane of the page to the front if the page changed
 // without a tap on the menu. Settings have no item in the menu, so the lens fades out there.
 function rest(){
+ if(aside)return
+ undrawn=false
+ later(700)
  if(panes&&front!==page){clear();activate(page);settle()}
  nav.classList.toggle('away',page>last)
  if(page>last||swipe?.active||lens.moves)return
@@ -110,7 +114,7 @@ function rest(){
 // The panes. Each page has its own, with its own scrolling. The app draws into the one in front, which
 // holds the element "view", the header and the top bar. The others keep their last picture and may
 // still be gliding, so nothing here takes a pane out of the document.
-let panes=null,front=-1
+let panes=null,front=-1,undrawn=false
 const brand=$('.brand'),footer=$('footer'),header=$('header')
 const top=document.createElement('aside')
 function mount(){
@@ -145,6 +149,12 @@ const shade=()=>main.style.setProperty('--under',panes[front].el.scrollTop>4?1:0
 function quiet(root){
  for(const el of [root,...root.querySelectorAll('[id]')])if(el.id){el.dataset.was=el.id;el.removeAttribute('id')}
  for(const el of root.querySelectorAll('[name]'))el.removeAttribute('name')
+ return root
+}
+// A redraw empties the pane for a moment. It must not lose its place then.
+function keepHeight({content}){
+ content.style.minHeight=content.offsetHeight+'px'
+ queueMicrotask(()=>content.style.minHeight='')
 }
 function activate(next){
  const old=panes[front],pane=panes[next]
@@ -154,10 +164,7 @@ function activate(next){
  old.el.inert=true;old.el.setAttribute('aria-hidden','true');old.el.classList.remove('front')
  for(const part of [...pane.el.children])if(part!==pane.content)part.remove()
  pane.el.prepend(top,header)
- // The redraw empties the pane for a moment. It must not lose its place then.
- const height=pane.content.offsetHeight
- pane.content.style.minHeight=height+'px'
- queueMicrotask(()=>pane.content.style.minHeight='')
+ $('#title').textContent=pages[next];$('#arrange').hidden=next!==0
  pane.content.id='view'
  pane.el.inert=false;pane.el.removeAttribute('aria-hidden');pane.el.classList.remove('off')
  pane.el.classList.add('front')
@@ -203,7 +210,7 @@ function settle(){
 
 // The track. "track.x" is the distance of the front pane from the middle, in screen widths. The panes
 // that leave lie at a fixed distance "from" it.
-const track={x:0,v:0,force:95,show:showTrack,done:finish,
+const track={x:0,v:0,force:170,show:showTrack,done:finish,
  animate:(way,timing)=>[{pane:panes[front],from:0},...gone].map(({pane,from})=>pane.el.animate(way.map(({x})=>look(x+from)),timing))}
 let gone=[]
 function look(at){
@@ -220,52 +227,55 @@ function clear(){
  if(document.body.classList.contains('paging'))document.body.classList.remove('paging')
  for(const pane of panes||[]){pane.el.style.transform='';pane.el.style.opacity=''}
 }
-// The track stands still. If the finger went back, an old page is in the middle: open it again.
+// The track stands still: now is the time to draw the page that came in.
 function finish(){
- const back=track.x?gone.find(old=>old.from===-track.x):null
  clear()
- if(back&&!locked()){
-  activate(back.page)
-  page=back.page
-  ;({filters,filterOpen,trashOpen,summing,listLimit}=back.state)
-  draw()
- }
+ if(undrawn&&!locked()){keepHeight(panes[front]);draw()}
  settle()
 }
+const markActive=()=>[...nav.children].forEach((button,i)=>{button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')})
+// Makes another pane the front one while the track goes on. Its page is drawn when the track stops.
+function open(target){
+ leave(target)
+ page=target;undrawn=true
+ // A pane that was never drawn has nothing to show.
+ if(!panes[target].content.children.length){draw();return}
+}
 // Lays the pane of another page beside the front one, or takes it from where it still glides, and
-// opens it. The caller then draws the new page.
+// opens it.
 function leave(target){
  const near=gone.find(old=>old.page===target),way=near?near.from:target>page?1:-1
  gone=gone.filter(old=>old!==near)
  // Only the nearest pane stays at each side.
  gone=gone.filter(old=>Math.abs(track.x+old.from)<1.2)
  for(const old of gone)old.from-=way
- gone.push({pane:panes[page],from:-way,page,state:{filters,filterOpen,trashOpen,summing,listLimit}})
+ gone.push({pane:panes[page],from:-way,page})
  document.body.classList.add('paging')
  activate(target)
  settle()
  track.x+=way
  showTrack()
 }
-// Runs before the click changes the page (motion.js).
+// Runs before the click reaches the app (motion.js).
 window.turnPage=target=>{
  if(!panes||calm()||target===page||locked())return false
  // A second tap on the way keeps the speed of the first.
  const speed=stop(track)
- leave(target)
- if(swipe?.active)return true
+ if(target<=last)open(target);else leave(target)
  run(track,0,speed)
  if(target<=last){
+  markActive()
   const roll=stop(lens)
-  if(page>last){lens.x=target;showLens()}
+  nav.classList.remove('away')
   raise();run(lens,target,roll)
  }
  return true
 }
+// The app leaves a click alone if the page is already on its way in.
+window.pageComing=target=>undrawn&&page===target
 const choose=at=>nav.children[at]?.click()
 
-// A swipe along the menu goes one page on, like a swipe over the page: to the right opens the item on
-// the left. Nothing happens past the first and the last one.
+// A swipe along the menu goes one page on, in the direction of the finger. Nothing happens past the first and the last one.
 let swallow=false,waiting=0
 nav.addEventListener('pointerdown',event=>{
  if(!event.isPrimary||!phone.matches)return
@@ -279,7 +289,7 @@ nav.addEventListener('pointermove',event=>{
  if(Math.abs(dx)<22||Math.abs(dx)<Math.abs(event.clientY-hold.y))return
  hold.used=true
  nav.setPointerCapture(hold.id)
- const target=page-Math.sign(dx)
+ const target=page+Math.sign(dx)
  if(page<=last&&target>=0&&target<=last)choose(target)
 })
 nav.addEventListener('pointerup',event=>{
@@ -295,24 +305,28 @@ nav.addEventListener('pointerup',event=>{
 nav.addEventListener('pointercancel',()=>hold=null)
 nav.addEventListener('click',event=>{if(swallow&&event.isTrusted){event.stopPropagation();event.preventDefault()}},true)
 
-// A sideways swipe over the page. Whatever moves sideways itself keeps its own gesture, and so does
-// the edge of the screen, where the phone goes back.
-const own='nav,dialog,#gate,input,select,textarea,[data-slot],[data-grip],.grip,.chart-box,.trend'
-function free(target){
- if(!target.closest||target.closest(own)||locked())return false
- for(let el=target;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return false
- return true
+// A sideways swipe over the page. The neighbours come in as they were last drawn, so nothing has to be
+// drawn under the finger. Only a grip for moving cards keeps its own gesture.
+const own='nav,dialog,#gate,[data-grip],.grip,:focus'
+// A wide table or chart inside the page scrolls first, until it reaches its end.
+function scrolls(target,dx){
+ for(let el=target;el&&el!==document.body;el=el.parentElement){
+  const rest=el.scrollWidth-el.clientWidth
+  if(rest>1&&/auto|scroll/.test(getComputedStyle(el).overflowX)&&(dx>0?el.scrollLeft>1:el.scrollLeft<rest-1))return true
+ }
+ return false
 }
 function start(event){
- const touch=event.touches[0]
+ const touch=event.touches[0],{target}=event
  if(swipe){if(event.touches.length>1)end(event,false);return}
- if(!moving()||event.touches.length>1||page>last||dialog.open||touch.clientX<24||touch.clientX>innerWidth-24||!free(event.target))return
- swipe={x:touch.clientX,y:touch.clientY,active:false,finger:tracker(),target:event.target}
+ if(!moving()||!panes||event.touches.length>1||page>last||locked()||dialog.open||!target.closest||target.closest(own))return
+ swipe={x:touch.clientX,y:touch.clientY,active:false,finger:tracker(),target}
+ swipe.finger.add(touch.clientX,event.timeStamp)
  // A redraw may take the touched element out of the page. The events still go to it, but to nothing
  // around it.
- swipe.target.addEventListener('touchmove',move,{passive:false})
- swipe.target.addEventListener('touchend',letGo)
- swipe.target.addEventListener('touchcancel',cancel)
+ target.addEventListener('touchmove',move,{passive:false})
+ target.addEventListener('touchend',letGo)
+ target.addEventListener('touchcancel',cancel)
 }
 function move(event){
  if(!swipe)return
@@ -320,31 +334,40 @@ function move(event){
  if(event.touches.length>1){end(event,false);return}
  swipe.finger.add(touch.clientX,event.timeStamp)
  if(!swipe.active){
-  if(Math.hypot(dx,dy)<8)return
-  if(Math.abs(dx)<Math.abs(dy)*1.3||!event.cancelable){forget();return}
+  if(swipe.target.closest('.moving')){forget();return}
+  // A thumb moves in an arc, so a slanted start still counts. In doubt the next move decides.
+  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3){forget();return}
+  if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy)*.8)return
+  if(scrolls(swipe.target,dx)){forget();return}
   swipe.active=true
   // A page that is still gliding is caught where it is.
   stop(track);stop(lens);raise()
-  swipe.last=touch.clientX;swipe.at=track.x
+  document.body.classList.add('paging')
+  if(typeof hideChartTip==='function')hideChartTip()
+  // What the finger did so far counts, so the page does not lag behind it.
+  swipe.last=swipe.x+Math.sign(dx)*6;swipe.at=track.x
  }
- event.preventDefault()
+ // While the page still rolls up or down, Safari does not let go of the touch. The swipe works anyway.
+ if(event.cancelable)event.preventDefault()
  swipe.at+=(touch.clientX-swipe.last)/innerWidth
  swipe.last=touch.clientX
- // Bring the next page in on the side that opens up.
- for(const way of [1,-1])if(swipe.at*way<0&&!gone.some(old=>old.from===way)&&page+way>=0&&page+way<=last){
-  track.x=swipe.at
-  choose(page+way)
-  swipe.at=track.x
- }
+ // Lay the next page on the side that opens up.
+ for(const way of [1,-1])if(swipe.at*way<0&&!gone.some(old=>old.from===way)&&page+way>=0&&page+way<=last)beside(way)
  // Where no page follows, the track stands still.
  const [low,high]=range()
  track.x=swipe.at=clamp(swipe.at,low,high)
  lens.x=clamp(page-track.x,0,last);lens.up+=(1-lens.up)*.2
- showTrack();showLens()
+ if(!swipe.frame)swipe.frame=requestAnimationFrame(()=>{if(swipe?.active){swipe.frame=0;showTrack();showLens()}})
 }
-// The track can stop with the real page in the middle or with the copy beside it.
+// The track can stop with the front pane in the middle or with one beside it.
 const range=()=>{const stops=[0,...gone.filter(old=>Math.abs(old.from)===1).map(old=>-old.from)];return [Math.min(...stops),Math.max(...stops)]}
+function beside(way){
+ gone=gone.filter(old=>Math.abs(old.from)===1)
+ gone.push({pane:panes[page+way],from:way,page:page+way})
+ settle()
+}
 function forget(){
+ cancelAnimationFrame(swipe.frame)
  swipe.target.removeEventListener('touchmove',move)
  swipe.target.removeEventListener('touchend',letGo)
  swipe.target.removeEventListener('touchcancel',cancel)
@@ -352,12 +375,16 @@ function forget(){
 }
 function end(event,done){
  if(!swipe)return
- const {active,finger}=swipe,v=done?finger.speed(event.timeStamp)/innerWidth:0
+ const {active,finger}=swipe,v=done?clamp(finger.speed(event.timeStamp)/innerWidth,-5,5):0
  forget()
  if(!active)return
- const [low,high]=range(),goal=Math.abs(v)>.35?(v>0?high:low):track.x-low<high-track.x?low:high
- const target=clamp(page-goal,0,last)
- run(track,goal,clamp(v,-5,5));run(lens,target,clamp(-v,-5,5))
+ showTrack();showLens()
+ // Where the page would roll to decides, so a short quick flick is enough.
+ const [low,high]=range(),reach=track.x+v*.3,goal=reach<-.22?low:reach>.22?high:0
+ const next=gone.find(old=>old.from===-goal)
+ if(goal&&next){open(next.page);markActive()}
+ run(track,0,v)
+ run(lens,page,clamp(-v,-5,5))
 }
 function letGo(event){if(!event.touches.length)end(event,true)}
 function cancel(event){end(event,false)}
@@ -365,9 +392,41 @@ function cancel(event){end(event,false)}
 document.addEventListener('touchstart',start,{passive:true})
 // Safari only lets a page stop a scroll if such a listener was there when the touch began.
 document.addEventListener('touchmove',()=>{},{passive:false})
+
+// Draws the resting pages in quiet moments, so that a swipe finds them ready and up to date.
+let quietTime=0,aside=false
+const picture=()=>[today,document.body.classList.contains('dark'),document.body.classList.contains('mask'),JSON.stringify(snapshot())].join()
+function later(wait){clearTimeout(quietTime);if(panes)quietTime=setTimeout(prepare,wait)}
+function prepare(){
+ if(!panes||locked()||document.hidden)return
+ if(track.moves||lens.moves||swipe||hold||dialog.open||performance.now()-panes[front].moved<300)return later(400)
+ const now=picture(),next=[page-1,page+1,0,1,2,3,4].find(i=>i>=0&&i<=last&&i!==front&&panes[i].key!==now&&panes[i].el.classList.contains('off'))
+ if(next===undefined)return
+ const pane=panes[next],mine=panes[front].content,at=page,state={filters,filterOpen,trashOpen,summing,listLimit}
+ aside=true
+ mine.removeAttribute('id');pane.content.id='view'
+ page=next
+ try{keepHeight(pane);draw()}finally{
+  for(const part of [...pane.el.children])if(part!==pane.content)part.remove()
+  pane.el.prepend(quiet(top.cloneNode(true)),quiet(header.cloneNode(true)))
+  quiet(pane.content)
+  pane.key=now
+  mine.id='view'
+  page=at
+  ;({filters,filterOpen,trashOpen,summing,listLimit}=state)
+  $('#title').textContent=pages[page];$('#arrange').hidden=page!==0
+  markActive()
+  redrawDials()
+  aside=false
+ }
+ later(120)
+}
 // Signing out empties the open page. The other pages must not stay behind either.
 new MutationObserver(()=>{
  if(!panes||!locked())return
+ clearTimeout(quietTime)
+ undrawn=false
+ for(const pane of panes)pane.key=''
  clear()
  panes.forEach((pane,i)=>{if(i!==front){pane.content.innerHTML='';pane.el.scrollTop=0}})
  settle()
@@ -377,5 +436,5 @@ phone.addEventListener('change',fit)
 window.restLens=rest
 fit()
 rest()
-}
-;(globalThis.loadedParts??=[]).push('0.24.0')
+})()
+;(globalThis.loadedParts??=[]).push('0.25.0')

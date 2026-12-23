@@ -162,3 +162,10 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 - On wide windows the open menu pushes the page aside instead of covering it. Below 1150 px the page slides as a whole.
 - On phones the lens sits exactly on its button while it is raised, and it moves without swinging over. The whole way of a page or the lens is worked out first and runs as a browser animation, so drawing the new page cannot make it jump.
 - A swipe along the bottom menu opens the neighbouring page: to the right the item on the left, to the left the item on the right. This replaces dragging the lens. Pages and lens stop at both ends.
+
+## 0.25.0 — Easier swipes
+- A swipe over the page now starts on charts, pocket dials, fields and at the edge of the screen too, with a slant, and while the page still rolls. A short flick is enough.
+- The resting pages are drawn in quiet moments, so nothing is drawn under the finger. The page that comes in is drawn again when it stands still. Until then the app must not rely on `draw()` having run for `page`.
+- A swipe along the bottom menu follows the finger: to the right opens the item on the right. Paging is faster.
+- On phones a pocket dial is picked up by resting a finger on it for a moment.
+- Changing the theme keeps the open side menu, the scroll position and anything half typed. The sky animation plays as before.

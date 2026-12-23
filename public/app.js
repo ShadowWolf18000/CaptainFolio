@@ -185,6 +185,7 @@ document.addEventListener('click',event=>{
   return
  }
  if(d.page!==undefined){
+  if(window.pageComing?.(Number(d.page)))return
   const again=page===Number(d.page)
   page=Number(d.page)
   // On phones a page keeps its place. A tap on the menu item of the open page goes back to the top.
@@ -225,7 +226,7 @@ function applyTheme(){
 }
 function chooseTheme(choice){
  remember('cf.theme',choice)
- const change=()=>{applyTheme();if(page===5)draw()}
+ const change=()=>{applyTheme();markTheme()}
  // motion.js lets the sun set or rise around the change.
  if(typeof changeSky==='function')changeSky(choice===null?!!deviceTheme?.matches:!!choice,change);else change()
 }
@@ -250,4 +251,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

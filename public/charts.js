@@ -64,6 +64,8 @@ function showChartTip(box,index,between){
  chartTip.style.top=(below?Math.min(innerHeight-h-8,bottom+16):top-h-16)+'px'
 }
 function pointChart(target,clientX){
+ // A swipe between the pages of a phone is not about the chart under it.
+ if(document.body.classList.contains('paging'))return
  const box=target?.closest?.('[data-chart]'),matrix=box?.querySelector('svg').getScreenCTM()
  if(!matrix)return hideChartTip()
  const chart=charts[box.dataset.chart],last=chart.size()-1
@@ -84,4 +86,4 @@ document.addEventListener('keydown',event=>{
  box.dataset.at=Math.max(0,Math.min(last,at+(event.key==='ArrowLeft'?-1:1)))
  showChartTip(box,+box.dataset.at,false)
 })
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')
