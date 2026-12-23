@@ -3,16 +3,16 @@ const nodes={}
 const node=q=>nodes[q]??={setAttribute(){},classList:{toggle(){return true}},elements:{},showModal(){},close(){}}
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(type,fn){this[type]=fn},body:node('body')},window:{scrollTo(){}}})
 const run=s=>vm.runInContext(s,env)
-for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','files','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','portfolio','subscriptions','backup','files','overview','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 const click=dataset=>env.document.click({target:{closest:()=>({dataset})}})
 const before=run('sum(wallet())')
-assert.equal((node('#view').innerHTML.match(/class="meter"/g)||[]).length,3)
+assert.equal((node('#view').innerHTML.match(/class="meter stage"/g)||[]).length,3)
 for(let page=0;page<=5;page++){click({page});assert(node('#view').innerHTML.length>50)}
 click({page:3});click({accept:'0'});click({accept:'0'})
 assert.equal(run('sum(wallet())'),before-2490)
 click({page:2});click({delete:'0'});click({restore:'0'})
 assert.equal(run('sum(wallet())'),before-2490)
-click({page:4});click({plan:'11'});assert.equal(run('selectedMonth'),11);click({plan:'current'});run('targets[0]=1;draw()');assert(node('#view').innerHTML.includes('var(--red)'))
+click({page:4});click({plan:'11'});assert.equal(run('selectedMonth'),11);click({plan:'current'});run('targets[0]=1;draw()');assert(node('#view').innerHTML.includes('<strong class="neg" style="--digits'))
 console.log('Navigation, gauges, approvals and undo passed')
 const evaluate=s=>JSON.parse(JSON.stringify(run(s)))
 assert.deepEqual(evaluate("occurrences({start:'2028-01-31',interval:1},'2028-03-31')"),['2028-01-31','2028-02-29','2028-03-31','2028-04-30'])
@@ -54,47 +54,42 @@ run('restoreBackup(validateBackup(JSON.stringify(snapshot())))')
 assert.deepEqual(evaluate('watchSlots(wallet())'),[5,4,3])
 run('assignWatch(0,3)')
 assert.deepEqual(evaluate('watchSlots(wallet())'),[3,4,5])
-assert.equal(run('watchScale(100000)'),.5)
-assert.equal(run('watchScale(-100)'),0)
-assert(run('watchScale(10000000)>.99'))
 assert.equal(run('watchPanel(wallet()).match(/data-slot=/g).length'),3)
 console.log('Account gauges, ranking, swaps, pinning and persistence passed')
-for(const layout of ['bank','cash']){
- const seats=evaluate('dialLayout.'+layout)
- for(const [i,[x,y,r]] of seats.entries()){
-  if(layout==="cash"||x!==0)assert(Math.hypot(x,y)+r>210)
-  assert(y-r>45)
-  for(const [u,v,w] of seats.slice(i+1))assert(Math.hypot(x-u,y-v)>r+w+5)
+// Goals: one value per account, shared with the overview gauges and kept in the snapshot.
+run('preferences.goalAccounts=[2,null];targets[1]=400000')
+assert.equal(run('accountGoal(2)'),400000)
+run('setAccountGoal(2,500000);setAccountGoal(0,1000000);preferences.wealthGoal=2000000')
+assert.equal(run('targets[1]'),500000)
+run('restoreBackup(validateBackup(JSON.stringify(snapshot())))')
+assert.deepEqual(evaluate('[accountGoal(2),accountGoal(0),preferences.wealthGoal]'),[500000,1000000,2000000])
+run('setAccountGoal(2,0)')
+assert.deepEqual(evaluate('[accountGoal(2),preferences.goalAccounts,targets[1]]'),[0,[null,null],500000])
+assert.deepEqual(evaluate('[progress(50,0),progress(50,100),progress(-5,100),progress(300,100)]'),[0,.5,0,1])
+assert.throws(()=>run('validateBackup(JSON.stringify({...snapshot(),accounts:snapshot().accounts.map(a=>({...a,goal:-1}))}))'))
+assert.equal(run('validateBackup(JSON.stringify({...snapshot(),preferences:{...snapshot().preferences,wealthGoal:"x"}})).preferences.wealthGoal'),null)
+console.log('Goals, their persistence and arc progress passed')
+// Every dial fits its stage. Cases may overlap, but no dial covers the scale of one below it.
+const scaleEdge=.905
+for(const [name,scene] of Object.entries(evaluate('dialScenes'))){
+ for(const {box:[w,h,middle],dials} of Object.values(scene)){
+  for(const [i,[x,y,r]] of dials.entries()){
+   assert(Math.abs(x)+r<=w/2&&Math.abs(y-middle)+r<=h/2,name)
+   for(const [u,v,q] of dials.slice(i+1))assert(Math.hypot(x-u,y-v)>r*scaleEdge+q,name)
+  }
  }
 }
-assert(run('dialLayout.bank[1][2]>dialLayout.bank[0][2]'))
-assert.equal(run('bezelModel.faces.length'),3072)
-run('const sampleCase=projectBezel(420,true)')
-assert.equal(run('sampleCase[(210*420+210)*4+3]'),0)
-assert.equal(run('sampleCase[(210*420+412)*4+3]'),255)
-assert(!run('watchTrack(0)').includes('data-shape'))
-assert.equal(run('watchTrack(0).match(/<rect /g).length'),12)
-assert(run('watchTrack(100000)').includes('data-shape="0.5,189,12,0"'))
-assert(run('watchTrack(100000,true)').includes('data-shape="0.5,182,19,0"'))
-assert(run('gauge("A",100,100,"var(--gold)",0)').includes('data-shape="1,177,24,1"'))
-run('const samplePixels=new Uint8ClampedArray(420*420*4);shadeTube(samplePixels,420,[.5,189,12,0],[20,110,103])')
-assert(run('samplePixels[(21*420+210)*4+3]')>240)
-assert.equal(run('samplePixels[(210*420+399)*4+3]'),0)
-console.log('Layered dial layout, 3D bezel mesh, zero states and 3D tube projection passed')
-
-const pockets=evaluate('dialLayout.bank')
-assert.equal(new Set(pockets.map(([,y,r])=>y+r)).size,1)
-assert(pockets[1][1]<pockets[0][1]&&pockets[1][2]>70)
-for(const dark of [true,false]){
- const partial=evaluate(`(()=>{
-  const rgba=projectBezel(420,${dark})
-  const counts=[0,0]
-  for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0&&rgba[i]<255){
-   const pixel=(i-3)/4
-   counts[Number(Math.hypot(pixel%420-209.5,Math.floor(pixel/420)-209.5)>203)]++
-  }
-  return counts
- })()`)
- assert(partial.every(n=>n>800))
-}
-console.log('Aligned pocket baseline and inner/outer edge coverage passed')
+assert.equal(run('watchPanel(wallet()).match(/data-fills="([^"]*)"/)[1].split(",").length'),6)
+assert(run('watchPanel(wallet())').includes('+ Cél megadása'))
+assert(!run('plainArc(0,138)').includes('--accent'))
+console.log('Dial layout and zero states passed')
+// Overview cards
+run('page=0;preferences.hideQueue=false;preferences.cardOrder=null;draw()')
+const shown=()=>[...node('#view').innerHTML.matchAll(/data-card="(\w+)"/g)].map(m=>m[1])
+assert.deepEqual(shown(),['wealth','accounts','gauges','recent','upcoming','queue'])
+run('moveCard("queue",0);hideCard("accounts",true);hideCard("gauges",true);draw()')
+assert.deepEqual(shown(),['queue','wealth','recent','upcoming'])
+run('restoreBackup(validateBackup(JSON.stringify(snapshot())))')
+assert.deepEqual(shown(),['queue','wealth','recent','upcoming'])
+assert.deepEqual(evaluate('cleanCards({cardOrder:["recent","bogus","recent"],hiddenCards:7})'),{cardOrder:['recent','wealth','accounts','gauges','upcoming','queue'],hiddenCards:[]})
+console.log('Overview card order and visibility passed')

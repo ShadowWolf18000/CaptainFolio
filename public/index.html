@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CaptainFolio</title><link rel="stylesheet" href="style.css?v=0.9.6"></head>
-<body class="locked">
-<aside><div class="brand"><i></i>CaptainFolio</div><div id="identity"></div><nav></nav>
-<footer><button id="signout">Kijelentkezés</button><button id="theme" role="switch" aria-checked="false" title="Sötét mód (S)">Sötét mód<b></b></button>
-<button id="mask" role="switch" aria-checked="false" title="Összegek elrejtése (P)">Összegek elrejtése<b></b></button>
-<button id="help" title="Beállítások és súgó (?)">Beállítások és súgó <kbd>?</kbd></button></footer></aside>
-<main><header><div><small id="date"></small><h1>Áttekintés</h1></div><div class="header-actions"><div class="sync"><small id="sync" role="status"></small><button id="retry" class="link" hidden>Újrapróbálás</button></div><button class="primary" id="add" title="Új tranzakció (N)">+ Új tranzakció</button></div></header>
+<title>CaptainFolio</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="touch-icon.png"><link rel="stylesheet" href="style.css?v=0.10.0"></head>
+<body class="locked"><canvas id="ground" aria-hidden="true"></canvas>
+<aside><div class="brand"><i></i><span class="nav-label">CaptainFolio</span></div><div id="identity"></div><nav></nav>
+<footer><button id="theme" role="switch" aria-checked="false" aria-label="Sötét mód" title="Sötét mód (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/></svg><span class="nav-label">Sötét mód</span><b></b></button>
+<button id="mask" role="switch" aria-checked="false" aria-label="Összegek elrejtése" title="Összegek elrejtése (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5 M4 20L20 4"/></svg><span class="nav-label">Összegek elrejtése</span><b></b></button>
+<button id="help" aria-label="Beállítások és súgó" title="Beállítások és súgó (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9 M15.5 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5 M8.5 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5"/></svg><span class="nav-label">Beállítások és súgó</span></button>
+<button id="signout" aria-label="Kijelentkezés" title="Kijelentkezés"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9"/></svg><span class="nav-label">Kijelentkezés</span></button></footer></aside>
+<main><header><div><small id="date"></small><h1>Áttekintés</h1></div><div class="header-actions"><div class="sync"><small id="sync" role="status"></small><button id="retry" class="link" hidden>Újrapróbálás</button></div><button id="arrange" aria-pressed="false">Kártyák rendezése</button><button class="primary" id="add" title="Új tranzakció (N)">+ Új tranzakció</button></div></header>
 <div id="view"></div></main>
 <dialog><form><div id="fields"></div><p role="alert"></p><div class="spread"><button type="button" id="cancel">Mégse</button><button class="primary">Mentés</button></div></form></dialog>
 <div id="gate"><section><div class="brand"><i></i>CaptainFolio</div><h1 id="gateTitle">Belépés</h1>
@@ -16,4 +17,4 @@
 <p>Először töltsd le az eredeti adatokat. Ezután betölthetsz egy korábbi vagy kijavított teljes mentést.</p>
 <button type="button" class="primary" id="recoverySave">Eredeti adatok letöltése</button> <button type="button" id="recoveryLoad" disabled>Mentés betöltése</button> <button type="button" class="link" id="recoveryExit">Kijelentkezés</button></div>
 <p id="authText" role="status"></p></section></div>
-<script src="ledger.js?v=0.9.6"></script><script src="forecast.js?v=0.9.6"></script><script src="planner.js?v=0.9.6"></script><script src="portfolio.js?v=0.9.6"></script><script src="subscriptions.js?v=0.9.6"></script><script src="backup.js?v=0.9.6"></script><script src="files.js?v=0.9.6"></script><script src="features.js?v=0.9.6"></script><script src="app.js?v=0.9.6"></script><script src="history.js?v=0.9.6"></script><script src="cloud.js?v=0.9.6"></script></body></html>
+<script src="ledger.js?v=0.10.0"></script><script src="forecast.js?v=0.10.0"></script><script src="planner.js?v=0.10.0"></script><script src="portfolio.js?v=0.10.0"></script><script src="subscriptions.js?v=0.10.0"></script><script src="backup.js?v=0.10.0"></script><script src="files.js?v=0.10.0"></script><script src="overview.js?v=0.10.0"></script><script src="features.js?v=0.10.0"></script><script src="ground.js?v=0.10.0"></script><script src="dials.js?v=0.10.0"></script><script src="app.js?v=0.10.0"></script><script src="history.js?v=0.10.0"></script><script src="cloud.js?v=0.10.0"></script></body></html>

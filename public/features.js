@@ -1,4 +1,4 @@
-const preferences={name:'',avatar:'',hideGauges:false,hideQueue:false,goalAccounts:[2,3]}
+const preferences={name:'',avatar:'',hideGauges:false,hideQueue:false,goalAccounts:[2,3],wealthGoal:null,cardOrder:null,hiddenCards:[]}
 const debts=[]
 const debtTotal=()=>sum(debts.map(d=>d.amount))
 const documentLink=s=>typeof s==='string'&&/^https:\/\/[^\s]+$/i.test(s)?s:''
@@ -10,10 +10,7 @@ const download=(filename,data,type)=>{
 function featureButton(id,label){return '<button data-feature="'+id+'">'+label+'</button>'}
 function enhance(){
  const view=$('#view')
- if(page===0){
-  if(preferences.hideGauges)view.querySelector('.gauge-panel')?.remove()
-
- }
+ if(page===0)bindOverview()
  if(page===1){
   bindWatches()
   view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','+ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
@@ -30,6 +27,7 @@ function enhance(){
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és a számlák közötti pénzmozgások nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
  }
  if(page===5){
+  view.insertAdjacentHTML('afterbegin',looksPanel())
   view.insertAdjacentHTML('afterbegin','<section class="backup"><h2>Profil és áttekintés</h2><div class="tools">'+featureButton('profile','Testreszabás')+featureButton('categories','Kategóriák')+featureButton('photo','Profilkép feltöltése')+featureButton('clear','Kép törlése')+'</div>'+(location.protocol==='https:'?'<label>Új jelszó<input id="passwordChange" autocomplete="new-password" type="password" minlength="12" required></label>'+featureButton('password','Jelszó módosítása'):'')+'</section>')
  }
  $('#identity').innerHTML=(preferences.avatar?'<img alt="" src="'+safe(preferences.avatar)+'">':'')+safe(preferences.name)
@@ -122,8 +120,8 @@ document.addEventListener('click',e=>{
   const index=id==='debt'?debts.length:+id.slice(4)
   editor('Tartozás',textField('Megnevezés',debts[index]?.name)+numberField('amount','Hátralévő összeg',debts[index]?.amount||0,0),d=>{debts[index]={name:d.label,amount:+d.amount}})
  }
- if(id==='profile')editor('Testreszabás',textField('Megjelenített név',preferences.name)+choice('gauges','Körmutatók',['Megjelenítés','Elrejtés'],+preferences.hideGauges)+choice('queue','Jóváhagyási lista',['Megjelenítés','Elrejtés'],+preferences.hideQueue),d=>{
-  Object.assign(preferences,{name:d.label,hideGauges:!!+d.gauges,hideQueue:!!+d.queue})
+ if(id==='profile')editor('Testreszabás',textField('Megjelenített név',preferences.name)+'<small>Az áttekintés kártyáit az oldal tetején, a Kártyák rendezése gombbal rendezheted és rejtheted el.</small>',d=>{
+  preferences.name=d.label
  })
 })
 function sale(i){
