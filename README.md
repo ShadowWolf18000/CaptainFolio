@@ -108,13 +108,18 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
+## 0.15.0 — Installable on a phone
+- `app.webmanifest` makes the site installable. On an iPhone: Safari, Share, Add to Home Screen. The installed app keeps its own login, separate from Safari.
+- The page keeps clear of the notch and the home bar, and fields no longer make iOS zoom in.
+- When the page becomes visible again, `refreshOnReturn` in cloud.js loads what another device saved since. It does nothing while there are unsaved changes, an open dialog or a focused field.
+
 ## 0.13.1 — No mixed releases
-For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.15\.0/0.16.0/g' public/index.html public/*.js public/style.css`.
+For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.16\.0/0.17.0/g' public/index.html public/*.js public/style.css`.
 
 ## 0.14.0 — Icon buttons
 Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh rates and others) are animated icon buttons made by `iconButton()` in `transactions.js`. The name shows on hover and is read by screen readers. Main actions, dialog buttons and backup buttons keep their text.
 
-## 0.15.0 — Several years, and the plan next to actual spending
+## 0.16.0 — Several years, and the plan next to actual spending
 - `plans` holds one plan per year from 2027. The first stays in `plan` of the snapshot, the later ones are the optional `laterPlans`, which is left out while there is only one. A later year whose `opening` and `first` are null continues the December balance and pay of the year before it, for A and B separately. The format stays `CaptainFolio-5`; older releases open such a snapshot but drop the later years with their next save.
 - `progress.js` owns the Terv és valóság tab, which replaces the monthly budget tab. Transfers do not count. The year-end estimate adds the average monthly difference of the closed months to the plan for each remaining month, the current one included. Closed months without entries are left out. A month without a plan is measured against the monthly budget.
 - Categories belong to the cost line with the same name until the owner pairs them; the pairs are stored in the optional `links` of a plan, by category position.
