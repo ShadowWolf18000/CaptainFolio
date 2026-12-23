@@ -125,4 +125,4 @@ function upcomingPanel(){
  ${items.length>4?`<details><summary>További ${items.length-4} kiadás</summary>${items.slice(4).map(row).join('')}</details>`:''}
  <details><summary>Mi jelenik meg itt?</summary><p class="note">Az éves terv nem minden hónapban szereplő kiadásai és a legalább 20 000 Ft-os előfizetések következő díjai. A havi tervek már kifizetett tételeket is tartalmazhatnak.</p></details></section>`
 }
-;(globalThis.loadedParts??=[]).push('0.26.0')
+;(globalThis.loadedParts??=[]).push('0.26.1')
