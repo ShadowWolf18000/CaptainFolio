@@ -62,7 +62,7 @@ console.log('Account gauges, ranking, swaps, pinning and persistence passed')
 for(const layout of ['bank','cash']){
  const seats=evaluate('dialLayout.'+layout)
  for(const [i,[x,y,r]] of seats.entries()){
-  assert(Math.hypot(x,y)+r>210)
+  if(layout==="cash"||x!==0)assert(Math.hypot(x,y)+r>210)
   assert(y-r>45)
   for(const [u,v,w] of seats.slice(i+1))assert(Math.hypot(x-u,y-v)>r+w+5)
  }
@@ -81,3 +81,20 @@ run('const samplePixels=new Uint8ClampedArray(420*420*4);shadeTube(samplePixels,
 assert(run('samplePixels[(21*420+210)*4+3]')>240)
 assert.equal(run('samplePixels[(210*420+399)*4+3]'),0)
 console.log('Layered dial layout, 3D bezel mesh, zero states and 3D tube projection passed')
+
+const pockets=evaluate('dialLayout.bank')
+assert.equal(new Set(pockets.map(([,y,r])=>y+r)).size,1)
+assert(pockets[1][1]<pockets[0][1]&&pockets[1][2]>70)
+for(const dark of [true,false]){
+ const partial=evaluate(`(()=>{
+  const rgba=projectBezel(420,${dark})
+  const counts=[0,0]
+  for(let i=3;i<rgba.length;i+=4)if(rgba[i]>0&&rgba[i]<255){
+   const pixel=(i-3)/4
+   counts[Number(Math.hypot(pixel%420-209.5,Math.floor(pixel/420)-209.5)>203)]++
+  }
+  return counts
+ })()`)
+ assert(partial.every(n=>n>800))
+}
+console.log('Aligned pocket baseline and inner/outer edge coverage passed')

@@ -420,7 +420,7 @@ svg:has(+.lit) .arc-fallback{visibility:hidden}
 .watch-face,.meter,.ring{background:radial-gradient(ellipse at 38% 24%,var(--face-light),var(--paper) 50%,var(--face-low) 93%)}
 .watch-face{box-shadow:0 12px 24px -8px var(--shade-deep),0 5px 0 var(--edge),0 6px 6px var(--shade-deep)}
 .watch-face:before,.meter:before{display:none}
-.bezel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:translateZ(2px);border-radius:50%}
+.bezel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:translateZ(2px);image-rendering:auto}
 .watch-title{top:20%;width:58%;left:21%}
 .watch-value{top:36%}
 .watch-value strong{line-height:11.5cqw}

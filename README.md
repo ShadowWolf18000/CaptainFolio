@@ -44,3 +44,6 @@ Canvas projects a solid tube with spherical caps and directional lighting using 
 ## 0.9 — Layered chronographs
 Circular cases replace the 0.8 relief outline. Three raised bank registers and two cash registers overlap the lower case edge. The main arc covers 228 degrees so low balances stay visible above the registers. Subdials retain 276 degrees. Both use the same balance scale. The larger center pocket is a position, not a separate goal.
 Each bezel uses a revolved profile with 3,072 triangles projected into cached light/dark canvases. The tube renderer remains independent, with SVG fallback. Main dials respond to pointer position. Pocket swaps use center-based 3D translation and scaling. Overview hover scales uniformly by 7.5 percent. Reduced motion disables animated transforms.
+
+## 0.9.1 — Bezel smoothing and pocket alignment
+The renderer blends inner and outer bezel edges at higher resolution. Bank pocket radii are 58, 74 and 58 on the 420-unit face. Each center sits one radius above a shared baseline so swapping pockets preserves alignment.

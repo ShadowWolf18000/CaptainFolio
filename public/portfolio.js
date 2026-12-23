@@ -155,8 +155,9 @@ function watchScale(value){
  return positive/(positive+100000)
 }
 // Foreground dials overlap the bottom of the circular case.
+const pocketBaseline=206
 const dialLayout={
- bank:[[-136,148,58],[0,149,70],[136,148,58]],
+ bank:[[-139,58],[0,74],[139,58]].map(([x,r])=>[x,pocketBaseline-r,r]),
  cash:[[-81,148,72],[81,148,72]]
 }
 function seatStyle([x,y,r]){
@@ -190,7 +191,10 @@ function projectBezel(size,dark){
   const light=Math.max(0,-.48*nx-.67*ny+.56*nz)
   const glint=Math.max(0,-.27*nx-.38*ny+.885*nz)**22
   const luminance=(dark?19:147)+(dark?32:83)*light+(dark?24:34)*glint+z*.8
-  return [(x+210)*size/420,(y+210)*size/420,luminance]
+  // Extend the edge triangles past the coverage band to avoid hard polygon edges.
+  const radius=Math.hypot(x,y)
+  const scale=radius<196.5?194/196:radius>209.5?212/210:1
+  return [(x*scale+210)*size/420,(y*scale+210)*size/420,luminance]
  })
  for(const face of bezelModel.faces){
   const [[ax,ay,al],[bx,by,bl],[cx,cy,cl]]=face.map(i=>points[i])
@@ -202,7 +206,12 @@ function projectBezel(size,dark){
     const v=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/det
     if(u<-.00001||v<-.00001||u+v>1.00001)continue
     const index=(y*size+x)*4,t=al*u+bl*v+cl*(1-u-v)
-    rgba[index]=t+(dark?0:8);rgba[index+1]=t+(dark?14:4);rgba[index+2]=t+(dark?10:-7);rgba[index+3]=255
+    // Signed distance to the two circular boundaries in backing pixels.
+    const radius=Math.hypot(x+.5-size/2,y+.5-size/2)
+    const inset=Math.min(radius-size*196/420,size/2-radius)
+    const coverage=Math.max(0,Math.min(1,.5+inset/Math.max(1.25,size/420)))
+    rgba[index]=t+(dark?0:8);rgba[index+1]=t+(dark?14:4);rgba[index+2]=t+(dark?10:-7)
+    rgba[index+3]=255*coverage*coverage*(3-2*coverage)
    }
   }
  }
@@ -212,7 +221,7 @@ function renderBezels(){
  const dark=document.body.classList.contains('dark')
  for(const canvas of document.querySelectorAll('canvas.bezel')){
   try{
-   const size=canvas.parentElement.classList.contains('watch-face')?960:360
+   const size=canvas.parentElement.classList.contains('watch-face')?1280:420
    const key=size+'-'+dark
    const ctx=canvas.getContext('2d')
    if(!ctx)continue
