@@ -27,7 +27,7 @@ function wealthTip(index,between){
  return `<strong>${difference>0?'Emelkedés':difference<0?'Csökkenés':'Nincs változás'}</strong><small>${from&&from!==to?shortDate(from)+' – ':''}${shortDate(to)} · ${safe(next.entry.label)}</small>${tipRow('Előtte',money(point.value))}${tipRow('Utána',money(next.value))}${tipRow('Változás',change(difference),tone(difference))}`
 }
 function planTip(index,between){
- const data=forecast(plan),now=data[index],next=data[index+1]
+ const data=planForecast(),now=data[index],next=data[index+1]
  if(!between)return `<strong>${months[index]}</strong><small>Szabadon elkölthető hó végén</small>${tipRow('A terv',money(now.cases[0].free),tone(Math.min(0,now.cases[0].free)))}${tipRow('B terv',money(now.cases[1].free),tone(Math.min(0,now.cases[1].free)))}${tipRow('Különbség · B − A',change(now.delta))}<hr>${tipRow('Érkező fizetés · A',money(now.cases[0].salary))}${tipRow('Érkező fizetés · B',money(now.cases[1].salary))}${tipRow('Kiadások',money(now.spent))}${tipRow('Félretéve',money(plan.rows[index].reserved))}<em>Kattints a hónap szerkesztéséhez</em>`
  const moves=[0,1].map(j=>next.cases[j].free-now.cases[j].free)
  return `<strong>${months[index]} → ${months[index+1]}</strong><small>Így változik a szabad pénzed</small>${tipRow('A terv',change(moves[0]),tone(moves[0]))}${tipRow('B terv',change(moves[1]),tone(moves[1]))}`
@@ -84,4 +84,4 @@ document.addEventListener('keydown',event=>{
  box.dataset.at=Math.max(0,Math.min(last,at+(event.key==='ArrowLeft'?-1:1)))
  showChartTip(box,+box.dataset.at,false)
 })
-;(globalThis.loadedParts??=[]).push('0.15.0')
+;(globalThis.loadedParts??=[]).push('0.16.0')

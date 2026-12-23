@@ -1,5 +1,19 @@
-let plan=samplePlan,annual=true,selectedMonth=0
-const planTabs=()=>`<div class="tools plan-bar"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv · 2027</button><button class="${annual?'':'active'}" data-plan="current">Aktuális havi keret</button></div>${annual?`<details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('pdf','Nyomtatás / PDF')}${featureButton('excel','Excel')}<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button></div></details>`:''}</div>`
+// "plans" holds one plan for each year from 2027. "plan" is always the open one, plans[planIndex].
+let plans=[samplePlan],planIndex=0,plan=plans[0],annual=true,selectedMonth=0
+const planYear=()=>firstPlanYear+planIndex
+const planForecast=()=>forecastAll(plans)[planIndex]
+function openPlan(index){
+ planIndex=Math.max(0,Math.min(plans.length-1,index));plan=plans[planIndex]
+}
+// Opens the year of today if it has a plan, otherwise the nearest one.
+function setPlans(list){
+ plans=list;openPlan(Number(today.slice(0,4))-firstPlanYear)
+}
+function yearSwitch(){
+ const year=planYear(),last=planIndex===plans.length-1
+ return `<div class="year-step" role="group" aria-label="Év"><button type="button" data-plan="previous" aria-label="Előző év" title="Előző év" ${planIndex?'':'disabled'}>‹</button><b>${year}</b>${last?`<button type="button" data-plan="add" aria-label="${year+1} megtervezése" title="${year+1} megtervezése" ${plans.length<maxPlans?'':'disabled'}>+</button>`:'<button type="button" data-plan="next" aria-label="Következő év" title="Következő év">›</button>'}</div>`
+}
+const planTabs=()=>`<div class="tools plan-bar"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv</button><button class="${annual?'':'active'}" data-plan="current">Terv és valóság</button></div>${annual?`<details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('pdf','Nyomtatás / PDF')}${featureButton('excel','Excel')}<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button>${planIndex&&planIndex===plans.length-1?`<button class="danger" data-plan="remove">${planYear()} tervének törlése</button>`:''}</div></details>`:''}</div>`
 const hours=m=>Math.floor(m/60)+' ó '+String(m%60).padStart(2,'0')+' p'
 const signed=n=>amount(n,n<0?'neg':'pos')
 let planLines=[]
@@ -20,14 +34,14 @@ function trend(data){
 }
 // The numbers of the plan. They are refreshed while the owner types, the fields are left alone.
 function planParts(){
- const data=forecast(plan),end=data[11],active=data[selectedMonth],row=plan.rows[selectedMonth]
+ const data=planForecast(),end=data[11],start=planStart(plan,forecastAll(plans)[planIndex-1]),active=data[selectedMonth],row=plan.rows[selectedMonth]
  const metric=(label,v)=>`<div><small>${label}</small><span class="value money">${money(v)}</span></div>`
  const pair=(label,items,style='')=>`<tr class="${style}"><th scope="row">${label}</th>${items.map(v=>'<td>'+v+'</td>').join('')}</tr>`
  const compare=(label,fn,style)=>pair(label,[0,1].map(fn),style)
  const head='<thead><tr><th><span class="sr-only">Tétel</span></th><th>A terv</th><th>B terv</th></tr></thead>'
  const totals=(key,j)=>sum(data.map(r=>r.cases[j][key]))
  const yearly=(name,key)=>compare(name,j=>amount(totals(key,j)))
- const before=j=>selectedMonth?data[selectedMonth-1].cases[j].balance:plan.opening
+ const before=j=>selectedMonth?data[selectedMonth-1].cases[j].balance:start.balances[j]
  const largest=Math.max(1,...data.map(r=>Math.abs(r.cases[0].free)),...data.map(r=>Math.abs(r.cases[1].free)))
  const short=[0,1].map(j=>active.cases[j].free<0)
  const report=annualTable()
@@ -39,7 +53,7 @@ function planParts(){
   ${compare('+ Érkező fizetés',j=>amount(active.cases[j].salary))}${row.extra?compare('+ Egyéb bevétel',()=>amount(row.extra)):''}${compare('− Kiadások',()=>amount(active.spent))}
   ${compare('Hó végén a számlán',j=>signed(active.cases[j].balance),'subtotal')}${compare('− Félretéve',()=>amount(row.reserved))}${compare('Szabadon elkölthető',j=>signed(active.cases[j].free),'total')}</tbody></table>
   ${short.some(Boolean)?`<p class="plan-warning">${short.every(Boolean)?'Ebben a hónapban':'Ebben a hónapban '+(short[0]?'az A':'a B')+' tervnél'} nem marad elég pénz a tervezett félretevéshez.</p>`:''}
-  <p class="note">Az ebben a hónapban ledolgozott ${amount(active.cases[0].earned)} (A) és ${amount(active.cases[1].earned)} (B) ${selectedMonth<11?months[selectedMonth+1].toLowerCase()+(selectedMonth<7?'ban':'ben'):'2028 januárjában'} érkezik meg.</p>`,
+  <p class="note">Az ebben a hónapban ledolgozott ${amount(active.cases[0].earned)} (A) és ${amount(active.cases[1].earned)} (B) ${selectedMonth<11?months[selectedMonth+1].toLowerCase()+(selectedMonth<7?'ban':'ben'):planYear()+1+' januárjában'} érkezik meg.</p>`,
   planSpent:amount(active.spent),
   planTable:`<table><thead><tr><th>Hónap</th><th>Szabad · A</th><th>Szabad · B</th><th>B − A</th></tr></thead><tbody>${data.map((r,i)=>pair(months[i],[signed(r.cases[0].free),signed(r.cases[1].free),amount(r.delta)],selectedMonth===i?'chosen':'')).join('')}</tbody></table>`,
   planYear:`<table>${head}<tbody>
@@ -48,16 +62,16 @@ function planParts(){
   ${compare('Kiadás',()=>amount(sum(data.map(r=>r.spent))))}
   ${compare('Decemberi záróegyenleg',j=>signed(end.cases[j].balance))}
   ${compare('Hónapok, amikor kevés a pénz',j=>data.flatMap((r,i)=>r.cases[j].free<0?[months[i]]:[]).join(', ')||'Nincs')}
-  ${compare('2028 januárjában érkezik',j=>amount(end.cases[j].earned))}</tbody></table>`,
+  ${compare(planYear()+1+' januárjában érkezik',j=>amount(end.cases[j].earned))}</tbody></table>`,
   planFacts:`<table><thead><tr><th>Hónap</th><th>Terv · A</th><th>Terv · B</th><th>Tény</th></tr></thead><tbody>${report.slice(1).map((r,i)=>pair(months[i],[r[9],r[10],r[11]].map(n=>n===''?'—':signed(n)))).join('')}</tbody></table>`
  }
 }
 function annualView(){
- const parts=planParts(),row=plan.rows[selectedMonth],days=new Date(2027,selectedMonth+1,0).getDate()
+ const parts=planParts(),row=plan.rows[selectedMonth],days=daysInMonth(planYear(),selectedMonth)
  const field=(name,label,value,unit,max=999999999)=>`<label class="plan-field"><span>${safe(label)}</span><input type="number" inputmode="numeric" min="0" max="${max}" step="1" name="${name}" value="${value}"><small>${unit}</small></label>`
  const work=(i,label)=>`<div class="plan-field"><span>${label}</span><input type="number" inputmode="numeric" min="0" max="${days*24}" name="h${i}" value="${Math.floor(row.minutes[i]/60)}" aria-label="${label}, egész óra"><small>óra</small><input type="number" inputmode="numeric" min="0" max="59" name="m${i}" value="${row.minutes[i]%60}" aria-label="${label}, perc"><small>perc</small></div>`
  const more=(title,hint,id)=>`<details class="plan-more"><summary>${title}</summary><small>${hint}</small><div class="scroll" id="${id}">${parts[id]}</div></details>`
- return `<section class="hero annual"><div class="spread"><h2>Szabad egyenleg év végén</h2><button data-plan="start">Kezdő adatok</button></div>
+ return `<section class="hero annual"><div class="spread"><h2>Szabad egyenleg év végén</h2><div class="plan-year">${yearSwitch()}<button data-plan="start">Kezdő adatok</button></div></div>
  <div class="metrics" id="planTotals">${parts.planTotals}</div>
  <div id="planChart">${parts.planChart}</div><small><span>━━ A terv</span>　<span>┅┅ B terv</span>　·　ezer Ft, a félretett pénz nélkül</small></section>
  <p class="note plan-hint">Az A és a B terv két munkaidő-változat, minden más közös bennük. Válassz egy hónapot, és írd át a számait: az eredmény azonnal változik.</p>
@@ -80,7 +94,7 @@ function setPlanField(name,text){
   const index=+work[2],old=row.minutes[index]
   if(work[1]==='m'&&value>59)return 'A perc legfeljebb 59 lehet.'
   const minutes=work[1]==='h'?value*60+old%60:Math.floor(old/60)*60+value
-  if(minutes>new Date(2027,selectedMonth+1,0).getDate()*1440)return 'A munkaidő meghaladja a hónap hosszát.'
+  if(minutes>daysInMonth(planYear(),selectedMonth)*1440)return 'A munkaidő meghaladja a hónap hosszát.'
   row.minutes=row.minutes.map((m,i)=>i===index?minutes:m)
  }else if(name.startsWith('cost'))row.costs=row.costs.map((v,i)=>i===+name.slice(4)?value:v)
  else row[name]=value
@@ -115,7 +129,7 @@ document.addEventListener('click',event=>{
 function planAction(action){
  if(action==="save")return exportPlan()
  if(action==="load")return importPlan()
- if(['year','current'].includes(action)){annual=action==='year';draw();return}
+ if(['year','current'].includes(action)){annual=action==='year';factMonth=null;draw();return}
  if(!isNaN(Number(action))){
   selectedMonth=Number(action);draw()
   document.querySelector('.months [data-plan="'+action+'"]')?.focus?.({preventScroll:true})
@@ -125,18 +139,39 @@ function planAction(action){
   const rest=months.slice(selectedMonth+1),row=plan.rows[selectedMonth]
   if(!rest.length||!confirm(`${/^[ÁAO]/.test(months[selectedMonth])?'Az':'A'} ${months[selectedMonth].toLowerCase()}i órabér, munkaidő, egyéb bevétel és kiadások átkerülnek ${rest.length} későbbi hónapra, és felülírják az ott lévőket. A félretett összegek maradnak. Folytatod?`))return
   for(let i=selectedMonth+1;i<12;i++){
-   const limit=new Date(2027,i+1,0).getDate()*1440
+   const limit=daysInMonth(planYear(),i)*1440
    Object.assign(plan.rows[i],{rate:row.rate,extra:row.extra,costs:[...row.costs],minutes:row.minutes.map(m=>Math.min(m,limit))})
   }
   draw();return
  }
- if(action==='start')editor('Évkezdés',numberField('opening','Nyitóegyenleg',plan.opening,0)+numberField('first','Januári fizetés',plan.first,0),data=>{plan.opening=+data.opening;plan.first=+data.first})
+ if(action==='previous'||action==='next'){
+  openPlan(planIndex+(action==='next'?1:-1));draw()
+  $('[data-plan="'+action+'"]')?.focus?.({preventScroll:true})
+  return
+ }
+ if(action==='add'){
+  if(plans.length>=maxPlans)return
+  plans.push(followingPlan(plans.at(-1),firstPlanYear+plans.length))
+  openPlan(plans.length-1);selectedMonth=0;draw();return
+ }
+ if(action==='remove'){
+  if(!planIndex||planIndex!==plans.length-1||!confirm(`Törlöd ${planYear()} tervét? A korábbi évek terve megmarad.`))return
+  plans.pop();openPlan(plans.length-1);draw();return
+ }
+ if(action==='start'){
+  const start=planStart(plan,forecastAll(plans)[planIndex-1])
+  const source=planIndex?choice('source','Honnan induljon az év?',['Az előző év végéről','Saját összegekkel'],plan.opening===null?0:1)+'<small>Az előző év végéről indulva az A és a B terv is a saját decemberi egyenlegével és fizetésével folytatódik. Az alábbi összegek csak saját kezdésnél számítanak.</small>':''
+  editor('Évkezdés',source+numberField('opening','Nyitóegyenleg',Math.max(0,start.balances[0]),0)+numberField('first','Januári fizetés',start.pay[0],0),data=>{
+   const own=data.source!=='0'
+   plan.opening=own?+data.opening:null;plan.first=own?+data.first:null
+  })
+ }
 }
 function exportPlan(){
  if(document.body.classList.contains('mask'))return alert('Mentéshez kapcsold ki az összegek elrejtését. A fájl olvasható formában tartalmazza az éves tervet.')
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,...plan})],{type:'application/json'}))
- link.download='CaptainFolio-2027.json'
+ link.download='CaptainFolio-'+planYear()+'.json'
  link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
@@ -149,12 +184,12 @@ function importPlan(){
   if(!file)return
   try{
    if(file.size>100000)throw Error('File too large')
-   const next=parsePlan(await file.text())
-   if(confirm('Lecseréled az éves tervet a fájl tartalmára? A nem mentett módosítások elvesznek.')){
-    plan=next;selectedMonth=0;draw()
+   const next=parsePlan(await file.text(),planYear())
+   if(confirm('Lecseréled a megnyitott év tervét a fájl tartalmára? A nem mentett módosítások elvesznek.')){
+    plans[planIndex]=next;openPlan(planIndex);selectedMonth=0;draw()
    }
-  }catch{alert('Nem sikerült betölteni a 2027-es tervet. Ellenőrizd a fájlt.')}
+  }catch{alert('Nem sikerült betölteni '+planYear()+' tervét. Ellenőrizd a fájlt.')}
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.15.0')
+;(globalThis.loadedParts??=[]).push('0.16.0')
