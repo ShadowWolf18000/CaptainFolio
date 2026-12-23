@@ -6,7 +6,7 @@ function cleanCards(stored){
  const known=Object.keys(overviewCards)
  const pick=list=>Array.isArray(list)?[...new Set(list)].filter(id=>known.includes(id)):[]
  const order=pick(stored.cardOrder)
- // An order from before 0.24.0 does not know this card. It belongs to the top.
+ // An order from before 0.25.0 does not know this card. It belongs to the top.
  if(order.length&&!order.includes('today'))order.unshift('today')
  return {cardOrder:order.length?[...order,...known.filter(id=>!order.includes(id))]:null,hiddenCards:pick(stored.hiddenCards)}
 }
@@ -99,14 +99,21 @@ function bindOverview(){
  }
 }
 // Theme choice on the settings page.
+const chosenTheme=()=>{const stored=recall('cf.theme');return stored===null?'auto':stored?'dark':'light'}
+// Only the buttons change with the theme. A redraw would lose what is half typed on the page.
+function markTheme(){
+ for(const button of document.querySelectorAll('[data-theme]')){
+  const on=button.dataset.theme===chosenTheme()
+  button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))
+ }
+}
 function looksPanel(){
- const stored=recall('cf.theme'),current=stored===null?'auto':stored?'dark':'light'
  const options=[['auto','Eszköz szerint'],['light','Világos'],['dark','Sötét']]
- return `<section class="backup"><h2>Megjelenés</h2><div class="tab look" role="group" aria-label="Téma">${options.map(([value,text])=>`<button type="button" data-theme="${value}" aria-pressed="${value===current}" class="${value===current?'active':''}">${text}</button>`).join('')}</div>
+ return `<section class="backup"><h2>Megjelenés</h2><div class="tab look" role="group" aria-label="Téma">${options.map(([value,text])=>`<button type="button" data-theme="${value}" aria-pressed="${value===chosenTheme()}" class="${value===chosenTheme()?'active':''}">${text}</button>`).join('')}</div>
  <small>A téma csak ezen az eszközön érvényes.</small></section>`
 }
 document.addEventListener('click',event=>{
  const theme=event.target.closest('button')?.dataset.theme
  if(theme&&!dialog.open)chooseTheme({auto:null,light:'',dark:'1'}[theme])
 })
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

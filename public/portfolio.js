@@ -295,12 +295,14 @@ function bindWatchPanel(name){
   button.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0||watchSlots(wallet())[from]===null)return
    button.setPointerCapture(e.pointerId)
-   drag={x:e.clientX,y:e.clientY,active:false}
+   drag={x:e.clientX,y:e.clientY,active:false,time:e.timeStamp}
   }
   button.onpointermove=e=>{
    if(!drag)return
    const x=e.clientX-drag.x,y=e.clientY-drag.y
    if(!drag.active&&Math.hypot(x,y)<6)return
+   // A finger picks a pocket up by resting on it first. A quick one turns the page or scrolls.
+   if(!drag.active&&e.pointerType==='touch'&&e.timeStamp-drag.time<300){drag=null;return}
    drag.active=true
    button.classList.add('moving')
    button.style.translate=x+'px '+y+'px'
@@ -332,4 +334,4 @@ function bindWatchPanel(name){
   }
  }
 }
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

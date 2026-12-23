@@ -297,17 +297,17 @@ input,select,textarea{background-color:var(--surface)}
 @media(min-width:801px){
  aside .nav-label,footer b,:is(#identity,[data-was=identity]){opacity:0;transition:opacity .18s}
  :is(#identity,[data-was=identity]):has(img){opacity:1}
- aside:is(:hover,:has(:focus-visible)){width:var(--open)}
+ aside:is(:hover,:has(:focus-visible),.pinned){width:var(--open)}
  /* The open menu pushes the page aside instead of covering it. */
  main{transition:margin-left .3s cubic-bezier(.2,.8,.25,1),translate .3s cubic-bezier(.2,.8,.25,1)}
- aside:is(:hover,:has(:focus-visible)) :is(.nav-label,footer b,:is(#identity,[data-was=identity])){opacity:1}
+ aside:is(:hover,:has(:focus-visible),.pinned) :is(.nav-label,footer b,:is(#identity,[data-was=identity])){opacity:1}
 }
 
-@media(min-width:1151px){body:has(aside:hover,aside :focus-visible) main{--side:calc(var(--open) + 14px)}}
+@media(min-width:1151px){body:has(aside:hover,aside :focus-visible,aside.pinned) main{--side:calc(var(--open) + 14px)}}
 /* Narrower windows have no room to fold the page tighter, so it slides as a whole. */
 @media(min-width:801px) and (max-width:1150px){
  body{overflow-x:clip}
- body:has(aside:hover,aside :focus-visible) main{translate:calc(var(--open) - var(--rail))}
+ body:has(aside:hover,aside :focus-visible,aside.pinned) main{translate:calc(var(--open) - var(--rail))}
 }
 
 /* Clock dials: the canvas draws case, scale and hand, the elements above it carry the text.
@@ -420,7 +420,7 @@ section>:not(.menu){position:relative}
 .hero{--edge:#ffffff70;--edge-low:#ffffff24;--sheen:#ffffff12;background:linear-gradient(215deg,var(--sheen),transparent 42%),color-mix(in srgb,var(--hero) 94%,transparent)}
 .dark .hero{--edge:#fff;--edge-low:#ffffffb0;--sheen:#ffffff80}
 aside{--blur:blur(14px) saturate(1.6)}
-aside:is(:hover,:has(:focus-visible)){--cloud:80%}
+aside:is(:hover,:has(:focus-visible),.pinned){--cloud:80%}
 dialog{background:linear-gradient(215deg,var(--sheen),transparent 30%),color-mix(in srgb,var(--paper) 90%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:var(--rim),0 25px 90px #1a0e0866}
 input,select,textarea{background-color:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:inset 0 2px 5px -2px var(--drop),inset 0 -1px 0 var(--edge-low)}
 option{background:var(--paper);color:var(--fg)}
@@ -834,7 +834,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.24.0"}
+:root{--release:"0.25.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */

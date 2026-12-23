@@ -192,4 +192,4 @@ function importPlan(){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

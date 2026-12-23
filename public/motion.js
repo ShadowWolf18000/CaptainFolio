@@ -14,9 +14,18 @@ function play(element,name,time){
 }
 // Runs "change" while the sun sets and the moon rises, or the other way round.
 let skyRun=0
+// The sky covers the page while it changes, so the browser no longer sees the pointer over the menu.
+// An open menu is pinned until the pointer moves again.
+const rail=document.querySelector('nav')?.closest?.('aside')
+const unpin=event=>{if(!document.documentElement.dataset.sky||event.type==='pointerleave')rail.classList.remove('pinned')}
+if(rail){
+ document.addEventListener('pointermove',unpin)
+ document.documentElement.addEventListener?.('pointerleave',unpin)
+}
 window.changeSky=(dark,change)=>{
  if(dark===document.body.classList.contains('dark')||calm()||!document.startViewTransition)return change()
  const run=++skyRun
+ if(rail?.matches(':hover'))rail.classList.add('pinned')
  document.querySelector('#sky')?.remove()
  const sky=document.createElement('div')
  sky.id='sky';sky.className=dark?'dusk':'dawn';sky.setAttribute('aria-hidden','true')
@@ -145,4 +154,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.24.0')
+;(globalThis.loadedParts??=[]).push('0.25.0')

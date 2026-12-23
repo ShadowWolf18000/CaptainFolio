@@ -11,6 +11,8 @@ for(const name of files){
 }
 assert(page.indexOf('release.js')<page.indexOf('cloud.js')&&page.indexOf('release.js')>page.indexOf('app.js'))
 console.log('One release number in every file passed')
+// release.js needs the browser's own window.stop, so the paging code may not leak names.
+assert(/\(\(\)=>\{[\s\S]*\}\)\(\)\n;\(globalThis/.test(fs.readFileSync('public/pager.js','utf8')))
 // A running app notices a newer release, and stays calm when there is none or no answer.
 const vm=require('node:vm'),script={src:'app.js?v='+release}
 const asked=html=>{
