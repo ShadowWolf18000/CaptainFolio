@@ -108,6 +108,12 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
+## 0.18.0 — iPhone widget
+- The widget runs in the free Scriptable app. Settings create a key and show the code (`public/widget-script.txt` with the address and the key filled in). The database stores only the hash of the key.
+- `GET /widget` (functions/widget.js) returns one small summary to the holder of the key: monthly limit, spending of the month and of today, free balance, next recurring payment. It cannot reach the snapshot. Switching the widget off or asking for a new code ends the old key at once.
+- `widget.js` sends the summary after a save and after login, and only while the widget is on. Until the next save, the widget itself starts a new day or month from zero. The lock screen shows percentages and a date, no amounts.
+- Apply `database/widget.sql` once, after history.sql. To remove it: drop the function public.captain_widget_read(text), then the table public.captain_widget.
+
 ## 0.17.0 — Quick entry and staying logged in
 - `quick.js` is the entry form on phones: amount, then a category on the dial, and the expense is stored under the name of the category. Recent expenses can be repeated with one tap, and the last entry can be undone. The dial seats eight categories; with more, the most used ones get a seat and the rest are listed below. The full form is behind the pencil. Wide windows keep the full form.
 - "Maradjak bejelentkezve ezen az eszközön" at login keeps this browser logged in: its cookies last 400 days, the longest that browsers allow, and every use starts that again. The idle hour does not apply there. Without it nothing changed: one hour.

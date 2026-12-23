@@ -3,6 +3,14 @@ const ACCESS='__Host-cf-access', REFRESH='__Host-cf-refresh',STAY='__Host-cf-sta
 // Browsers keep a cookie for 400 days at most. Every request starts the period again.
 const HOUR=3600,LONGEST=400*24*HOUR
 const cookie=(key,value,age)=>key+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(value?age:0)
+// Only the figures that the widget shows may pass.
+function widgetSummary(s){
+ const whole=n=>Number.isSafeInteger(n),date=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)
+ if(!s||!date(s.date)||![s.limit,s.spent,s.today,s.free].every(whole))return null
+ const n=s.next
+ if(n&&!(typeof n.label==='string'&&n.label.length<=60&&whole(n.amount)&&date(n.date)))return null
+ return {date:s.date,limit:s.limit,spent:s.spent,today:s.today,free:s.free,next:n?{label:n.label,amount:n.amount,date:n.date}:null}
+}
 export async function onRequest({request,env}){
  const headers=new Headers({'Cache-Control':'private, no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'})
  const reply=(status,data={})=>new Response(JSON.stringify(data),{status,headers})
@@ -33,6 +41,7 @@ export async function onRequest({request,env}){
    const h={apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}
    if(token)h.Authorization='Bearer '+token
    if(method==='PATCH')h.Prefer='return=representation'
+   if(method==='POST'&&path.startsWith('/rest/v1/'))h.Prefer='resolution=merge-duplicates,return=minimal'
    stage=path.startsWith('/auth/v1/token')?'auth-token':path.startsWith('/rest/v1/')?'database': 'auth-other'
    const response=await fetch(base+path,{method,headers:h,body:body?JSON.stringify(body):undefined,redirect:'manual'})
    // Never forward credentials or tokens to a redirect target.
@@ -98,6 +107,22 @@ export async function onRequest({request,env}){
    const rows=await res.json()
    if(action==='history')return reply(200,{versions:rows})
    return rows[0]?reply(200,rows[0]):reply(404)
+  }
+  if(['widget','widget-on','widget-off'].includes(action)){
+   const place='/rest/v1/captain_widget'
+   let res
+   if(action==='widget-off')res=await call(place+'?owner_id=not.is.null','DELETE',null,access)
+   else{
+    const summary=widgetSummary(data.summary)
+    if(!summary||action==='widget-on'&&!/^[0-9a-f]{64}$/.test(data.hash))return reply(400)
+    const body={summary,updated_at:new Date().toISOString()}
+    // Refreshing changes an existing row only, so nothing is stored while the widget is off.
+    res=action==='widget'?await call(place+'?owner_id=not.is.null&select=updated_at','PATCH',body,access)
+     :await call(place+'?on_conflict=owner_id','POST',{...body,key_hash:data.hash},access)
+   }
+   // 404 means that the widget migration has not been applied yet.
+   if(!res.ok)return res.status===404&&action==='widget'?reply(200,{on:false}):reply(res.status===404?404:502)
+   return reply(200,{on:action==='widget'?(await res.json()).length>0:action==='widget-on'})
   }
   if(action==='password'){
    if(typeof data.password!=='string'||data.password.length<12)return reply(400)

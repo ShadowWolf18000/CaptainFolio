@@ -784,7 +784,7 @@ aside button svg *{transform-box:view-box}
 .fact-months>button[aria-pressed=true]{outline:2px solid var(--brick);outline-offset:-2px}
 @media(max-width:900px){.facts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.fact-months>button[aria-pressed]{padding:10px 13px;grid-template-columns:minmax(0,1fr) auto minmax(78px,auto)}.fact-months>button small{white-space:nowrap}.annual>.spread{flex-wrap:wrap}.plan-year{flex:1;justify-content:space-between}}
-:root{--release:"0.17.0"}
+:root{--release:"0.18.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */

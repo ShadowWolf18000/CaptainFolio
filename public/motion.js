@@ -142,4 +142,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.17.0')
+;(globalThis.loadedParts??=[]).push('0.18.0')
