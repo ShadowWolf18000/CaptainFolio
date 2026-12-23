@@ -103,3 +103,7 @@ Pages are centred beside the menu rail on windows wider than about 1640 px.
 
 ## 0.12.1
 Only the fields of a dialog scroll. The button row lies on the glass without a background of its own.
+
+## 0.13.0 — Phone dials and slower entrances
+- Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
+- `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.

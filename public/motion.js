@@ -32,6 +32,33 @@ window.changeSky=(dark,change)=>{
   if(run===skyRun)delete document.documentElement.dataset.sky
  })
 }
+// The parts of a new page float up one after the other. Parts below the window wait until the
+// owner scrolls to them. A redraw replaces them, so nothing can stay hidden.
+let watcher=null
+function floatIn(){
+ watcher?.disconnect()
+ if(calm())return
+ const parts=[],collect=parent=>{for(const el of parent.children)if(el.matches('.overview,.grid,.stack'))collect(el);else parts.push(el)}
+ collect(document.querySelector('#view'))
+ const rise=(el,order)=>el.animate([
+  {opacity:0,transform:'translateY(46px) scale(.96)'},{opacity:1,offset:.55},{opacity:1,transform:'none'}
+ ],{duration:1050,delay:order*95,easing:'cubic-bezier(.16,.9,.3,1)',fill:'backwards'})
+ const later=[]
+ let order=0
+ for(const el of parts)if(el.getBoundingClientRect().top<innerHeight)rise(el,Math.min(order++,7));else later.push(el)
+ if(!later.length||!window.IntersectionObserver)return
+ watcher=new IntersectionObserver(items=>{
+  items.filter(item=>item.isIntersecting).forEach((item,i)=>{watcher.unobserve(item.target);rise(item.target,i)})
+ })
+ for(const el of later)watcher.observe(el)
+}
+// The first page floats in when the app opens.
+let locked=document.body.classList.contains('locked')
+if(window.MutationObserver)new MutationObserver(()=>{
+ const now=document.body.classList.contains('locked')
+ if(locked&&!now)floatIn()
+ locked=now
+}).observe(document.body,{attributes:true,attributeFilter:['class']})
 // The deleted row crumples and flies into the trash.
 function throwAway(row){
  const from=row.getBoundingClientRect()
@@ -86,8 +113,9 @@ document.addEventListener('click',event=>{
  if(row&&!calm()&&(button.dataset.accept??button.dataset.skip)!==undefined)dismiss(row,button.dataset.accept!==undefined)
  if(button.closest('.row-actions'))play(button,'pressed',600)
  if(button.dataset.pause!==undefined){const again=`[data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
- if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:900)
- if(button.dataset.page!==undefined||button.id==='help')setTimeout(()=>play(document.querySelector('#view'),'arriving',650),0)
+ // Each time covers the longest animation of the icon.
+ if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:button.dataset.page==='3'?1900:button.closest('nav')?1350:900)
+ if(button.dataset.page!==undefined||button.id==='help')setTimeout(floatIn,0)
 },true)
 // Glass surfaces catch the light where the pointer is. Dials lean a little towards it.
 let spot=null,frame=0

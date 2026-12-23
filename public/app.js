@@ -14,7 +14,7 @@ const icon = i => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" s
 const navIcon=i=>'<svg class="nav-icon nav-icon-'+i+'" viewBox="0 0 24 24" aria-hidden="true">'+[
  '<rect class="q1" x="3" y="3" width="7" height="7" rx="1.2"/><rect class="q2" x="14" y="3" width="7" height="7" rx="1.2"/><rect class="q3" x="3" y="14" width="7" height="7" rx="1.2"/><rect class="q4" x="14" y="14" width="7" height="7" rx="1.2"/>',
  '<path class="note" d="M7 9V5h9v4"/><path class="flap" d="M3.5 7.5V6a2.5 2.5 0 012.5-2.5h11v4"/><path class="purse" d="M3 7.5h15.5A1.5 1.5 0 0120 9v10.5a1.5 1.5 0 01-1.5 1.5H5a2 2 0 01-2-2z"/><path class="clasp" d="M21 12.5h-5v3.5h5z"/>',
- '<path class="there" d="M4 7h16l-4-4"/><path class="back" d="M20 17H4l4 4"/>',
+ '<path class="gust" d="M4 3.5h5M2.5 10.5h5"/><path class="gust left" d="M20 20.5h-5M21.5 13.5h-5"/><path class="there" d="M4 7h16l-4-4"/><path class="back" d="M20 17H4l4 4"/>',
  '<g class="spin"><path d="M4 12a8 8 0 0114-5l2 3m0-5v5h-5"/><path d="M20 12a8 8 0 01-14 5l-2-3m0 5v-5h5"/></g>',
  '<path class="streaks" d="M-1.5 8.5h4M-3 12.5h4M-2 16.5h3"/><g class="car"><path d="M3 19a10 10 0 1118 0z"/><path d="M5.5 11.5l1.5 1M12 6.5v1.5M18.5 11.5l-1.5 1"/><path class="needle" d="M12 15.5l4.5-5"/></g>'
 ][i]+'</svg>'

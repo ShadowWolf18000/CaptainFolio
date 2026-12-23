@@ -54,7 +54,8 @@ run('restoreBackup(validateBackup(JSON.stringify(snapshot())))')
 assert.deepEqual(evaluate('watchSlots(wallet())'),[5,4,3])
 run('assignWatch(0,3)')
 assert.deepEqual(evaluate('watchSlots(wallet())'),[3,4,5])
-assert.equal(run('watchPanel(wallet()).match(/data-slot=/g).length'),3)
+// Once on the wide panel and once on the phone panel.
+assert.equal(run('watchPanel(wallet()).match(/data-slot=/g).length'),6)
 console.log('Account gauges, ranking, swaps, pinning and persistence passed')
 // Goals: one value per account, shared with the overview gauges and kept in the snapshot.
 run('preferences.goalAccounts=[2,null];targets[1]=400000')
@@ -72,11 +73,10 @@ console.log('Goals, their persistence and arc progress passed')
 // Every dial fits its stage. Cases may overlap, but no dial covers the scale of one below it.
 const scaleEdge=.905
 for(const [name,scene] of Object.entries(evaluate('dialScenes'))){
- for(const {box:[w,h,middle],dials} of Object.values(scene)){
-  for(const [i,[x,y,r]] of dials.entries()){
-   assert(Math.abs(x)+r<=w/2&&Math.abs(y-middle)+r<=h/2,name)
-   for(const [u,v,q] of dials.slice(i+1))assert(Math.hypot(x-u,y-v)>r*scaleEdge+q,name)
-  }
+ const {box:[w,h,middle],dials}=scene
+ for(const [i,[x,y,r]] of dials.entries()){
+  assert(Math.abs(x)+r<=w/2&&Math.abs(y-middle)+r<=h/2,name)
+  for(const [u,v,q] of dials.slice(i+1))assert(Math.hypot(x-u,y-v)>r*scaleEdge+q,name)
  }
 }
 assert.equal(run('watchPanel(wallet()).match(/data-fills="([^"]*)"/)[1].split(",").length'),6)
