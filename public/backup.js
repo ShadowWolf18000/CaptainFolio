@@ -2,7 +2,9 @@
 // permanent "uid" of the record instead, so a position never leaves the page.
 const oldFormat='CaptainFolio-4',newFormat='CaptainFolio-5'
 function snapshot(){
- return pack({format:newFormat,categories,preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plan,version:1}})
+ return pack({format:newFormat,categories,preferences,debts,accounts,assets,entries,queue,schedules,targets,trash,plan:{...plans[0],version:1},
+  // Left out while there is only one year, so an untouched snapshot stays the same.
+  ...(plans.length>1?{laterPlans:plans.slice(1).map(p=>({...p,version:1}))}:{})})
 }
 // Gives every new record its permanent uid.
 function nameRecords(lists){
@@ -137,6 +139,13 @@ function checkBackup(b,progress){
   wealthGoal:integer(pref.wealthGoal)&&pref.wealthGoal>0?pref.wealthGoal:null,...cleanCards(pref)}
  progress.at='Éves terv'
  b.plan=parsePlan(JSON.stringify(b.plan))
+ if(b.laterPlans!==undefined){
+  requireValid(Array.isArray(b.laterPlans)&&b.laterPlans.length<maxPlans)
+  b.laterPlans=b.laterPlans.map((p,i)=>{
+   progress.at='Éves terv · '+(firstPlanYear+1+i)
+   return parsePlan(JSON.stringify(p),firstPlanYear+1+i)
+  })
+ }
  return b
 }
 function restoreBackup(b){
@@ -145,7 +154,7 @@ function restoreBackup(b){
   for(const item of b[key])list.push(item)
  }
  Object.assign(preferences,b.preferences)
- plan=b.plan;selectedMonth=0;page=0;draw()
+ setPlans([b.plan,...b.laterPlans||[]]);selectedMonth=0;page=0;draw()
 }
 function reminder(){
  try{
@@ -191,4 +200,4 @@ function backupAction(action){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.16.0')
+;(globalThis.loadedParts??=[]).push('0.17.0')

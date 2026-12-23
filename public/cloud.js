@@ -120,7 +120,7 @@ function startSession(row,replaced=false){
   entries.length=schedules.length=queue.length=0
   accounts.splice(2);preferences.goalAccounts=[null,null]
   accounts.forEach(a=>{a.opening=0;if(a.type!==2)a.last=''})
-  plan={opening:0,first:0,costs:[...samplePlan.costs],rows:months.map(()=>({minutes:[0,0],rate:0,extra:0,reserved:0,costs:samplePlan.costs.map(()=>0)}))}
+  setPlans([{opening:0,first:0,costs:[...samplePlan.costs],rows:months.map(()=>({minutes:[0,0],rate:0,extra:0,reserved:0,costs:samplePlan.costs.map(()=>0)}))}])
   page=5;draw();saved=JSON.stringify(snapshot())
  }
  ready=true;lastActive=lastPing=Date.now()
@@ -269,4 +269,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.16.0')
+;(globalThis.loadedParts??=[]).push('0.17.0')

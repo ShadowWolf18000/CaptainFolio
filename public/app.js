@@ -98,7 +98,7 @@ function draw(){
  if(page===1)html=accountPanel(values)
  if(page===2)html=transactionsPage()
  if(page===3)html=subscriptions()
- if(page===4)html=planTabs()+(annual?annualView():dials+'<section class="report">'+'<div class="line"><span>Fennmaradó havi keret</span>'+amount(targets[0]-spent,spent>targets[0]?'neg':'pos')+'</div><div class="line"><span>Havi bevétel és kiadás különbsége</span>'+amount(income-spent)+'</div></section><section style="margin-top:18px"><h2>Havi kiadás kategóriánként</h2>'+categories.map((name,i)=>[name,sum(entries.filter(e=>e.kind==='expense'&&e.date.startsWith(month)&&e.category===i).map(e=>e.amount))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="line"><span>'+safe(name)+'</span>'+amount(n)+'</div>').join('')+'</section>')
+ if(page===4)html=planTabs()+(annual?annualView():factsView())
  if(page===5)html=backupPanel()+(typeof historyPanel==='function'&&typeof online!=='undefined'?historyPanel():'')+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejlécben látod. Helyi módban letöltéssel menthetsz.</p></section>'
  $('#view').innerHTML=reminder()+html
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
@@ -177,7 +177,7 @@ document.addEventListener('click',event=>{
  if(d.backup!==undefined)return backupAction(d.backup)
  if(d.plan!==undefined)return planAction(d.plan)
  if(d.upcoming!==undefined){
-  page=4;annual=true;selectedMonth=Number(d.upcoming);draw()
+  page=4;annual=true;selectedMonth=d.upcoming%12;openPlan(Math.floor(d.upcoming/12));draw()
   $('#detail')?.scrollIntoView?.({block:'center'})
   return
  }
@@ -242,4 +242,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.16.0')
+;(globalThis.loadedParts??=[]).push('0.17.0')
