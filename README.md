@@ -172,3 +172,6 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 
 ## 0.25.1 — Two icons at a time
 - When the page changes on a phone, only the icon that is left (closing) and the new one (opening) move. The icon of the open page stays open.
+
+## 0.25.2 — Hidden amounts stay hidden
+The blur over hidden amounts grows with the size of the text, so large figures cannot be read through it. The percentages of small pocket dials are hidden too.
