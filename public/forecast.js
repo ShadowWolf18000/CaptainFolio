@@ -38,3 +38,4 @@ function parsePlan(text){
  return {opening:data.opening,first:data.first,costs:data.costs,rows}
 }
 if(typeof module!=='undefined')module.exports.parsePlan=parsePlan
+;(globalThis.loadedParts??=[]).push('0.13.1')
