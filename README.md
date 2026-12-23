@@ -108,6 +108,11 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
+## 0.17.0 — Quick entry and staying logged in
+- `quick.js` is the entry form on phones: amount, then a category on the dial, and the expense is stored under the name of the category. Recent expenses can be repeated with one tap, and the last entry can be undone. The dial seats eight categories; with more, the most used ones get a seat and the rest are listed below. The full form is behind the pencil. Wide windows keep the full form.
+- "Maradjak bejelentkezve ezen az eszközön" at login keeps this browser logged in: its cookies last 400 days, the longest that browsers allow, and every use starts that again. The idle hour does not apply there. Without it nothing changed: one hour.
+- To lock out a lost device, change the password. That ends the sessions of every device once their access token expires (an hour at most).
+
 ## 0.15.0 — Installable on a phone
 - `app.webmanifest` makes the site installable. On an iPhone: Safari, Share, Add to Home Screen. The installed app keeps its own login, separate from Safari.
 - The page keeps clear of the notch and the home bar, and fields no longer make iOS zoom in.

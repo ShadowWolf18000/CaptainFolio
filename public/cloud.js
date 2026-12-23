@@ -2,6 +2,9 @@ const online=location.protocol!=='file:'
 // A stored snapshot that failed validation. Nothing is saved while this is set.
 let recovery=null
 const signedIn=()=>ready||recovery!==null
+// On a device where the owner chose to stay logged in, the idle hour does not log out.
+let staying=false
+const idleTooLong=()=>!staying&&Date.now()-lastActive>=3600000
 let ready=false,revision=0,saved='',saving=false,blocked=false,lastActive=Date.now(),lastPing=Date.now()
 const statusLine=$('#sync')
 const statusText=t=>{statusLine.textContent=t;$('#retry').hidden=!t.startsWith('A mentés sikertelen')}
@@ -102,7 +105,7 @@ async function sync(){
 }
 // "replaced" marks a payload that is not stored on the server yet.
 function startSession(row,replaced=false){
- revision=row.revision
+ revision=row.revision;staying=row.stay===true
  if(row.payload){
   let b
   try{b=validateBackup(JSON.stringify(row.payload))}catch(error){openRecovery(row,error);return}
@@ -169,7 +172,7 @@ async function replaceDamaged(file){
   if(!confirm('A felhőben tárolt hibás adatokat lecseréled a kiválasztott mentésre?'))return
   recovery=null
   $('#login').hidden=false;$('#recovery').hidden=true
-  startSession({revision:row.revision,payload:JSON.parse(text)},true)
+  startSession({revision:row.revision,payload:JSON.parse(text),stay:row.stay},true)
  }catch(error){if(!ended())message.textContent='Ez a fájl nem tölthető be.'+(error.at?' Hibás rész: '+error.at+'.':'')}
 }
 function changePassword(){
@@ -189,7 +192,10 @@ async function initCloud(){
  const token=hash.get('type')==='recovery'?hash.get('access_token'):null
  if(location.hash)history.replaceState(null,'',location.pathname)
  const login=$('#login'),email=$('#email'),pass=$('#pass'),msg=$('#authText')
+ // Suggested on phones, where logging in before every entry would be a burden.
+ $('#stay').checked=!!window.matchMedia?.('(max-width:800px)').matches
  if(token){
+  $('#stay').parentElement.hidden=true
   email.disabled=true;email.parentElement.hidden=true;$('#reset').hidden=true
   pass.minLength=12;pass.autocomplete='new-password';$('#enter').textContent='Új jelszó mentése'
   msg.textContent='Adj meg legalább 12 karaktert.'
@@ -203,7 +209,7 @@ async function initCloud(){
   e.preventDefault();$('#enter').disabled=true
   try{
    if(token){await api('recover',{token,password:pass.value});location.reload()}
-   else startSession(await api('login',{email:email.value,password:pass.value}))
+   else startSession(await api('login',{email:email.value,password:pass.value,stay:!!$('#stay').checked}))
   }catch(error){explain(error)}finally{pass.value='';$('#enter').disabled=false}
  }
  $('#signout').onclick=logout
@@ -228,11 +234,11 @@ async function expireSession(){
 if(online){
  for(const event of ['pointerdown','keydown','scroll','input'])document.addEventListener(event,()=>{
   if(!signedIn())return
-  if(Date.now()-lastActive>=3600000){expireSession();return}
+  if(idleTooLong()){expireSession();return}
   lastActive=Date.now()
   if(lastActive-lastPing>240000){lastPing=lastActive;api('touch').catch(error=>{if(error.message==='401')failed(error)})}
  },true)
- setInterval(()=>{if(signedIn()&&Date.now()-lastActive>=3600000)expireSession()},10000)
+ setInterval(()=>{if(signedIn()&&idleTooLong())expireSession()},10000)
  window.addEventListener('beforeunload',event=>{
   if(unsaved()){event.preventDefault();event.returnValue=true}
  })
@@ -258,9 +264,9 @@ async function refreshOnReturn(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden||online&&!signedIn())return
- if(online&&Date.now()-lastActive>=3600000){expireSession();return}
+ if(online&&idleTooLong()){expireSession();return}
  if(recovery===null&&today!==localDate(new Date())&&!dialog.open){draw();dailyQuotes()}
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.16.0')
+;(globalThis.loadedParts??=[]).push('0.17.0')

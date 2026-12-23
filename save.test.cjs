@@ -11,6 +11,13 @@ async function open(prepare){
 }
 async function main(){
  {
+  const app=await open()
+  app.run('lastActive=0')
+  assert.equal(app.run('idleTooLong()'),true)
+  app.run('staying=true')
+  assert.equal(app.run('idleTooLong()'),false)
+ }
+ {
   // Coming back to a page that stayed open: take over changes from another device.
   const app=await open()
   const payload={...app.server.db.payload,targets:[9,9,9]}

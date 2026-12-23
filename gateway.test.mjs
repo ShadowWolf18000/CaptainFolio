@@ -21,6 +21,15 @@ const login=await post('login',{email:'test@example.test',password:'fake'})
 assert.equal(login.status,200)
 assert(login.headers.getSetCookie().every(s=>s.includes('Secure; SameSite=Strict; Max-Age=3600')&&s.includes('HttpOnly')))
 assert(!JSON.stringify(await login.json()).includes('refresh'))
+// Staying logged in: long cookies, renewed with every request, gone after logout or a plain login.
+const ages=response=>response.headers.getSetCookie().map(s=>/^__Host-cf-(\w+)=(.*?);.*Max-Age=(\d+)/.exec(s).slice(1).join(' '))
+const kept=await post('login',{email:'test@example.test',password:'fake',stay:true})
+assert.equal((await kept.json()).stay,true)
+assert.deepEqual(ages(kept),['access test 34560000','refresh refresh 34560000','stay 1 34560000'])
+const stayCookie=cookie+'; __Host-cf-stay=1'
+assert.equal(ages(await post('touch',{},stayCookie))[2],'stay 1 34560000')
+assert.equal(ages(await post('logout',{},stayCookie))[2],'stay  0')
+assert.deepEqual(ages(await post('login',{email:'test@example.test',password:'fake'},stayCookie)),['access test 3600','refresh refresh 3600','stay  0'])
 owner=false
 assert.equal((await post('load',{},cookie)).status,401)
 owner=true
