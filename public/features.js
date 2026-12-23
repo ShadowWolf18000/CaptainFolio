@@ -16,29 +16,13 @@ function enhance(){
   view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('rates','Árfolyamok frissítése')+featureButton('debt','+ Tartozás')+featureButton('balances','Egyenlegek CSV-ből'))
   view.insertAdjacentHTML('beforeend','<section class="report"><h2>Tartozások</h2>'+debts.map((d,i)=>'<div class="line"><span>'+safe(d.name)+'</span>'+amount(-d.amount,'neg')+featureButton('debt'+i,'Módosítás')+'</div>').join('')+'<p class="note">A fennálló tartozás csökkenti a nettó vagyont. A törlesztést külön könyveld és frissítsd a tartozást.</p></section>')
  }
- if(page===2){
-  view.querySelector('.tools').insertAdjacentHTML('beforeend','<select id="bankFilter" aria-label="Számla"><option value="">Minden számla</option>'+options(accounts.map(a=>a.name))+'</select><label><span>Ettől</span><input id="since" type="date"></label><label><span>Eddig</span><input id="until" type="date"></label><input id="minimum" type="number" placeholder="Minimum Ft" aria-label="Minimum Ft"><input id="maximum" type="number" placeholder="Maximum Ft" aria-label="Maximum Ft">'+featureButton('csv','CSV mentése')+featureButton('import','CSV beolvasása'))
- }
  if(page===3)view.querySelector('.hero').insertAdjacentHTML('beforeend','<div class="tools">'+featureButton('calendar','Határidő naptárba')+'</div>')
- if(page===4&&annual){
-  view.querySelector('#detail').insertAdjacentHTML('beforeend',featureButton('shifts','Műszakokból számolok'))
-  view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('excel','Excel')+featureButton('pdf','Nyomtatás / PDF')+featureButton('cost','+ Kiadási sor'))
-  const report=annualTable()
-  view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és a számlák közötti pénzmozgások nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
- }
+ if(page===4&&annual)bindPlan()
  if(page===5){
   view.insertAdjacentHTML('afterbegin',looksPanel())
   view.insertAdjacentHTML('afterbegin','<section class="backup"><h2>Profil és áttekintés</h2><div class="tools">'+featureButton('profile','Testreszabás')+featureButton('categories','Kategóriák')+featureButton('photo','Profilkép feltöltése')+featureButton('clear','Kép törlése')+'</div>'+(location.protocol==='https:'?'<label>Új jelszó<input id="passwordChange" autocomplete="new-password" type="password" minlength="12" required></label>'+featureButton('password','Jelszó módosítása'):'')+'</section>')
  }
  $('#identity').innerHTML=(preferences.avatar?'<img alt="" src="'+safe(preferences.avatar)+'">':'')+safe(preferences.name)
-}
-function filtered(){
- const val=id=>$('#'+id).value
- return sorted().filter(e=>e.label.toLowerCase().includes(val('search').toLowerCase())&&
-  (!val('filter')||e.kind===val('filter'))&&(!val('category')||e.category===+val('category'))&&
-  (!val('bankFilter')||e.account===+val('bankFilter')||e.kind==='transfer'&&e.target===+val('bankFilter'))&&
-  (!val('since')||e.date>=val('since'))&&(!val('until')||e.date<=val('until'))&&
-  e.amount>=+val('minimum')&&(!val('maximum')||e.amount<=+val('maximum')))
 }
 function photo(){
  const input=document.createElement('input')
@@ -104,7 +88,7 @@ document.addEventListener('click',e=>{
  if(id==='calendar')calendarEditor()
  if(id==='rates')dailyQuotes(true)
  if(id==='password')changePassword()
- if(id==='pdf')window.print()
+ if(id==='pdf'){for(const part of document.querySelectorAll('.plan-more'))part.open=true;window.print()}
  if(id==='excel')download('CaptainFolio-2027.xlsx',workbook(annualTable()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
  if(id==='csv')exportCsv()
  if(id==='import')importCsv()

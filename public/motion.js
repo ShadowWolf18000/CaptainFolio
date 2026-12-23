@@ -1,0 +1,95 @@
+// Movement that needs more than a style: the sky between day and night, the flight into the trash,
+// one-shot icon animations and the light that follows the pointer. Everything here is decoration.
+// Without it, or with reduced motion, each action still works at once.
+{
+const calm=()=>!!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// Restarts a one-shot animation class.
+function play(element,name,time){
+ if(!element||calm())return
+ element.classList.remove(name)
+ element.getBoundingClientRect()
+ element.classList.add(name)
+ clearTimeout(element['timer-'+name])
+ element['timer-'+name]=setTimeout(()=>element.classList.remove(name),time)
+}
+// Runs "change" while the sun sets and the moon rises, or the other way round.
+let skyRun=0
+window.changeSky=(dark,change)=>{
+ if(dark===document.body.classList.contains('dark')||calm()||!document.startViewTransition)return change()
+ const run=++skyRun
+ document.querySelector('#sky')?.remove()
+ const sky=document.createElement('div')
+ sky.id='sky';sky.className=dark?'dusk':'dawn';sky.setAttribute('aria-hidden','true')
+ sky.innerHTML='<i class="sky-sun"></i><i class="sky-moon"></i>'
+ document.documentElement.dataset.sky=dark?'dusk':'dawn'
+ document.body.append(sky)
+ let done=false
+ const once=()=>{if(!done){done=true;change()}}
+ const transition=document.startViewTransition(once)
+ transition.ready.catch(()=>{})
+ transition.finished.catch(once).finally(()=>{
+  sky.remove()
+  if(run===skyRun)delete document.documentElement.dataset.sky
+ })
+}
+// The deleted row crumples and flies into the trash.
+function throwAway(row){
+ const from=row.getBoundingClientRect()
+ const ball=document.createElement('div'),paper=document.createElement('div'),copy=row.cloneNode(true)
+ copy.querySelector('.row-actions')?.remove()
+ ball.className='thrown';paper.className='thrown-paper';ball.setAttribute('aria-hidden','true')
+ paper.append(copy);ball.append(paper)
+ Object.assign(ball.style,{left:from.x+'px',top:from.y+'px',width:from.width+'px',height:from.height+'px'})
+ setTimeout(()=>{
+  const bin=document.querySelector('#trashButton')
+  if(!bin)return
+  document.body.append(ball)
+  const icon=bin.querySelector('svg').getBoundingClientRect()
+  const x=icon.x+icon.width/2-from.x-from.width/2,y=icon.y+icon.height/2-from.y-from.height/2
+  const small=34/from.width,flat=34/from.height,time=900
+  play(bin,'catching',1350)
+  // Sideways at a steady pace, up and then down: together they make a throw.
+  ball.animate([{translate:'0 0'},{translate:'0 0',offset:.34},{translate:x+'px 0'}],{duration:time,fill:'forwards'})
+  paper.animate([
+   {transform:'none',borderRadius:'14px',easing:'ease-in'},
+   {transform:`scale(${small*2.2},${flat*1.25}) rotate(-7deg)`,borderRadius:'45%',offset:.2,easing:'ease-out'},
+   {transform:`scale(${small},${flat})`,borderRadius:'50%',offset:.34,easing:'cubic-bezier(.2,.7,.5,1)'},
+   {transform:`translateY(${Math.min(y,0)-70}px) scale(${small},${flat})`,borderRadius:'50%',offset:.7,easing:'cubic-bezier(.5,0,.9,.6)'},
+   {transform:`translateY(${y}px) scale(${small*.55},${flat*.55})`,borderRadius:'50%'}
+  ],{duration:time,fill:'forwards'}).finished.finally(()=>ball.remove())
+  copy.animate([{opacity:1},{opacity:0,offset:.25},{opacity:0}],{duration:time,fill:'forwards'})
+ },0)
+}
+// Capture runs before the action itself, while the old elements are still in place.
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('button')
+ if(!button||document.querySelector('dialog').open)return
+ if(button.dataset.delete!==undefined&&!calm()){const row=button.closest('.line');if(row)throwAway(row)}
+ if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:900)
+ if(button.dataset.page!==undefined||button.id==='help')setTimeout(()=>play(document.querySelector('#view'),'arriving',650),0)
+},true)
+// Glass surfaces catch the light where the pointer is. Dials lean a little towards it.
+let spot=null,frame=0
+function follow(){
+ frame=0
+ const {x,y,target}=spot
+ const glass=target.closest?.('button,summary,section')
+ if(glass){
+  const box=glass.getBoundingClientRect()
+  glass.style.setProperty('--mx',(x-box.x)+'px');glass.style.setProperty('--my',(y-box.y)+'px')
+ }
+ if(document.querySelector('.moving'))return
+ for(const stage of document.querySelectorAll('.wealth-stage,.meter.stage')){
+  const box=stage.getBoundingClientRect(),reach=stage.matches('.meter')?box.width*1.6:box.width
+  const dx=(x-box.x-box.width/2)/reach,dy=(y-box.y-box.height/2)/reach,near=Math.hypot(dx,dy)<1
+  const lean=stage.matches('.meter')?13:5
+  stage.style.setProperty('--lean-y',near?(dx*lean).toFixed(2)+'deg':'0deg')
+  stage.style.setProperty('--lean-x',near?(-dy*lean).toFixed(2)+'deg':'0deg')
+ }
+}
+document.addEventListener('pointermove',event=>{
+ if(event.pointerType!=='mouse'||calm())return
+ spot={x:event.clientX,y:event.clientY,target:event.target}
+ frame||=requestAnimationFrame(follow)
+})
+}
