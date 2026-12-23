@@ -87,7 +87,7 @@ function transactionsPage(){
  <button type="button" id="filterButton" data-ledger="filter" aria-expanded="${filterOpen}" aria-controls="filterPanel">${uiIcon('filter')}<span>Szűrők</span><b class="count" id="filterCount" hidden></b></button>${bin}
  <details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('csv','CSV mentése')}${featureButton('import','CSV beolvasása')}</div></details>
  <div id="filterPanel" class="filter-panel" ${filterOpen?'':'hidden'}>
- <div class="filter-group"><h3>Típus</h3><div class="tab sliding" id="kindTabs"><i aria-hidden="true"></i>${entryKinds.map(([key,label])=>`<button type="button" data-kind="${key}">${label}</button>`).join('')}</div></div>
+ <div class="filter-group"><h3>Típus</h3><div class="tab sliding" id="kindTabs" style="--at:${Math.max(0,entryKinds.findIndex(([key])=>key===(filters.filter||'')))}"><i aria-hidden="true"></i>${entryKinds.map(([key,label])=>`<button type="button" data-kind="${key}">${label}</button>`).join('')}</div></div>
  <div class="filter-group"><h3>Időszak</h3><div class="chips">${periods.map(([key,label])=>`<button type="button" class="chip" data-period="${key}">${label}</button>`).join('')}</div>
  <div class="pair"><label>Ettől<input id="since" type="date"></label><label>Eddig<input id="until" type="date"></label></div></div>
  <div class="filter-group pair"><label>Számla<select id="bankFilter"><option value="">Minden számla</option>${options(accounts.map(a=>a.name))}</select></label>
@@ -136,4 +136,4 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
 })
-;(globalThis.loadedParts??=[]).push('0.28.0')
+;(globalThis.loadedParts??=[]).push('0.28.1')

@@ -336,4 +336,4 @@ function bindWatchPanel(name){
   }
  }
 }
-;(globalThis.loadedParts??=[]).push('0.28.0')
+;(globalThis.loadedParts??=[]).push('0.28.1')

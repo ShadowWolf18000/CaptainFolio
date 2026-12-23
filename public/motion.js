@@ -32,20 +32,74 @@ window.turnMenu=(nav,to)=>{
 // Every row of tabs gets one marker that slides between them. A redraw replaces the buttons, so the
 // new marker starts where the old one was.
 const tabSpots=new Map()
+// A tap on a tab notes what stands under the tabs, so that it can leave sideways after the redraw.
+let turning=null
+const shiftOf=el=>new DOMMatrix(getComputedStyle(el).transform).m41
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('#view .tab.sliding button')
+ if(!button||button.closest('#kindTabs')||calm())return
+ const tab=button.parentElement,marker=tab.firstElementChild,bar=tab.closest('.plan-bar,.spread'),parts=[]
+ for(let el=bar?.nextElementSibling;el;el=el.nextElementSibling)if(!el.matches('.leaving'))parts.push(el)
+ // Both may still be on their way from the last tap.
+ turning={kind:Object.keys(button.dataset)[0],at:shiftOf(marker)/marker.offsetWidth,parts,shift:parts.length?shiftOf(parts[0]):0}
+ setTimeout(()=>turning=null,0)
+},true)
+// The marker is a window onto a second row of labels in the colour of the chosen tab. The row moves
+// against the marker, so each letter changes colour just as the edge passes over it.
+function nameMarker(tab,buttons){
+ const row=document.createElement('b')
+ row.append(...buttons.map(button=>{const name=document.createElement('span');name.textContent=button.textContent;return name}))
+ const look=getComputedStyle(buttons[0])
+ for(const key of ['fontFamily','fontSize','fontWeight','lineHeight'])row.style[key]=look[key]
+ tab.firstElementChild.replaceChildren(row)
+}
+// The old content leaves to one side while the new one comes in from the other.
+function turnTab(tab,way){
+ const bar=tab.closest('.plan-bar,.spread'),view=document.querySelector('#view'),{parts,shift}=turning,fresh=[]
+ for(let el=bar.nextElementSibling;el;el=el.nextElementSibling)fresh.push(el)
+ if(!parts.length||!fresh.length)return
+ // Outside "view" nothing draws on the old dials any more.
+ const inside=bar.parentElement!==view,host=inside?bar.parentElement:view.parentElement,old=document.createElement('div')
+ const {left,width}=bar.getBoundingClientRect(),{top}=fresh[0].getBoundingClientRect(),far=way*(width+40)
+ for(const last of host.querySelectorAll(':scope>.leaving'))last.remove()
+ old.className='leaving';old.inert=true;old.setAttribute('aria-hidden','true')
+ if(!inside)old.dataset.was='view'
+ old.append(...parts)
+ for(const el of old.querySelectorAll('[id]')){el.dataset.was=el.id;el.removeAttribute('id')}
+ for(const el of old.querySelectorAll('[name]'))el.removeAttribute('name')
+ host.classList.add('turning')
+ host.append(old)
+ old.style.width=width+'px'
+ const spot=old.getBoundingClientRect(),margin=parseFloat(getComputedStyle(fresh[0]).marginTop)||0
+ old.style.left=left-spot.left+'px';old.style.top=top-margin-spot.top+'px'
+ const slide=(el,from,to)=>el.animate([{transform:`translateX(${from}px)`},{transform:to?`translateX(${to}px)`:'none'}],{duration:420,easing:'cubic-bezier(.4,0,.15,1)',fill:to?'forwards':'none'})
+ for(const el of fresh)slide(el,shift+far,0)
+ slide(old,shift,-far).finished.catch(()=>{}).then(()=>{
+  old.remove()
+  if(!host.querySelector(':scope>.leaving'))host.classList.remove('turning')
+ })
+}
 window.slideTabs=()=>{
- for(const tab of document.querySelectorAll('#view .tab:not(#kindTabs)')){
-  const buttons=[...tab.querySelectorAll('button')],at=buttons.findIndex(button=>button.classList.contains('active'))
+ const tabs=[...document.querySelectorAll('#view .tab')],fresh=tabs.filter(tab=>!tab.classList.contains('sliding'))
+ // All rows change before any style is read. Otherwise the chosen button would be painted and then fade.
+ for(const tab of fresh)tab.classList.add('sliding')
+ for(const tab of tabs){
+  const buttons=[...tab.querySelectorAll('button')]
+  if(tab.id==='kindTabs'){nameMarker(tab,buttons);continue}
+  const at=buttons.findIndex(button=>button.classList.contains('active'))
   if(at<0)continue
-  const kind=Object.keys(buttons[0].dataset)[0],before=tabSpots.get(kind)
-  if(!tab.classList.contains('sliding')){
-   tab.classList.add('sliding')
-   tab.insertAdjacentHTML('afterbegin','<i aria-hidden="true"></i>')
+  const kind=Object.keys(buttons[0].dataset)[0],turn=turning?.kind===kind,was=tabSpots.get(kind),before=turn?turning.at:was
+  if(fresh.includes(tab)){
+   // The place comes before the marker: styles are read below, and it would slide in from the left.
    tab.style.setProperty('--count',buttons.length)
    tab.style.setProperty('--at',before??at)
+   tab.insertAdjacentHTML('afterbegin','<i aria-hidden="true"></i>')
+   nameMarker(tab,buttons)
    if(before!==undefined&&before!==at)tab.firstElementChild.getBoundingClientRect()
   }
   tab.style.setProperty('--at',at)
   tabSpots.set(kind,at)
+  if(turn&&was!==undefined&&was!==at){turnTab(tab,Math.sign(at-was));turning=null}
  }
 }
 // Runs "change" while the sun sets and the moon rises, or the other way round.
@@ -165,6 +219,25 @@ document.addEventListener('click',event=>{
   if(!window.turnPage?.(button.id==='help'?5:Number(button.dataset.page)))setTimeout(floatIn,0)
  }
 },true)
+// Over the side menu the wheel turns pages: one step per notch, or per stretch of a trackpad swipe.
+let rolled=0,rolledAt=0,steppedAt=0
+if(rail)rail.addEventListener('wheel',event=>{
+ if(document.documentElement.classList.contains('paged')||innerWidth<=800||event.ctrlKey)return
+ event.preventDefault()
+ const {timeStamp:now}=event,delta=event.deltaY*(event.deltaMode?30:1)
+ if(now-rolledAt>200||rolled*delta<0)rolled=0
+ rolledAt=now
+ if(now-steppedAt<240)return
+ rolled+=delta
+ if(Math.abs(rolled)<40)return
+ // The settings come after the last item of the menu, so rolling up leaves them.
+ const items=[...rail.querySelectorAll('nav button')],from=items.findIndex(item=>item.classList.contains('active'))
+ const next=items[(from<0?items.length:from)+Math.sign(rolled)]
+ rolled=0
+ if(!next)return
+ steppedAt=now
+ next.click()
+},{passive:false})
 // Glass surfaces catch the light where the pointer is.
 let spot=null,frame=0
 function follow(){
@@ -182,4 +255,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.28.0')
+;(globalThis.loadedParts??=[]).push('0.28.1')
