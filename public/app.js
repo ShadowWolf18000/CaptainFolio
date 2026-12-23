@@ -53,7 +53,7 @@ function gauge(name,value,target,color,index){
  <svg viewBox="0 0 420 420" aria-hidden="true"><circle cx="210" cy="210" r="177" fill="none" stroke="var(--groove)" stroke-width="30"/>
  <circle cx="210" cy="210" r="177" fill="none" stroke="var(--track-face)" stroke-width="25"/>
  ${bound?`<path class="arc-fallback" fill="none" stroke="var(--accent)" stroke-width="24" stroke-linecap="round" d="${dialArc(bound,177,true)}"/>`:''}</svg>
- ${tubeLayer(bound,177,24,true)}
+ ${tubeLayer(bound,177,24,true)}<canvas aria-hidden="true" class="bezel"></canvas>
  <div class="meter-core"><strong style="--length:${percent.length}">${percent}</strong><span>${label}</span></div></div>
  <div class="dial-copy"><h3>${safe(name)}</h3><span class="money dial-amount">${money(value)}</span><small class="money">${index===0?'Keret: ':'Cél: '}${money(target)}</small>${linked?'':'<small>Válassz perselyt a célhoz.</small>'}</div></div>`
 }
@@ -79,6 +79,7 @@ function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+e.date.replaceAll('-','.')+'. · '+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<button data-edit="'+e.id+'">Szerkesztés</button><button data-delete="'+e.id+'">Törlés</button>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
+ if(page!==1)lastWatchPage=false
  today=localDate(new Date());month=today.slice(0,7)
  $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
  refreshQueue()

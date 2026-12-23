@@ -60,24 +60,24 @@ assert(run('watchScale(10000000)>.99'))
 assert.equal(run('watchPanel(wallet()).match(/data-slot=/g).length'),3)
 console.log('Account gauges, ranking, swaps, pinning and persistence passed')
 for(const layout of ['bank','cash']){
- const result=evaluate(`(()=>{
-  const seats=dialLayout.${layout}
-  let clearance=Infinity,outer=0
-  for(let i=0;i<3600;i++){
-   const angle=i*Math.PI/1800,r=plateRadius(seats,angle)
-   outer=Math.max(outer,r)
-   for(const [x,y,size] of seats)clearance=Math.min(clearance,Math.hypot(r*Math.sin(angle)-x,-r*Math.cos(angle)-y)-size)
-  }
-  return {clearance,outer}
- })()`)
- assert(result.clearance>11.9&&result.outer<174)
- console.log(layout,result)
+ const seats=evaluate('dialLayout.'+layout)
+ for(const [i,[x,y,r]] of seats.entries()){
+  assert(Math.hypot(x,y)+r>210)
+  assert(y-r>45)
+  for(const [u,v,w] of seats.slice(i+1))assert(Math.hypot(x-u,y-v)>r+w+5)
+ }
 }
-assert(!run('watchTrack(0)').includes('<canvas'))
+assert(run('dialLayout.bank[1][2]>dialLayout.bank[0][2]'))
+assert.equal(run('bezelModel.faces.length'),3072)
+run('const sampleCase=projectBezel(420,true)')
+assert.equal(run('sampleCase[(210*420+210)*4+3]'),0)
+assert.equal(run('sampleCase[(210*420+412)*4+3]'),255)
+assert(!run('watchTrack(0)').includes('data-shape'))
+assert.equal(run('watchTrack(0).match(/<rect /g).length'),12)
 assert(run('watchTrack(100000)').includes('data-shape="0.5,189,12,0"'))
 assert(run('watchTrack(100000,true)').includes('data-shape="0.5,182,19,0"'))
 assert(run('gauge("A",100,100,"var(--gold)",0)').includes('data-shape="1,177,24,1"'))
 run('const samplePixels=new Uint8ClampedArray(420*420*4);shadeTube(samplePixels,420,[.5,189,12,0],[20,110,103])')
 assert(run('samplePixels[(21*420+210)*4+3]')>240)
 assert.equal(run('samplePixels[(210*420+399)*4+3]'),0)
-console.log('Rounded arcs, clearance, zero states and 3D tube projection passed')
+console.log('Layered dial layout, 3D bezel mesh, zero states and 3D tube projection passed')

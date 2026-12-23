@@ -326,7 +326,7 @@ section>.filters{margin:6px 0 12px}
 @media(max-width:690px){.watch-pair{grid-template-columns:1fr;gap:20px}.watch-pair:before{display:none}.watch-face{width:min(100%,390px)}.watch-tools>*{flex:auto}}
 
 /* Material, depth and the shared lighting direction */
-:root{
+:root,body{
  --glint:#ffffffeb;--edge:#d8d6c9;--groove:#cccfc2;--track-face:#e2e5da;
  --shade-soft:#3c402111;--shade-deep:#22382225;--face-light:#fffef9;--face-low:#eeeae0;
  --shadow:inset 0 1px 0 var(--glint),0 1px 2px var(--shade-soft),0 5px 13px -5px var(--shade-deep);
@@ -370,7 +370,7 @@ dialog{box-shadow:inset 0 1px 1px var(--glint),0 25px 80px #06120d55}
  content:'';position:absolute;inset:1.55%;border-radius:50%;box-shadow:var(--recess);pointer-events:none
 }
 .watch-track,.meter>svg,.tube{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
-.dial-plate{filter:drop-shadow(0 3px 3px var(--shade-deep))}
+
 .tube{color:var(--accent);transform:translateZ(3px);filter:drop-shadow(0 1px 1px var(--shade-deep));visibility:hidden}
 .tube.lit{visibility:visible}
 svg:has(+.lit) .arc-fallback{visibility:hidden}
@@ -382,7 +382,7 @@ svg:has(+.lit) .arc-fallback{visibility:hidden}
 .watch-value strong{line-height:10.7cqw}
 .watch-value small{display:block;line-height:1.3}
 .subwatch,.flow-watch{
- transform:translateZ(7px);box-shadow:var(--bezel);background:linear-gradient(145deg,var(--face-light),var(--face-low));
+ transform:translateZ(12px);box-shadow:var(--bezel);background:linear-gradient(145deg,var(--face-light),var(--face-low));
  transition:transform .25s,box-shadow .2s,scale .2s
 }
 .subwatch:before,.flow-watch:before{
@@ -401,8 +401,9 @@ svg:has(+.lit) .arc-fallback{visibility:hidden}
 .meter-core strong{font-size:min(19cqw,calc(92cqw / var(--length)));line-height:1}
 .meter-core span{font-size:8cqw;line-height:1.25;color:var(--muted)}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .dial:hover .meter,.distribution-ring:hover .ring{transform:rotateX(5deg) rotateY(-5deg) translateZ(6px)}
- .watch-face:hover:not(:has(.moving)){transform:rotateX(1.6deg) rotateY(-1.6deg)}
+  .dial:hover .meter{transform:scale(1.075)}
+ .distribution-ring:hover .ring{transform:scale(1.045)}
+ 
  .ring{transition:transform .32s ease}
  .tube.lit{animation:settle .32s ease-out}
 }
@@ -410,3 +411,58 @@ svg:has(+.lit) .arc-fallback{visibility:hidden}
 @media(max-width:800px){nav .active{box-shadow:var(--recess)}}
 @media(max-width:690px){.watch-unit{gap:13px}.watch-panel{padding-inline:8px}}
 @media print{section,.watch-face,.meter,.meter-core{box-shadow:none!important}.tube{display:none}svg:has(+.lit) .arc-fallback{visibility:visible}}
+
+/* Layered chronographs */
+.dark{--glint:#9ec5b314;--edge:#374f46;--groove:#13271f;--track-face:#385048;--line:#364941}
+.dark :is(button,input,select){border-color:var(--line)}
+.dark :is(.primary,aside button,.link,.subwatch,th button,.tab button){border-color:transparent}
+.dark .hero button,.dark .plastic button{border-color:#ffffff30}
+.watch-face,.meter,.ring{background:radial-gradient(ellipse at 38% 24%,var(--face-light),var(--paper) 50%,var(--face-low) 93%)}
+.watch-face{box-shadow:0 12px 24px -8px var(--shade-deep),0 5px 0 var(--edge),0 6px 6px var(--shade-deep)}
+.watch-face:before,.meter:before{display:none}
+.bezel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:translateZ(2px);border-radius:50%}
+.watch-title{top:20%;width:58%;left:21%}
+.watch-value{top:36%}
+.watch-value strong{line-height:11.5cqw}
+.watch-unit{gap:clamp(29px,2.4vw,36px)}
+.watch-pair{gap:clamp(28px,5vw,88px)}
+.cash-flows{display:contents}
+.watch-face :is(.flow-watch,.subwatch){
+ background:radial-gradient(ellipse at 40% 24%,var(--face-light),var(--paper) 68%,var(--face-low));
+ box-shadow:0 4px 0 var(--edge),0 8px 13px -2px var(--shade-deep),0 1px 5px var(--shade-deep);
+ z-index:2
+}
+.watch-face .slot-1{z-index:3}
+.watch-face .subwatch.moving{z-index:5;box-shadow:0 14px 22px var(--shade-deep)}
+.watch-face .subwatch:is(:focus-visible,.drop-here){outline:2px solid var(--accent);outline-offset:2px}
+.subwatch:before,.flow-watch:before{display:none}
+.subwatch span,.flow-watch span{color:var(--fg);max-width:72%;font-size:clamp(9px,2.7cqw,14px)}
+.slot-1 span,.flow-watch span{font-size:clamp(10px,3cqw,15px)}
+.slot-1 strong,.flow-watch strong{font-size:min(4cqw,calc(42cqw / var(--digits)))}
+.watch-actions{position:relative;z-index:4}
+.meter{transform-origin:50% 50%;transition:transform .28s cubic-bezier(.2,.8,.25,1)}
+.meter-core{transform:none;box-shadow:var(--recess);background:var(--paper)}
+.dial{perspective:none}
+@media(prefers-reduced-motion:no-preference){
+ .arriving .watch-face{animation:case-arrival .52s cubic-bezier(.22,.78,.26,1) backwards}
+ .arriving .watch-face :is(.flow-watch,.subwatch){animation:register-arrival .52s cubic-bezier(.2,.8,.3,1) backwards}
+ .watch-face .slot-1,.flow-watch:last-child{animation-delay:.06s}
+ .watch-face .slot-2{animation-delay:.12s}
+ .watch-face .moving{animation:none}
+ dialog[open]{animation:dialog-arrival .22s ease-out}
+ .arriving .watch-face>.bezel{animation:metal-turn .65s ease-out}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .watch-face .subwatch:hover{transform:translateZ(19px);scale:1.025}
+ .watch-face .subwatch.moving{transform:translateZ(28px)}
+ .watch-face .flow-watch:hover{transform:translateZ(21px)}
+ .watch-face>.bezel{transition:rotate .45s}
+ .watch-face:hover>.bezel{rotate:12deg}
+ .watch-face:not(:has(.moving)){transform:rotateX(var(--pitch,0deg)) rotateY(var(--yaw,0deg))}
+ .watch-face:has(.moving){transition:none;transform:none}
+}
+@keyframes case-arrival{from{transform:translateZ(-32px) rotateX(10deg);opacity:.45}to{transform:none;opacity:1}}
+@keyframes register-arrival{from{transform:translate3d(0,8px,-8px) rotateX(-15deg);opacity:0}to{transform:translateZ(12px);opacity:1}}
+@keyframes metal-turn{from{transform:translateZ(2px) rotate(-35deg)}to{transform:translateZ(2px) rotate(0)}}
+@keyframes dialog-arrival{from{transform:perspective(900px) translateZ(-30px) rotateX(-5deg);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:690px){.watch-unit{gap:26px}.watch-pair{gap:22px}}

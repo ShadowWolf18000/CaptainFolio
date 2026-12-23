@@ -154,38 +154,81 @@ function watchScale(value){
  const positive=Math.max(0,value)
  return positive/(positive+100000)
 }
-// Coordinates in a shared 420-unit dial. The recess and its buttons use the same geometry.
+// Foreground dials overlap the bottom of the circular case.
 const dialLayout={
- bank:[[-98,45,51],[0,108,51],[98,45,51]],
- cash:[[-70,72,61],[70,72,61]]
+ bank:[[-136,148,58],[0,149,70],[136,148,58]],
+ cash:[[-81,148,72],[81,148,72]]
 }
 function seatStyle([x,y,r]){
  return 'left:'+(210+x-r)/4.2+'%;top:'+(210+y-r)/4.2+'%;width:'+2*r/4.2+'%'
 }
-// Smooth union of the central plate and padded circular seats, in polar coordinates.
-function plateRadius(layout,angle){
- const dx=Math.sin(angle),dy=-Math.cos(angle)
- let radius=layout.length===2?132:140
- for(const [x,y,r] of layout){
-  const dot=x*dx+y*dy
-  const square=(r+12)**2-(x*dy-y*dx)**2
-  if(square<0||dot<=0)continue
-  const edge=dot+Math.sqrt(square)
-  const blend=Math.max(0,1-Math.abs(radius-edge)/24)
-  radius=Math.max(radius,edge)+6*blend*blend
+// Revolve a stepped metal profile into an indexed 3D bezel. Coordinates are
+// in the same 420-unit dial space as the progress tube. Z points at the viewer.
+function bezelMesh(steps=192){
+ const profile=[[196,0],[197,1],[198,3],[200,4],[203,4.6],[206,4],[208,2],[209,-1],[210,-4]]
+ const vertices=[],faces=[]
+ for(let i=0;i<steps;i++){
+  const a=2*Math.PI*i/steps,c=Math.cos(a),s=Math.sin(a)
+  profile.forEach(([r,z],j)=>{
+   const [r0,z0]=profile[Math.max(0,j-1)],[r1,z1]=profile[Math.min(j+1,profile.length-1)]
+   const len=Math.hypot(r1-r0,z1-z0)
+   vertices.push([r*c,r*s,z,(z0-z1)*c/len,(z0-z1)*s/len,(r1-r0)/len])
+   if(!j)return
+   const k=i*profile.length+j,l=((i+1)%steps)*profile.length+j
+   faces.push([k-1,k,l],[k-1,l,l-1])
+  })
  }
- return radius
+ return {vertices,faces}
 }
-function platePath(layout){
- const points=Array.from({length:360},(_,i)=>{
-  const a=i*Math.PI/180,r=plateRadius(layout,a)
-  return (210+r*Math.sin(a)).toFixed(2)+' '+(210-r*Math.cos(a)).toFixed(2)
+const bezelModel=bezelMesh()
+const bezelCache=new Map()
+// Software rasterization of the front-facing annulus. Radii increase strictly,
+// so this projection has no hidden triangles. Interpolate lit vertices.
+function projectBezel(size,dark){
+ const rgba=new Uint8ClampedArray(size*size*4)
+ const points=bezelModel.vertices.map(([x,y,z,nx,ny,nz])=>{
+  const light=Math.max(0,-.48*nx-.67*ny+.56*nz)
+  const glint=Math.max(0,-.27*nx-.38*ny+.885*nz)**22
+  const luminance=(dark?19:147)+(dark?32:83)*light+(dark?24:34)*glint+z*.8
+  return [(x+210)*size/420,(y+210)*size/420,luminance]
  })
- return 'M'+points.join('L')+'Z'
+ for(const face of bezelModel.faces){
+  const [[ax,ay,al],[bx,by,bl],[cx,cy,cl]]=face.map(i=>points[i])
+  const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
+  const right=Math.min(size,Math.ceil(Math.max(ax,bx,cx))),bottom=Math.min(size,Math.ceil(Math.max(ay,by,cy)))
+  for(let y=Math.max(0,Math.floor(Math.min(ay,by,cy)));y<bottom;y++){
+   for(let x=Math.max(0,Math.floor(Math.min(ax,bx,cx)));x<right;x++){
+    const u=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/det
+    const v=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/det
+    if(u<-.00001||v<-.00001||u+v>1.00001)continue
+    const index=(y*size+x)*4,t=al*u+bl*v+cl*(1-u-v)
+    rgba[index]=t+(dark?0:8);rgba[index+1]=t+(dark?14:4);rgba[index+2]=t+(dark?10:-7);rgba[index+3]=255
+   }
+  }
+ }
+ return rgba
 }
-const platePaths={bank:platePath(dialLayout.bank),cash:platePath(dialLayout.cash)}
+function renderBezels(){
+ const dark=document.body.classList.contains('dark')
+ for(const canvas of document.querySelectorAll('canvas.bezel')){
+  try{
+   const size=canvas.parentElement.classList.contains('watch-face')?960:360
+   const key=size+'-'+dark
+   const ctx=canvas.getContext('2d')
+   if(!ctx)continue
+   if(!bezelCache.has(key))bezelCache.set(key,projectBezel(size,dark))
+   canvas.width=canvas.height=size
+   const frame=ctx.createImageData(size,size)
+   frame.data.set(bezelCache.get(key))
+   ctx.putImageData(frame,0,0)
+  }catch{ /* The CSS case remains visible without a canvas context. */ }
+ }
+}
+function hourIndices(){
+ return Array.from({length:12},(_,i)=>`<rect x="${i%3?208.6:207.5}" y="41" width="${i%3?2.8:5}" height="${i%3?8:13}" rx="1.4" transform="rotate(${i*30} 210 210)" fill="currentColor" opacity="${i%3?.38:.72}"/>`).join('')
+}
 function dialArc(fraction,radius,full=false){
- const start=full?0:-138,span=full?360:276
+ const start=full?0:radius===189?-114:-138,span=full?360:-2*start
  const point=deg=>{
   const a=deg*Math.PI/180
   return (210+radius*Math.sin(a)).toFixed(3)+' '+(210-radius*Math.cos(a)).toFixed(3)
@@ -193,17 +236,17 @@ function dialArc(fraction,radius,full=false){
  const step=span*fraction/2
  return 'M'+point(start)+[1,2].map(n=>' A'+radius+' '+radius+' 0 0 1 '+point(start+n*step)).join('')
 }
-function watchTrack(value,mini=false,layout='bank'){
+function watchTrack(value,mini=false){
  const fraction=watchScale(value),radius=mini?182:189,width=mini?19:12
  const track=dialArc(1,radius)
  return `<svg viewBox="0 0 420 420" class="watch-track" aria-hidden="true">
- ${mini?'':`<path class="dial-plate" d="${platePaths[layout]}" fill="var(--paper)" stroke="var(--edge)" stroke-width="1.4"/>`}
+ ${mini?'':hourIndices()}
  <g fill="none" stroke-linecap="round">
  <path d="${track}" stroke="var(--glint)" transform="translate(0 2)" stroke-width="${width+3}"/>
  <path d="${track}" stroke="var(--groove)" stroke-width="${width+3}"/>
  <path d="${track}" stroke="var(--track-face)" stroke-width="${width}"/>
  ${fraction?`<path class="arc-fallback" d="${dialArc(fraction,radius)}" stroke="var(--accent)" stroke-width="${width}"/>`:''}</g></svg>
- ${tubeLayer(fraction,radius,width,false)}`
+ ${tubeLayer(fraction,radius,width,false)}<canvas aria-hidden="true" class="bezel"></canvas>`
 }
 function tubeLayer(fraction,radius,width,full){
  if(!fraction)return ''
@@ -213,8 +256,8 @@ function tubeLayer(fraction,radius,width,full){
 // visible point, recover its Z coordinate and shade the 3D surface normal.
 function shadeTube(pixels,size,shape,rgb){
  const [fraction,radius,width,full]=shape
- const start=full?0:-138*Math.PI/180
- const sweep=(full?360:276)*fraction*Math.PI/180
+ const start=full?0:(radius===189?-114:-138)*Math.PI/180
+ const sweep=(full?2*Math.PI:-2*start)*fraction
  const stop=start+sweep,scale=420/size,r=width/2
  const ends=[start,stop].map(a=>[radius*Math.sin(a),-radius*Math.cos(a)])
  for(let y=0;y<size;y++){
@@ -245,6 +288,7 @@ function shadeTube(pixels,size,shape,rgb){
 }
 function renderTubes(){
  if(typeof getComputedStyle!=='function')return
+ renderBezels()
  for(const canvas of document.querySelectorAll('canvas.tube')){
   try{
    const ctx=canvas.getContext('2d')
@@ -283,7 +327,7 @@ function watchFace(id,values){
  const value=values[id]+held
  const flows=['income','expense'].map(kind=>sum(entries.filter(e=>e.account===id&&e.kind===kind&&e.date.startsWith(month)).map(e=>e.amount)))
  return `<article class="watch-unit ${bank?'primary-watch':'cash-watch'}">
- <div class="watch-face">${watchTrack(value,false,bank?'bank':'cash')}
+ <div class="watch-face">${watchTrack(value)}
  <div class="watch-title">${icon(bank?8:1)}<h2 title="${safe(a.name)}">${safe(a.name)}</h2></div>
  <div class="watch-value"><strong class="money" style="--digits:${money(value).length}">${money(value)}</strong>
  <small>${bank?'Perselyekkel együtt':'Készpénzegyenleg'}</small></div>
@@ -317,10 +361,22 @@ function swapWatch(from,to){
  preferences.watchPins=slots
  draw()
 }
+let lastWatchPage=false
 function bindWatches(){
  const panel=$('.primary-watch')
  if(!panel?.querySelectorAll)return
+ if(!lastWatchPage)$('.watch-panel').classList.add('arriving')
+ lastWatchPage=true
  const buttons=[...panel.querySelectorAll('[data-slot]')]
+ for(const face of document.querySelectorAll('.watch-face')){
+  face.onpointermove=e=>{
+   if(e.pointerType!=='mouse'||e.buttons||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   const box=face.getBoundingClientRect()
+   face.style.setProperty('--pitch',(0.5-(e.clientY-box.top)/box.height)*6+'deg')
+   face.style.setProperty('--yaw',((e.clientX-box.left)/box.width-0.5)*6+'deg')
+  }
+  face.onpointerleave=()=>{face.style.removeProperty('--pitch');face.style.removeProperty('--yaw')}
+ }
  const reset=$('[data-auto-watch]')
  reset.onclick=()=>{preferences.watchPins=null;draw()}
  for(const button of buttons){
@@ -361,7 +417,14 @@ function bindWatches(){
    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     for(const i of [from,to]){
      const other=i===to?from:to
-     $('.slot-'+i)?.animate?.([{translate:(rects[other].x-rects[i].x)+'px '+(rects[other].y-rects[i].y)+'px'},{translate:'0 0'}],{duration:280,easing:'ease-out'})
+     const start=rects[other],end=rects[i]
+     const dx=start.x-end.x+(start.width-end.width)/2,dy=start.y-end.y+(start.height-end.height)/2
+     const lift=i===to?38:4
+     $('.slot-'+i)?.animate?.([
+      {transform:`translate3d(${dx}px,${dy}px,12px) scale(${start.width/end.width})`},
+      {transform:`translate3d(${dx/2}px,${dy/2-lift}px,${lift}px) rotateY(${i===to?12:-9}deg)`},
+      {transform:'translateZ(12px)'}
+     ],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'})
     }
    }
   }

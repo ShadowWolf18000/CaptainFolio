@@ -1,4 +1,4 @@
-# CaptainFolio 0.8
+# CaptainFolio 0.9
 Hungarian financial planner. The public source contains fictional examples only. HTTPS mode requires a Cloudflare Worker or Pages Function and a single-owner Supabase project. Local file mode is an offline sandbox with no automatic storage. Never deploy a private HTML copy or backup.
 
 ## Production setup
@@ -40,3 +40,7 @@ The three largest active main-account pockets appear by default. Click a subdial
 ## 0.8 — Relief dials
 Rounded arcs replace pointers and tick marks. The account plate contour is the smooth union of a central disk and the subdial seats with 12 units of clearance on a 420-unit face. CSS positions and the SVG outline share the same geometry. The account scale, goal ratios, and pocket pins are unchanged.
 Canvas projects a solid tube with spherical caps and directional lighting using per-pixel 3D normals. SVG arcs remain available when Canvas is unavailable. CSS perspective, highlight and shadow layers carry the effect through the interface. Reduced-motion mode disables the hover tilt and transitions. No new dependencies, remote rendering, database changes or bank access.
+
+## 0.9 — Layered chronographs
+Circular cases replace the 0.8 relief outline. Three raised bank registers and two cash registers overlap the lower case edge. The main arc covers 228 degrees so low balances stay visible above the registers. Subdials retain 276 degrees. Both use the same balance scale. The larger center pocket is a position, not a separate goal.
+Each bezel uses a revolved profile with 3,072 triangles projected into cached light/dark canvases. The tube renderer remains independent, with SVG fallback. Main dials respond to pointer position. Pocket swaps use center-based 3D translation and scaling. Overview hover scales uniformly by 7.5 percent. Reduced motion disables animated transforms.
