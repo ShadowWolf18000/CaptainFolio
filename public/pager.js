@@ -133,4 +133,4 @@ view.addEventListener('touchcancel',()=>{if(swipe)swipe.dx=0;settle()})
 window.restLens=rest
 rest()
 }
-;(globalThis.loadedParts??=[]).push('0.20.0')
+;(globalThis.loadedParts??=[]).push('0.21.0')

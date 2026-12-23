@@ -108,7 +108,7 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
-## 0.20.0 — Glass lens and sideways paging on phones
+## 0.21.0 — Glass lens and sideways paging on phones
 `pager.js` moves a glass lens in the bottom menu. It glides to a tapped item, can be dragged along the menu, and follows a sideways swipe over the page. The leaving page is a still copy without ids and names, removed after the slide. Charts, scrolling tables, fields and pocket dials keep their own gestures. With reduced motion the page changes at once.
 
 ## 0.18.0 — iPhone widget
@@ -128,7 +128,7 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - When the page becomes visible again, `refreshOnReturn` in cloud.js loads what another device saved since. It does nothing while there are unsaved changes, an open dialog or a focused field.
 
 ## 0.13.1 — No mixed releases
-For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.19\.0/0.20.0/g' public/index.html public/*.js public/style.css`.
+For a few seconds after a deployment Cloudflare can serve files of two releases at once. Each script and the stylesheet end with their release number, and `release.js` compares them with `index.html` before `cloud.js` may touch the data. On a mismatch the page loads again by itself. `release.test.cjs` checks the numbers. To raise them: `sed -i 's/0\.20\.0/0.21.0/g' public/index.html public/*.js public/style.css`.
 
 ## 0.14.0 — Icon buttons
 Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh rates and others) are animated icon buttons made by `iconButton()` in `transactions.js`. The name shows on hover and is read by screen readers. Main actions, dialog buttons and backup buttons keep their text.
@@ -143,3 +143,8 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 - `daily.js` owns the first card of the overview. A day may spend (free money - recurring payments still due this month - unpaid fixed lines of the plan - the planned savings that are not in pockets yet - the amount that always stays) / (days left, today included), rounded down to 100 Ft. Free money is every account except pockets. Income counts once it is booked.
 - Everyday spending of a day is compared with the allowance that the same day had. Approved recurring payments and fixed lines are not everyday spending.
 - Optional additions to the `CaptainFolio-5` snapshot: `fixed` (cost line positions) in a plan and `preferences.keep`. Both are absent until used.
+
+## 0.20.0 — When does a purchase fit
+- `purchase.js` owns the Belefér? tab of the planner. It stores and books nothing.
+- `moneyAhead` starts from today's free money, adds the income and subtracts the costs and the growing savings of the plan, month by month. In the current month only the part that has not happened yet counts. After the last planned year its plan repeats, up to ten years.
+- A purchase fits in the first month after which the free money covers it for a whole year. Pockets with a goal fill one after the other, the smallest gap first, from planned savings and free money. The purchase comes before them, but never takes the planned savings.
