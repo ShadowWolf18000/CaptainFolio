@@ -85,3 +85,6 @@ To remove it: drop the trigger captain_archive on public.captain_state, then the
 - The hand of a dial shows progress towards a goal: twelve is zero, a full turn is the goal. Every account can have one (`accounts[i].goal`), and net worth has `preferences.wealthGoal`. Both are optional additions to the `CaptainFolio-5` snapshot. Without a goal there is no hand.
 - Overview cards can be reordered and hidden. The theme follows the device until the switch is used; the choice is stored on the device only.
 - The menu is an icon rail that opens on hover or keyboard focus, and a bottom bar on phones.
+
+## 0.10.1
+Pages are centred beside the menu rail on windows wider than about 1640 px.
