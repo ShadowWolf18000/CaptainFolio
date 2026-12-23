@@ -88,6 +88,7 @@ function draw(){
  const nav=$('nav')
  if(nav.children?.length!==5)nav.innerHTML=pages.slice(0,5).map((name,i)=>'<button title="'+name+'" aria-label="'+name+'" data-page="'+i+'">'+navIcon(i)+'<span class="nav-label">'+name+'</span></button>').join('')
  for(const [i,button] of [...nav.children||[]].entries()){button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')}
+ if(typeof restLens==='function')restLens()
  $('h1').textContent=pages[page]
  $('#arrange').hidden=page!==0
  let html=''
@@ -242,4 +243,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.20.0')
+;(globalThis.loadedParts??=[]).push('0.21.0')
