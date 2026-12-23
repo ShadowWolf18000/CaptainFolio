@@ -1,0 +1,141 @@
+// CaptainFolio widget a Scriptable apphoz.
+// A KEY csak a widget öt adatát nyitja meg, és a CaptainFolio beállításaiban bármikor letilthatod.
+const ORIGIN = '{{ORIGIN}}'
+const KEY = '{{KEY}}'
+
+const brick = new Color('#a83f28'), ivory = new Color('#f8f2e7'), ink = new Color('#15120f'), soft = new Color('#665d56')
+const paper = Color.dynamic(new Color('#f3ece4'), new Color('#2d2622'))
+const text = Color.dynamic(ink, new Color('#fbf6ef')), quiet = Color.dynamic(soft, new Color('#c9bdb1'))
+const serif = size => new Font('Palatino-Roman', size)
+// Három számjegyenként szóköz, a magyar írásmód szerint.
+const number = n => (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
+const money = n => number(n) + '\u00a0Ft'
+const day = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+
+// Lekéri az adatokat. Ha nincs internet, a legutóbb kapottakat mutatja.
+async function load() {
+  const files = FileManager.local(), path = files.joinPath(files.documentsDirectory(), 'captainfolio-widget.json')
+  try {
+    const request = new Request(ORIGIN + '/widget')
+    request.headers = { Authorization: 'Bearer ' + KEY }
+    request.timeoutInterval = 15
+    const data = await request.loadJSON(), status = request.response.statusCode
+    if (status === 401) {
+      if (files.fileExists(path)) files.remove(path)
+      return { error: 'Ezt a widgetet kikapcsoltad. Új kódot a CaptainFolio beállításaiban kérhetsz.' }
+    }
+    if (status !== 200) throw new Error(String(status))
+    files.writeString(path, JSON.stringify(data))
+    return data
+  } catch (error) {
+    if (files.fileExists(path)) return JSON.parse(files.readString(path))
+    return { error: 'Most nem érhető el a CaptainFolio.' }
+  }
+}
+
+// Az adatok az utolsó mentéskor készültek. Új napon a mai, új hónapban a havi kiadás nulláról indul.
+function current(data, now = new Date()) {
+  const today = day(now), sameMonth = data.date.slice(0, 7) === today.slice(0, 7)
+  const spent = sameMonth ? data.spent : 0, left = data.limit - spent
+  return {
+    left, used: data.limit > 0 ? spent / data.limit : 1,
+    percent: Math.max(0, Math.round(left / Math.max(1, data.limit) * 100)),
+    today: data.date === today ? data.today : 0, free: data.free,
+    next: data.next && data.next.date >= today ? data.next : null
+  }
+}
+
+const at = (center, radius, turn) => new Point(center + radius * Math.sin(turn * 2 * Math.PI), center - radius * Math.cos(turn * 2 * Math.PI))
+function arc(center, radius, share) {
+  const path = new Path(), steps = Math.max(2, Math.ceil(share * 90))
+  path.move(at(center, radius, 0))
+  for (let i = 1; i <= steps; i++) path.addLine(at(center, radius, share * i / steps))
+  return path
+}
+function canvas(size) {
+  const context = new DrawContext()
+  context.size = new Size(size, size); context.opaque = false; context.respectScreenScale = true
+  return context
+}
+// A számlap: a mutató azt jelzi, a havi keret mekkora részét költötted el.
+function dial(state) {
+  const size = 296, c = size / 2, draw = canvas(size)
+  const disc = (r, color) => { draw.setFillColor(color); draw.fillEllipse(new Rect(c - r, c - r, 2 * r, 2 * r)) }
+  disc(c, brick); disc(c - 8, ivory)
+  draw.setStrokeColor(ink)
+  for (let i = 0; i < 60; i++) {
+    const path = new Path(), long = i % 5 === 0
+    path.move(at(c, c - 14, i / 60)); path.addLine(at(c, c - (long ? 28 : 21), i / 60))
+    draw.addPath(path); draw.setLineWidth(long ? 3 : 1.2); draw.strokePath()
+  }
+  const share = Math.max(0, Math.min(1, state.used)), r = c - 38
+  draw.setStrokeColor(brick); draw.setLineWidth(5)
+  if (share > 0) { draw.addPath(arc(c, r, share)); draw.strokePath() }
+  const hand = new Path()
+  hand.move(at(c, r + 10, share)); hand.addLine(at(c, r - 14, share - 0.018)); hand.addLine(at(c, r - 14, share + 0.018)); hand.closeSubpath()
+  draw.addPath(hand); draw.setFillColor(brick); draw.fillPath()
+  draw.setTextAlignedCenter()
+  const line = (words, y, height, fontSize, color) => { draw.setFont(serif(fontSize)); draw.setTextColor(color); draw.drawTextInRect(words, new Rect(48, y, size - 96, height)) }
+  const amount = money(state.left)
+  line(state.left < 0 ? 'Túllépve' : 'Maradt', 92, 30, 24, soft)
+  line(amount, 122, 48, Math.min(38, 340 / amount.length), state.left < 0 ? brick : ink)
+  line(state.percent + '%', 172, 30, 24, soft)
+  return draw.getImage()
+}
+function ring(state) {
+  const size = 152, c = size / 2, draw = canvas(size)
+  draw.setLineWidth(13)
+  draw.setStrokeColor(new Color('#ffffff', 0.3)); draw.strokeEllipse(new Rect(9, 9, size - 18, size - 18))
+  const share = Math.max(0, Math.min(1, state.used))
+  draw.setStrokeColor(Color.white())
+  if (share > 0) { draw.addPath(arc(c, c - 9, share)); draw.strokePath() }
+  draw.setTextAlignedCenter(); draw.setFont(Font.semiboldSystemFont(36)); draw.setTextColor(Color.white())
+  draw.drawTextInRect(state.percent + '%', new Rect(0, c - 23, size, 46))
+  return draw.getImage()
+}
+
+function build(data, family) {
+  const widget = new ListWidget(), locked = family.startsWith('accessory')
+  widget.url = ORIGIN + '/'
+  widget.refreshAfterDate = new Date(Date.now() + 30 * 60000)
+  if (!locked) widget.backgroundColor = paper
+  if (data.error) {
+    const note = widget.addText(locked ? 'CaptainFolio: nincs adat' : data.error)
+    note.font = locked ? Font.systemFont(12) : serif(14)
+    if (!locked) note.textColor = text
+    return widget
+  }
+  const state = current(data)
+  // A zárolási képernyőt bárki láthatja, ezért ott nincs forintösszeg.
+  if (family === 'accessoryInline') { widget.addText('Keret: ' + state.percent + '% maradt'); return widget }
+  if (family === 'accessoryCircular') { widget.addImage(ring(state)).centerAlignImage(); return widget }
+  if (family === 'accessoryRectangular') {
+    widget.addText('CaptainFolio').font = Font.semiboldSystemFont(14)
+    widget.addText('A havi keret ' + state.percent + '%-a maradt').font = Font.systemFont(12)
+    if (state.next) widget.addText('Fizetés: ' + state.next.date.slice(5).replace('-', '. ') + '.').font = Font.systemFont(12)
+    return widget
+  }
+  widget.setPadding(7, 7, 7, 7)
+  if (family === 'small') {
+    const image = widget.addImage(dial(state)); image.centerAlignImage(); image.imageSize = new Size(144, 144)
+    return widget
+  }
+  const row = widget.addStack(); row.centerAlignContent()
+  row.addImage(dial(state)).imageSize = new Size(144, 144)
+  row.addSpacer(14)
+  const column = row.addStack(); column.layoutVertically()
+  const figures = [['Ma költöttél', money(state.today)], ['Szabad egyenleg', money(state.free)]]
+  if (state.next) figures.push([state.next.label + ', ' + state.next.date.slice(5).replace('-', '. ') + '.', money(state.next.amount)])
+  figures.forEach(([label, value], i) => {
+    if (i) column.addSpacer(7)
+    const small = column.addText(label); small.font = serif(12.5); small.textColor = quiet; small.lineLimit = 1
+    const big = column.addText(value); big.font = serif(18); big.textColor = text; big.lineLimit = 1; big.minimumScaleFactor = 0.6
+  })
+  row.addSpacer()
+  return widget
+}
+
+const widget = build(await load(), config.widgetFamily || 'medium')
+if (config.runsInWidget || config.runsInAccessoryWidget) Script.setWidget(widget)
+else await widget.presentMedium()
+Script.complete()

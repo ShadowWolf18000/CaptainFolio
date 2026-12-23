@@ -100,7 +100,7 @@ async function sync(){
   }
  }catch(error){failed(error);return}finally{saving=false}
  if(!ready)return
- if(saved===JSON.stringify(snapshot()))statusText('Mentve')
+ if(saved===JSON.stringify(snapshot())){statusText('Mentve');updateWidget()}
  else return sync()
 }
 // "replaced" marks a payload that is not stored on the server yet.
@@ -127,7 +127,7 @@ function startSession(row,replaced=false){
  document.body.classList.remove('locked')
  $('#gate').hidden=true
  statusText(row.payload?'Betöltve':'Első belépés · töltsd be a személyes mentésedet.')
- if(row.payload)sync()
+ if(row.payload){sync();updateWidget()}
  if(typeof dailyQuotes==='function')dailyQuotes()
 }
 function closeRecovery(){
@@ -269,4 +269,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.17.0')
+;(globalThis.loadedParts??=[]).push('0.18.0')

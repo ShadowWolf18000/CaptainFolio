@@ -25,4 +25,4 @@ jobs:
       - run: |
           sudo systemctl start postgresql.service
           sudo cp -r database /tmp/sql && sudo chmod -R a+rX /tmp/sql
-          sudo -u postgres psql -v ON_ERROR_STOP=1 -f /tmp/sql/history.test.sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -f /tmp/sql/history.test.sql -f /tmp/sql/widget.test.sql

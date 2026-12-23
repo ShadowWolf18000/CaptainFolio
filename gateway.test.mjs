@@ -109,3 +109,36 @@ historyStatus=404
 assert.equal((await post('history',{},cookie)).status,404)
 assert.equal((await post('history')).status,401)
 console.log('Version history is read-only and needs a session')
+
+// The widget: a key instead of a login, only known figures, and nothing stored while it is off.
+{
+ const summary={date:'2026-12-23',limit:100,spent:40,today:5,free:900,next:{label:'Zene',amount:3,date:'2026-12-28'}}
+ const calls=[]
+ let rows=[{updated_at:'x'}],stored=null
+ globalThis.fetch=async (url,options)=>{
+  calls.push({url,method:options.method,body:options.body&&JSON.parse(options.body),headers:options.headers})
+  if(url.includes('/rpc/'))return Response.json(JSON.parse(options.body).key==='k'.repeat(43)?stored:null)
+  if(url.includes('captain_widget'))return options.method==='PATCH'?Response.json(rows):new Response(null,{status:options.method==='POST'?201:204})
+  return Response.json([{revision:4}])
+ }
+ const send=async(action,body)=>{const r=await post(action,body,cookie);return [r.status,await r.json()]}
+ assert.deepEqual(await send('widget',{summary:{...summary,entries:['secret']}}),[200,{on:true}])
+ assert.deepEqual(calls.at(-1).body.summary,summary)
+ rows=[];assert.deepEqual(await send('widget',{summary}),[200,{on:false}])
+ assert.equal((await send('widget',{summary:{...summary,free:'x'}}))[0],400)
+ assert.equal((await send('widget-on',{summary,hash:'short'}))[0],400)
+ assert.deepEqual(await send('widget-on',{summary,hash:'a'.repeat(64)}),[200,{on:true}])
+ assert(calls.at(-1).headers.Prefer.includes('merge-duplicates'))
+ assert.deepEqual(await send('widget-off',{}),[200,{on:false}])
+ assert.equal(calls.at(-1).method,'DELETE')
+ stored=summary
+ const read=(key,init={})=>worker.fetch(new Request(env.APP_ORIGIN+'/widget',{headers:key?{Authorization:'Bearer '+key}:{},...init}),{...env,ASSETS:assets})
+ const before=calls.length
+ assert.equal((await read()).status,401);assert.equal((await read('short')).status,401)
+ assert.equal((await read('k'.repeat(43),{method:'POST'})).status,405)
+ assert.equal(calls.length,before)
+ assert.equal((await read('x'.repeat(43))).status,401)
+ const good=await read('k'.repeat(43))
+ assert.deepEqual([good.status,await good.json(),good.headers.get('Cache-Control')],[200,summary,'private, no-store'])
+ console.log('Widget access passed')
+}
