@@ -78,4 +78,4 @@ document.addEventListener('submit',event=>{
  purchase={label,price}
  document.activeElement?.blur?.();draw()
 })
-;(globalThis.loadedParts??=[]).push('0.28.1')
+;(globalThis.loadedParts??=[]).push('0.29.0')

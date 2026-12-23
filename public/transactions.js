@@ -24,13 +24,18 @@ const uiIcon=(name,extra='')=>`<svg class="ui-icon ${extra}" viewBox="0 0 24 24"
  import:'<path d="M6 3h8l4.5 4.5V21H6zM14 3v4.5h4.5"/><path class="rise" d="M12.2 17.5v-6M9.7 14l2.5-2.5 2.5 2.5"/>',
  calendar:'<path d="M4 5.5h16V20H4zM4 10h16M8 3v4M16 3v4"/><path class="plus" d="M12 12.5v5M9.5 15h5"/>',
  target:'<path d="M14.5 6.2a8 8 0 105.3 5.3M12.4 10a4 4 0 103.6 3.6"/><path class="dart" d="M11.4 14.6l1-3.6L19 4.4a1.9 1.9 0 012.7 2.7L15 13.6z"/>',
+ plus:'<path class="plus" d="M12 5v14M5 12h14"/>',
  sheets:'<path class="sheet" d="M9 9h11v11H9z"/><path d="M15 5.5V4H4v11h1.5"/>',
  cards:'<path class="card-a" d="M4 4h6.5v6.5H4z"/><path class="card-b" d="M13.5 4H20v6.5h-6.5z"/><path class="card-c" d="M4 13.5h6.5V20H4z"/><path class="card-d" d="M13.5 13.5H20V20h-6.5z"/>',
  eye:'<g class="blink"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>',
  hide:'<g class="blink"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g><path class="tick" pathLength="1" d="M4 4l16 16"/>'
 }[name]}</svg>`
-// Joins a panel and a round button: the top right corner of the panel curves round the button.
-const cornered=(panel,button)=>`<div class="cornered">${panel}<svg class="corner-line" viewBox="0 0 72 72" aria-hidden="true"><path d="M0 .5h2a18 18 0 0118 18V22a30 30 0 0030 30h3.5a18 18 0 0118 18v2"/></svg>${button}</div>`
+// Lets the right corners of a panel close round a button, about three quarters of the way. "top"
+// and "low" are the buttons of the upper and the lower corner.
+const cornerLine='<path d="M0 .5h30a4.5 4.5 0 010 9A26.5 26.5 0 1056.5 36a4.5 4.5 0 019 0v30"/>'
+const cornered=(panel,top,low='')=>`<div class="cornered ${top?'cut-top':''} ${low?'cut-low':''}">${panel}${[top,low].map((button,i)=>button?`<svg class="corner-line ${i?'low':''}" viewBox="0 0 66 66" aria-hidden="true">${cornerLine}</svg>${button}`:'').join('')}</div>`
+// A plus for a lower corner. Its name stands beside it and belongs to the button.
+const addButton=(title,attributes,about='')=>iconButton('plus',title,attributes,about).replace('</button>',`<span>${title}</span></button>`)
 // A button that shows only an icon. The title names it on hover and for screen readers, where
 // "about" tells which item it belongs to.
 const iconButton=(name,title,attributes,about='')=>`<button type="button" class="act act-${name}" ${attributes} title="${title}" aria-label="${title}${about?': '+safe(about):''}">${uiIcon(name)}</button>`
@@ -136,4 +141,4 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
 })
-;(globalThis.loadedParts??=[]).push('0.28.1')
+;(globalThis.loadedParts??=[]).push('0.29.0')

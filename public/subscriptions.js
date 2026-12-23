@@ -31,9 +31,11 @@ function logo(label){
 const rowButton=(action,id,name,title,label)=>`<button class="act-${name}" data-${action}="${id}" title="${title}" aria-label="${title}: ${safe(label)}">${uiIcon(name)}</button>`
 function due(){
  const pending=queue.map((e,i)=>({...e,i})).filter(e=>!e.status).sort((a,b)=>a.date.localeCompare(b.date))
- return `<section><div class="spread"><h2>Jóváhagyásra váró tételek (${pending.length})</h2>${page===0?go(3,'Megnyitás'):amount(sum(pending.map(e=>e.amount)))}</div><div class="due-list">
+ const title=`<h2>Jóváhagyásra váró tételek (${pending.length})</h2>`
+ const panel=`<section>${page===0?title:`<div class="spread">${title}${amount(sum(pending.map(e=>e.amount)))}</div>`}<div class="due-list">
  ${pending.slice(0,page===0?4:pending.length).map(e=>`<div class="line">${logo(e.label)}<span>${safe(e.label)}<small>${e.date} · ${safe(accounts[e.account].name)}</small></span>${amount(e.amount)}
  ${page===3?`<span class="row-actions steady">${rowButton('accept',e.i,'check','Jóváhagyás',e.label)}${rowButton('adjust',e.i,'edit','Módosítás',e.label)}${rowButton('skip',e.i,'close','Kihagyás',e.label)}</span>`:''}</div>`).join('')||'<p>Minden tételt feldolgoztál.</p>'}</div></section>`
+ return page===0?leading(panel,3,'Jóváhagyások megnyitása'):panel
 }
 function calendarLink(label,date){
  const end=new Date(date+'T12:00:00')
@@ -125,4 +127,4 @@ function upcomingPanel(){
  ${items.length>4?`<details><summary>További ${items.length-4} kiadás</summary>${items.slice(4).map(row).join('')}</details>`:''}
  <details><summary>Mi jelenik meg itt?</summary><p class="note">Az éves terv nem minden hónapban szereplő kiadásai és a legalább 20 000 Ft-os előfizetések következő díjai. A havi tervek már kifizetett tételeket is tartalmazhatnak.</p></details></section>`
 }
-;(globalThis.loadedParts??=[]).push('0.28.1')
+;(globalThis.loadedParts??=[]).push('0.29.0')

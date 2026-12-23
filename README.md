@@ -200,3 +200,8 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 ## 0.28.1 — Tabs that really slide
 - The chosen tab is no longer painted before the marker gets there (dark theme), its label changes colour under the edge of the marker, and what stands under the tabs turns sideways with it.
 - With the pointer over the side menu the mouse wheel steps through the pages.
+
+## 0.29.0 — Buttons embraced by their panel
+- `cornered(panel, top, low)` closes the panel about three quarters of the way round a button, in the upper or the lower right corner. `addButton` puts a labelled plus into the lower corner: new pocket, new asset.
+- `leading(panel, page, title)` in `app.js` puts an arrow to another page into the corner. It replaces the "Összes" and "Megnyitás" links on the overview.
+- The light on the dials follows the time of day instead of the mouse (`daylight` in `dials.js`).

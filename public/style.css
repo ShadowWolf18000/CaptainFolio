@@ -788,19 +788,29 @@ section.turning{position:relative;overflow:hidden}
 
 .act:is(.act-deposit,.act-withdraw,.act-target) .ui-icon{width:20px;height:20px}
 
-/* A panel whose top right corner curves round a button. The mask cuts the corner, the line redraws its edge. */
-.cornered{position:relative;display:grid;min-width:0;border-radius:var(--radius) 64px var(--radius) var(--radius);box-shadow:0 16px 40px -10px var(--drop),0 2px 6px -2px var(--drop)}
+/* A panel whose right corners close round a button. The mask cuts the corners, the line redraws their edge. */
+.cornered{position:relative;display:grid;min-width:0;border-radius:var(--radius);box-shadow:0 16px 40px -10px var(--drop),0 2px 6px -2px var(--drop);--above:0px;--below:0px;--top:linear-gradient(#0000 0 0);--low:linear-gradient(#0000 0 0)}
+.cut-top{--above:66px;border-top-right-radius:44px;--top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 66'%3E%3Cpath d='M0 0h30a5 5 0 010 10A26 26 0 1056 36a5 5 0 0110 0v30H0z'/%3E%3C/svg%3E")}
+.cut-low{--below:66px;border-bottom-right-radius:44px;--low:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 66'%3E%3Cpath d='M0 66h30a5 5 0 000-10A26 26 0 1156 30a5 5 0 0010 0V0H0z'/%3E%3C/svg%3E")}
 .cornered>:first-child{
  margin:0;
- --cut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cpath d='M0 0h2a18 18 0 0118 18V22a30 30 0 0030 30h4a18 18 0 0118 18v2H0z'/%3E%3C/svg%3E") 100% 0/72px 72px no-repeat,linear-gradient(#000 0 0) 0 0/calc(100% - 71.5px) 100% no-repeat,linear-gradient(#000 0 0) 100% 100%/73px calc(100% - 71.5px) no-repeat;
+ --cut:var(--top) right 0 top 0/66px 66px no-repeat,var(--low) right 0 bottom 0/66px 66px no-repeat,linear-gradient(#000 0 0) right 0 top calc(var(--above) - .5px)/66.5px calc(100% - var(--above) - var(--below) + 1px) no-repeat,linear-gradient(#000 0 0) 0 0/calc(100% - 65.5px) 100% no-repeat;
  -webkit-mask:var(--cut);mask:var(--cut)
 }
 .cornered>section{box-shadow:var(--rim)}
 .cornered>.plastic{box-shadow:inset -1px 1.5px 1px #ffffff8c,inset 1px -1px 2px #ffffff38}
-:is(.cornered h2,.cornered>.plastic .spread:first-child){padding-right:58px}
-.cornered>.act{position:absolute;top:0;right:0;width:44px;height:44px;z-index:1}
-.cornered>.act .ui-icon{width:21px;height:21px}
-.corner-line{position:absolute;top:0;right:0;width:72px;height:72px;pointer-events:none;fill:none;stroke:var(--edge);stroke-width:1.2;filter:drop-shadow(.8px -.8px .7px color-mix(in srgb,var(--fg) 32%,transparent))}
+.cut-low>section{padding-bottom:74px}
+:is(.cut-top h2,.cut-top>.plastic .spread:first-child){padding-right:58px}
+/* The first amount of a list must not touch the button above it. */
+.cornered:has(>.act[data-page])>section>h2{margin-bottom:22px}
+.cornered>.act{position:absolute;top:16px;right:16px;width:40px;height:40px;z-index:1}
+.cornered>.act::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.cornered>.act .ui-icon{width:20px;height:20px}
+.cornered>.act-plus{top:auto;bottom:16px}
+.act-plus>span{position:absolute;right:54px;top:50%;translate:0 -50%;padding:8px 6px;white-space:nowrap;font-size:13px;font-weight:600;color:var(--fg)}
+.act-plus:hover>span{color:var(--brick)}
+.corner-line{position:absolute;top:0;right:0;width:66px;height:66px;pointer-events:none;-webkit-mask:radial-gradient(circle at 30px 36px,#000 37px,#0000 46px);mask:radial-gradient(circle at 30px 36px,#000 37px,#0000 46px);fill:none;stroke:var(--edge);stroke-width:1.2;filter:drop-shadow(.8px -.8px .7px color-mix(in srgb,var(--fg) 32%,transparent))}
+.corner-line.low{top:auto;bottom:0;transform:scaleY(-1)}
 .gauge-panel{margin-top:0}
 .account-head{min-height:44px}
 .account-head small{display:block;margin-top:2px}
@@ -898,7 +908,7 @@ section.turning{position:relative;overflow:hidden}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.28.1"}
+:root{--release:"0.29.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
