@@ -16,7 +16,7 @@ function route(spring,goal){
  // From a standstill the pull grows softly. A finger that lets go hands its speed over at once.
  let {x,v,up=0}=spring,lead=Math.abs(v)<.3?x:goal
  const way=[{x,v,up}]
- while(way.length<150&&(Math.abs(goal-x)>.0008||Math.abs(v)>.01||up>.004)){
+ while(way.length<150&&(Math.abs(goal-x)>.002||Math.abs(v)>.02||up>.004)){
   for(let i=0;i<4;i++){
    const dt=step/4
    lead+=(goal-lead)*dt/.035
@@ -34,11 +34,14 @@ function read(spring){
  const {way}=spring,at=Math.max(0,(spring.moves[0].currentTime||0)/1000/step),i=Math.min(way.length-1,Math.floor(at)),a=way[i],b=way[Math.min(way.length-1,i+1)],part=Math.min(1,at-i)
  for(const key of ['x','v','up'])spring[key]=a[key]+(b[key]-a[key])*part
 }
-function run(spring,goal,v=0){
+function run(spring,goal,v=0,atOnce=false){
  stop(spring)
  spring.v=v;spring.way=route(spring,goal)
  const timing={duration:(spring.way.length-1)*step*1000,fill:'forwards'}
  const moves=spring.moves=spring.animate(spring.way,timing)
+ // Without a start time the browser holds the first picture for a frame or two. After a finger that
+ // would show as a halt.
+ if(atOnce)for(const move of moves)move.startTime=document.timeline.currentTime
  const tick=()=>{
   if(spring.moves!==moves)return
   if(moves[0].playState==='finished'){
@@ -90,7 +93,7 @@ const lens={x:0,v:0,up:0,force:170,show:showLens,watch:markLens,
 let hold=null,swipe=null
 function markLens(){
  // Items that the lens only passes stay as they are.
- const near=!nav.classList.contains('held')?-1:swipe?.active?Math.round(lens.x):page
+ const near=!nav.classList.contains('held')?-1:swipe?.active?Math.round(lens.x):heading()
  ;[...nav.children].forEach((button,i)=>{if(button.classList.contains('near')!==(i===near))button.classList.toggle('near',i===near)})
 }
 function showLens(){
@@ -124,9 +127,10 @@ function mount(){
  panes=pages.map((name,i)=>{
   const el=document.createElement('div'),content=i===page?view:document.createElement('div')
   el.className='pane off'
+  if(i!==page)el.setAttribute('aria-hidden','true')
   el.append(content)
   main.append(el)
-  const pane={el,content,moved:0,finger:tracker(),glide:0}
+  const pane={el,content,parked:true,moved:0,finger:tracker(),glide:0}
   el.addEventListener('scroll',()=>{pane.moved=performance.now();pane.finger.add(el.scrollTop,pane.moved);if(i===front)shade()},{passive:true})
   el.addEventListener('touchstart',()=>pane.glide=0,{passive:true})
   return pane
@@ -162,12 +166,12 @@ function activate(next){
  // Real buttons go to the new pane, and a copy keeps their place in the old one.
  for(const part of [top,header]){const copy=part.cloneNode(true);part.replaceWith(copy)}
  quiet(old.el)
- old.el.inert=true;old.el.setAttribute('aria-hidden','true');old.el.classList.remove('front')
+ old.el.setAttribute('aria-hidden','true');old.el.classList.remove('front')
  for(const part of [...pane.el.children])if(part!==pane.content)part.remove()
  pane.el.prepend(top,header)
  $('#title').textContent=pages[next];$('#arrange').hidden=next!==0
  pane.content.id='view'
- pane.el.inert=false;pane.el.removeAttribute('aria-hidden');pane.el.classList.remove('off')
+ pane.el.removeAttribute('aria-hidden');pane.el.classList.remove('off','next');pane.parked=false
  pane.el.classList.add('front')
  front=next
  shade()
@@ -194,19 +198,23 @@ function keepGliding(pane){
   requestAnimationFrame(roll)
  },70)
 }
-// Panes out of sight stay in the picture until they stop gliding.
+// Panes out of sight lie beside the screen. The two neighbours stay there ready painted, so that a
+// swipe only has to move them. The others are hidden as soon as they stop gliding.
 function settle(){
- for(const [i,pane] of panes.entries())if(i===front)pane.el.classList.add('front')
- else if(!gone.some(old=>old.pane===pane)&&!pane.el.classList.contains('off')){
-  pane.el.style.transform='translateX(-120%)'
+ for(const [i,pane] of panes.entries()){
+  const {el}=pane
+  if(i===front){el.classList.add('front');el.classList.remove('off');continue}
+  if(gone.some(old=>old.pane===pane)){pane.parked=false;el.classList.remove('off');continue}
+  el.classList.remove('next')
+  el.style.transform=`translateX(${i<front?-105:105}%)`;el.style.opacity=''
   const wait=()=>{
    if(!panes||panes[front]===pane||gone.some(old=>old.pane===pane))return
-   if(performance.now()-pane.moved<400)setTimeout(wait,400)
-   else pane.el.classList.add('off')
+   if(performance.now()-pane.moved<400){setTimeout(wait,400);return}
+   pane.parked=true
+   el.classList.toggle('off',i>last||Math.abs(i-front)>1)
   }
   wait()
  }
- panes[front].el.classList.remove('off')
 }
 
 // The track. "track.x" is the distance of the front pane from the middle, in screen widths. The panes
@@ -224,17 +232,27 @@ function showTrack(){
 }
 function clear(){
  stop(track)
- gone=[];track.x=0
+ gone=[];track.x=0;coming=null
  if(document.body.classList.contains('paging'))document.body.classList.remove('paging')
  for(const pane of panes||[]){pane.el.style.transform='';pane.el.style.opacity=''}
 }
-// The track stands still: now is the time to draw the page that came in.
+// After a swipe the finger's page is only "coming": it is in the picture and scrolls, but the app opens
+// it when the track stands still. Opening costs time, and in the middle of a swipe that would show.
+let coming=null
+const heading=()=>coming?coming.page:page
 function finish(){
+ const next=coming
  clear()
- if(undrawn&&!locked()){keepHeight(panes[front]);draw()}
+ if(next&&!locked()){activate(next.page);page=next.page;undrawn=true}
+ if(undrawn&&!locked()){keepHeight(panes[front]);draw()}else markActive(page)
  settle()
 }
-const markActive=()=>[...nav.children].forEach((button,i)=>{button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')})
+// A tap on a page that is still coming in opens it first.
+document.addEventListener('click',event=>{
+ if(!coming||!event.isTrusted||nav.contains(event.target))return
+ finish()
+},true)
+const markActive=at=>[...nav.children].forEach((button,i)=>{button.classList.toggle('active',i===at);button.setAttribute('aria-current',i===at?'page':'false')})
 // Only two icons move: the one that is left closes and the new one opens.
 function turnIcons(from,to){
  const old=nav.children[from],next=nav.children[to]
@@ -244,7 +262,6 @@ function turnIcons(from,to){
 }
 // Makes another pane the front one while the track goes on. Its page is drawn when the track stops.
 function open(target){
- turnIcons(page,target)
  leave(target)
  page=target;undrawn=true
  // A pane that was never drawn has nothing to show.
@@ -267,13 +284,16 @@ function leave(target){
 }
 // Runs before the click reaches the app (motion.js).
 window.turnPage=target=>{
- if(!panes||calm()||target===page||locked())return false
+ if(!panes||calm()||target===heading()||locked())return false
  // A second tap on the way keeps the speed of the first.
- const speed=stop(track)
- if(target<=last)open(target);else{turnIcons(page,target);leave(target)}
+ const speed=stop(track),next=coming
+ turnIcons(heading(),target)
+ coming=null
+ if(next)open(next.page)
+ if(target<=last)open(target);else leave(target)
  run(track,0,speed)
  if(target<=last){
-  markActive()
+  markActive(target)
   const roll=stop(lens)
   nav.classList.remove('away')
   raise();run(lens,target,roll)
@@ -281,7 +301,7 @@ window.turnPage=target=>{
  return true
 }
 // The app leaves a click alone if the page is already on its way in.
-window.pageComing=target=>undrawn&&page===target
+window.pageComing=target=>heading()===target&&(undrawn||!!coming)
 const choose=at=>nav.children[at]?.click()
 
 // A swipe along the menu goes one page on, in the direction of the finger. Nothing happens past the first and the last one.
@@ -298,7 +318,7 @@ nav.addEventListener('pointermove',event=>{
  if(Math.abs(dx)<22||Math.abs(dx)<Math.abs(event.clientY-hold.y))return
  hold.used=true
  nav.setPointerCapture(hold.id)
- const target=page+Math.sign(dx)
+ const target=heading()+Math.sign(dx)
  if(page<=last&&target>=0&&target<=last)choose(target)
 })
 nav.addEventListener('pointerup',event=>{
@@ -351,6 +371,9 @@ function move(event){
   swipe.active=true
   // A page that is still gliding is caught where it is.
   stop(track);stop(lens);raise()
+  swipe.base=coming?coming.from:0;swipe.page=heading();swipe.from=-track.x;swipe.lens=lens.x
+  coming?.pane.el.classList.remove('next')
+  coming=null
   document.body.classList.add('paging')
   if(typeof hideChartTip==='function')hideChartTip()
   // What the finger did so far counts, so the page does not lag behind it.
@@ -360,20 +383,24 @@ function move(event){
  if(event.cancelable)event.preventDefault()
  swipe.at+=(touch.clientX-swipe.last)/innerWidth
  swipe.last=touch.clientX
- // Lay the next page on the side that opens up.
- for(const way of [1,-1])if(swipe.at*way<0&&!gone.some(old=>old.from===way)&&page+way>=0&&page+way<=last)beside(way)
- // Where no page follows, the track stands still.
- const [low,high]=range()
- track.x=swipe.at=clamp(swipe.at,low,high)
- lens.x=clamp(page-track.x,0,last);lens.up+=(1-lens.up)*.2
+ // Past the first and the last page the track stands still.
+ swipe.at=clamp(swipe.at,page-last,page)
+ track.x=swipe.at
+ place(Math.floor(-track.x));place(Math.ceil(-track.x))
+ lens.x=clamp(swipe.lens-track.x-swipe.from,0,last);lens.up+=(1-lens.up)*.2
  if(!swipe.frame)swipe.frame=requestAnimationFrame(()=>{if(swipe?.active){swipe.frame=0;showTrack();showLens()}})
 }
-// The track can stop with the front pane in the middle or with one beside it.
-const range=()=>{const stops=[0,...gone.filter(old=>Math.abs(old.from)===1).map(old=>-old.from)];return [Math.min(...stops),Math.max(...stops)]}
-function beside(way){
- gone=gone.filter(old=>Math.abs(old.from)===1)
- gone.push({pane:panes[page+way],from:way,page:page+way})
+// Lays the page that belongs "k" screens from the front pane there, if it is not there yet.
+function place(k){
+ const there=gone.find(old=>old.from===k)
+ if(!k||there)return there
+ const next=page+k
+ if(next<0||next>last)return
+ gone=gone.filter(old=>old.page!==next)
+ const entry={pane:panes[next],from:k,page:next}
+ gone.push(entry)
  settle()
+ return entry
 }
 function forget(){
  cancelAnimationFrame(swipe.frame)
@@ -384,16 +411,20 @@ function forget(){
 }
 function end(event,done){
  if(!swipe)return
- const {active,finger}=swipe,v=done?clamp(finger.speed(event.timeStamp)/innerWidth,-5,5):0
+ const {active,finger}=swipe,v=done?clamp(finger.speed(event.timeStamp)/innerWidth,-5,5):0,{base,from,page:left}=swipe
  forget()
  if(!active)return
  showTrack();showLens()
  // Where the page would roll to decides, so a short quick flick is enough.
- const [low,high]=range(),reach=track.x+v*.3,goal=reach<-.22?low:reach>.22?high:0
- const next=gone.find(old=>old.from===-goal)
- if(goal&&next){open(next.page);markActive()}
- run(track,0,v)
- run(lens,page,clamp(-v,-5,5))
+ const reach=-track.x-from-v*.3,next=place(clamp(Math.abs(reach)>.22?base+Math.sign(reach):base,-page,last-page))
+ // Nothing but the start of the two animations may happen here.
+ coming=next||null
+ run(track,next?-next.from:0,v,true)
+ run(lens,heading(),clamp(-v,-5,5),true)
+ next?.pane.el.classList.add('next')
+ // The icons measure the page, so they start a moment later.
+ const target=heading()
+ if(target!==left)setTimeout(()=>{if(heading()===target){turnIcons(left,target);markActive(target)}},50)
 }
 function letGo(event){if(!event.touches.length)end(event,true)}
 function cancel(event){end(event,false)}
@@ -409,7 +440,7 @@ function later(wait){clearTimeout(quietTime);if(panes)quietTime=setTimeout(prepa
 function prepare(){
  if(!panes||locked()||document.hidden)return
  if(track.moves||lens.moves||swipe||hold||dialog.open||performance.now()-panes[front].moved<300)return later(400)
- const now=picture(),next=[page-1,page+1,0,1,2,3,4].find(i=>i>=0&&i<=last&&i!==front&&panes[i].key!==now&&panes[i].el.classList.contains('off'))
+ const now=picture(),next=[page-1,page+1,0,1,2,3,4].find(i=>i>=0&&i<=last&&i!==front&&panes[i].key!==now&&panes[i].parked)
  if(next===undefined)return
  const pane=panes[next],mine=panes[front].content,at=page,state={filters,filterOpen,trashOpen,summing,listLimit}
  aside=true
@@ -424,7 +455,7 @@ function prepare(){
   page=at
   ;({filters,filterOpen,trashOpen,summing,listLimit}=state)
   $('#title').textContent=pages[page];$('#arrange').hidden=page!==0
-  markActive()
+  markActive(page)
   redrawDials()
   aside=false
  }
@@ -446,4 +477,4 @@ window.restLens=rest
 fit()
 rest()
 })()
-;(globalThis.loadedParts??=[]).push('0.25.2')
+;(globalThis.loadedParts??=[]).push('0.25.3')

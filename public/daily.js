@@ -59,4 +59,4 @@ function dailyEditor(){
 document.addEventListener('click',event=>{
  if(event.target.closest('button')?.dataset.daily!==undefined&&!dialog.open)dailyEditor()
 })
-;(globalThis.loadedParts??=[]).push('0.25.2')
+;(globalThis.loadedParts??=[]).push('0.25.3')
