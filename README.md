@@ -175,3 +175,6 @@ Repeated actions (edit, move money, deposit, withdraw, sell, restore, refresh ra
 
 ## 0.25.2 — Hidden amounts stay hidden
 The blur over hidden amounts grows with the size of the text, so large figures cannot be read through it. The percentages of small pocket dials are hidden too.
+
+## 0.25.3 — No halt between two pages
+- After a swipe over the page nothing is opened or drawn until the track stands still; `heading()` in `pager.js` names the page that is on its way. The two neighbours are kept painted beside the screen, and cards on phones no longer blur what is behind them.

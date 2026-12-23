@@ -6,7 +6,7 @@ function cleanCards(stored){
  const known=Object.keys(overviewCards)
  const pick=list=>Array.isArray(list)?[...new Set(list)].filter(id=>known.includes(id)):[]
  const order=pick(stored.cardOrder)
- // An order from before 0.25.2 does not know this card. It belongs to the top.
+ // An order from before 0.25.3 does not know this card. It belongs to the top.
  if(order.length&&!order.includes('today'))order.unshift('today')
  return {cardOrder:order.length?[...order,...known.filter(id=>!order.includes(id))]:null,hiddenCards:pick(stored.hiddenCards)}
 }
@@ -116,4 +116,4 @@ document.addEventListener('click',event=>{
  const theme=event.target.closest('button')?.dataset.theme
  if(theme&&!dialog.open)chooseTheme({auto:null,light:'',dark:'1'}[theme])
 })
-;(globalThis.loadedParts??=[]).push('0.25.2')
+;(globalThis.loadedParts??=[]).push('0.25.3')

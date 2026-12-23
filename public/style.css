@@ -848,7 +848,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.25.2"}
+:root{--release:"0.25.3"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
@@ -899,9 +899,11 @@ dialog.quick{--key:clamp(38px,6.4dvh,50px);padding:16px 14px calc(14px + env(saf
 html:has(dialog[open]){overflow:hidden}
 /* Paging on phones (pager.js) */
 .quick button,nav button{-webkit-tap-highlight-color:transparent}
-/* Blurring what is behind each card costs too much while whole pages move. */
-.paging .pane *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.paging .pane{will-change:transform,opacity}
+/* Blurring what is behind each card costs too much while whole pages move, and switching it on and off
+   would paint every card again in the middle of a swipe. Only the bar that floats over a list keeps it. */
+.pane section{-webkit-backdrop-filter:none;backdrop-filter:none}
+.paging .pane .ledger-bar{-webkit-backdrop-filter:none;backdrop-filter:none}
+.pane{will-change:transform}
 /* On phones each page is a pane with its own scrolling, so one can glide on while another comes in.
    The menu lies outside the panes: a tap on it never has to stop a scroll first. */
 .paged,.paged body{height:100%;overflow:hidden}
@@ -914,7 +916,7 @@ html:has(dialog[open]){overflow:hidden}
 .pane::before{content:'';float:left;width:0;height:calc(100% + 1px)}
 .pane>aside{margin-inline:-13px;padding-top:19px}
 .pane.off{visibility:hidden;opacity:0!important}
-.pane:not(.front){pointer-events:none}
+.pane:not(.front,.next){pointer-events:none}
 .paged main::after{content:'';position:fixed;z-index:3;inset:0 0 auto;height:calc(env(safe-area-inset-top) + 14px);background:linear-gradient(var(--bg) calc(100% - 14px),transparent);opacity:var(--under,0);transition:opacity .2s;pointer-events:none}
 @media print{.paged,.paged body{height:auto;overflow:visible}.pane{position:static;overflow:visible;padding:0}.pane.off{display:none}}
 @media(max-width:800px){
