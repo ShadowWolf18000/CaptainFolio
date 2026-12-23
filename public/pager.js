@@ -89,7 +89,8 @@ const lens={x:0,v:0,up:0,force:170,show:showLens,watch:markLens,
  done(){if(!swipe?.active)nav.classList.remove('held');markLens()}}
 let hold=null,swipe=null
 function markLens(){
- const near=nav.classList.contains('held')?Math.round(lens.x):-1
+ // Items that the lens only passes stay as they are.
+ const near=!nav.classList.contains('held')?-1:swipe?.active?Math.round(lens.x):page
  ;[...nav.children].forEach((button,i)=>{if(button.classList.contains('near')!==(i===near))button.classList.toggle('near',i===near)})
 }
 function showLens(){
@@ -234,8 +235,16 @@ function finish(){
  settle()
 }
 const markActive=()=>[...nav.children].forEach((button,i)=>{button.classList.toggle('active',i===page);button.setAttribute('aria-current',i===page?'page':'false')})
+// Only two icons move: the one that is left closes and the new one opens.
+function turnIcons(from,to){
+ const old=nav.children[from],next=nav.children[to]
+ old?.classList.remove('played');next?.classList.remove('left')
+ window.playIcon?.(old,'left',750)
+ window.playIcon?.(next,'played',to===3?1900:1350)
+}
 // Makes another pane the front one while the track goes on. Its page is drawn when the track stops.
 function open(target){
+ turnIcons(page,target)
  leave(target)
  page=target;undrawn=true
  // A pane that was never drawn has nothing to show.
@@ -261,7 +270,7 @@ window.turnPage=target=>{
  if(!panes||calm()||target===page||locked())return false
  // A second tap on the way keeps the speed of the first.
  const speed=stop(track)
- if(target<=last)open(target);else leave(target)
+ if(target<=last)open(target);else{turnIcons(page,target);leave(target)}
  run(track,0,speed)
  if(target<=last){
   markActive()
@@ -437,4 +446,4 @@ window.restLens=rest
 fit()
 rest()
 })()
-;(globalThis.loadedParts??=[]).push('0.25.0')
+;(globalThis.loadedParts??=[]).push('0.25.1')

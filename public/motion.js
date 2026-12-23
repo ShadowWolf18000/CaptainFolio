@@ -12,6 +12,7 @@ function play(element,name,time){
  clearTimeout(element['timer-'+name])
  element['timer-'+name]=setTimeout(()=>element.classList.remove(name),time)
 }
+window.playIcon=play
 // Runs "change" while the sun sets and the moon rises, or the other way round.
 let skyRun=0
 // The sky covers the page while it changes, so the browser no longer sees the pointer over the menu.
@@ -154,4 +155,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.25.0')
+;(globalThis.loadedParts??=[]).push('0.25.1')
