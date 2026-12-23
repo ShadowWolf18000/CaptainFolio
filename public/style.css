@@ -149,10 +149,11 @@ summary{cursor:pointer;padding:9px 0;color:var(--fg);font-weight:600}
 .line:has(button) span{min-width:100px}
 .pocket-row{padding:9px 9px 8px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--surface)}
 .pocket-row span{min-width:0;overflow-wrap:anywhere}
-.pocket-actions{flex-wrap:wrap;margin-top:7px;gap:5px}
+.pocket-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 9px}
+.pocket-row .spread{flex:1 1 230px;min-width:0}
+.pocket-actions{margin-left:auto}
 .pocket-actions button{background:var(--paper)}
 .pocket-actions button:hover{background:var(--pale)}
-.pocket-actions .danger{margin-left:auto}
 .archived{border-top:1px solid var(--line);margin-top:8px}
 .archived summary{color:var(--muted)}
 a{color:var(--fg);text-underline-offset:2px}
@@ -191,7 +192,6 @@ a{color:var(--fg);text-underline-offset:2px}
  nav button svg{width:24px;height:24px}
  nav .nav-label{display:none}
  main{margin:0;padding:10px 13px 100px}
- #arrange{padding:6px 9px;font-size:12px}
  header{margin-bottom:13px}
  .header-actions{gap:4px}
  .sync{order:2;max-width:180px}
@@ -224,7 +224,8 @@ a{color:var(--fg);text-underline-offset:2px}
  .line small{font-size:11.5px}
  .tools{gap:5px}
  .tools>*{flex:1}
- .tools>button{flex:1 0 auto}
+ .tools>button:not(.act){flex:1 0 auto}
+ .tools>.act{flex:none}
  .tools input[type=date],.tools input[type=number]{width:100%}
  .tab{flex-basis:100%}
  .tab button{flex:1}
@@ -358,7 +359,7 @@ button.dial-tile{display:flex;flex-direction:column;align-items:center;gap:3px;p
 .watch-tools button{border-radius:99px;font-size:12px}
 .watch-tools button:first-child{background:var(--action);color:var(--on-action)}
 .mask .plain-arc path{visibility:hidden}
-@media(max-width:690px){.watch-tools>*{flex:auto}}
+@media(max-width:690px){.watch-tools>:not(.act){flex:auto}}
 
 /* Overview cards */
 .overview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap);grid-auto-flow:dense;align-items:stretch}
@@ -684,13 +685,13 @@ aside button svg *{transform-box:view-box}
 .sliding>button{position:relative;transition:color .25s}
 .sliding>.active,.dark .sliding>.active{background:none;box-shadow:none}
 
-/* Icon buttons in rows */
+/* Icon buttons */
 .line .row-actions{min-width:0}
 .row-actions.steady{opacity:1!important}
 .row-actions :is(.act-check,.act-play) .ui-icon{color:var(--green)}
 .row-actions :is(.act-close,.act-trash):hover .ui-icon{color:var(--red)}
-.row-actions svg *{transform-box:view-box;transform-origin:12px 12px}
-.row-actions .lid{transform-origin:5px 7px}
+:is(.row-actions,.act,.watch-tools) svg *{transform-box:view-box;transform-origin:12px 12px}
+:is(.row-actions,.act,.watch-tools) .lid{transform-origin:5px 7px}
 .tick{stroke-dasharray:1}
 .leaving{position:fixed;z-index:4;pointer-events:none}
 .leaving .line{border:0;border-radius:14px;padding-inline:10px;margin-inline:-10px}
@@ -699,14 +700,20 @@ aside button svg *{transform-box:view-box}
 .accepted .act-check{background:var(--green)!important}
 .accepted .act-check .ui-icon{color:var(--paper)}
 @media(prefers-reduced-motion:no-preference){
- .row-actions svg,.row-actions svg *{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
- .row-actions button:is(:hover,:focus-visible){
+ :is(.row-actions,.act,.watch-tools) svg,:is(.row-actions,.act,.watch-tools) svg *{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+ :is(.row-actions button,.act,.watch-tools button):is(:hover,:focus-visible){
+  .to{animation:slip-right .6s cubic-bezier(.3,1.4,.5,1)}.fro{animation:slip-left .6s cubic-bezier(.3,1.4,.5,1)}
+  .drop{animation:drop .65s cubic-bezier(.3,1.4,.5,1)}.rise{animation:rise .65s cubic-bezier(.3,1.4,.5,1)}
+  .tag{animation:swing .8s ease-in-out}.undo{transform:rotate(-360deg);transition-duration:.8s}.turn{transform:rotate(360deg);transition-duration:.8s}
+  .plus{transform:rotate(180deg) scale(1.15)}.ripple{animation:ripple .7s ease-out}.sheet{animation:sheet .6s cubic-bezier(.3,1.4,.5,1)}
+  .card-a{transform:translateX(9.5px)}.card-b{transform:translateY(9.5px)}.card-d{transform:translateX(-9.5px)}.card-c{transform:translateY(-9.5px)}
+  .blink{animation:blink .45s ease-in-out}
   .tick{animation:tick .45s ease-out}.pen{animation:scribble .6s ease-in-out}
   .bar-a{transform:translateX(1.6px) scaleY(.8)}.bar-b{transform:translateX(-1.6px) scaleY(.8)}
   .go{transform:translateX(2px) scale(1.08)}.lid{transform:rotate(-24deg) translateY(-1px)}
   &.act-close svg{transform:rotate(90deg)}
  }
- .row-actions .pressed svg{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+ :is(.row-actions,.watch-tools) .pressed svg,.act.pressed svg{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
  .accepted .act-check .tick{animation:tick .35s ease-out}
  .accepted .act-check{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
  .skipped .act-close svg{animation:toss .4s ease-in}
@@ -715,6 +722,22 @@ aside button svg *{transform-box:view-box}
 @keyframes scribble{25%{transform:translate(1.5px,-1.5px) rotate(-7deg)}50%{transform:translate(-1px,1px) rotate(6deg)}75%{transform:translate(1px,0) rotate(-3deg)}}
 @keyframes pop{0%{transform:scale(.6)}55%{transform:scale(1.22)}100%{transform:none}}
 @keyframes toss{to{transform:rotate(180deg) scale(.7)}}
+
+.tag{transform-origin:8px 8px!important}
+.act{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;padding:0!important}
+.act-group,.pocket-actions{display:flex;gap:5px}
+.line .act-group{flex:none;min-width:0;margin-left:auto}
+.act:is(.act-close,.act-trash):hover .ui-icon{color:var(--red)}
+.watch-tools button:not(.act){display:inline-flex;align-items:center;gap:6px}
+@media(pointer:coarse){.act{width:40px;height:40px}}
+@keyframes slip-right{45%{transform:translateX(3.5px)}}
+@keyframes slip-left{45%{transform:translateX(-3.5px)}}
+@keyframes drop{0%{transform:translateY(-6px);opacity:0}}
+@keyframes rise{0%{transform:translateY(6px);opacity:0}}
+@keyframes swing{20%{transform:rotate(16deg)}45%{transform:rotate(-12deg)}70%{transform:rotate(6deg)}}
+@keyframes ripple{0%{transform:scale(.4);opacity:0}65%{transform:scale(1.1)}}
+@keyframes sheet{0%{transform:translate(-5px,-5px);opacity:0}}
+@keyframes blink{50%{transform:scaleY(.1)}}
 
 /* Pocket icons */
 .pocket-row .spread>span{flex:1}
@@ -761,4 +784,4 @@ aside button svg *{transform-box:view-box}
 .fact-months>button[aria-pressed=true]{outline:2px solid var(--brick);outline-offset:-2px}
 @media(max-width:900px){.facts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.fact-months>button[aria-pressed]{padding:10px 13px;grid-template-columns:minmax(0,1fr) auto minmax(78px,auto)}.fact-months>button small{white-space:nowrap}.annual>.spread{flex-wrap:wrap}.plan-year{flex:1;justify-content:space-between}}
-:root{--release:"0.14.0"}
+:root{--release:"0.15.0"}
