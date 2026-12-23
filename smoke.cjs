@@ -3,7 +3,7 @@ const nodes={}
 const node=q=>nodes[q]??={setAttribute(){},classList:{toggle(){return true}},elements:{},showModal(){},close(){}}
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(type,fn){this[type]=fn},body:node('body')},window:{scrollTo(){}}})
 const run=s=>vm.runInContext(s,env)
-for(const name of ['ledger','forecast','planner','progress','daily','purchase','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','progress','daily','purchase','summary','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 const click=dataset=>env.document.click({target:{closest:()=>({dataset})}})
 const before=run('sum(wallet())')
 assert.equal((node('#view').innerHTML.match(/class="meter stage"/g)||[]).length,3)

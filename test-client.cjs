@@ -6,7 +6,7 @@ const settle=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmedia
 // Start the client against a mocked gateway. "prepare" may change the stored payload first.
 async function start(prepare=()=>{}){
  const nodes={},files=[],server={db:null,saves:0,requests:[],save:null}
- const node=q=>nodes[q]??={hidden:false,classList:{add(){},remove(){},toggle(){return true},contains(){return false}},elements:{},style:{},querySelector:node,insertAdjacentHTML(){},setAttribute(){},addEventListener(){},showModal(){},close(){}}
+ const node=q=>nodes[q]??={hidden:false,classList:{add(){},remove(){},toggle(){return true},contains(){return false}},elements:{},style:{setProperty(){}},querySelector:node,insertAdjacentHTML(){},setAttribute(){},addEventListener(){},showModal(){},close(){}}
  const timers=[],store={},messages=[]
  const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){},createElement:()=>({click(){}}),body:node('body')},location:{protocol:'https:',hash:'',pathname:'/',replace(){}},window:node('window'),console,setInterval(){},setTimeout(fn,delay){timers.push({fn,delay});return timers.length},clearTimeout(id){if(timers[id-1])timers[id-1].fn=null},localStorage:{getItem:key=>store[key]??null,setItem(key,value){store[key]=value},removeItem(key){delete store[key]}},AbortSignal,URLSearchParams,confirm:text=>{messages.push(text);return true},alert(text){messages.push(text)},
   Blob:class{constructor(parts){files.push(parts.join(''))}},URL:{createObjectURL:()=>'blob:test',revokeObjectURL(){}}})

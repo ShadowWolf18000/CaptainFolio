@@ -74,7 +74,7 @@ function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+(page===2?'':e.date.replaceAll('-','.')+'. · ')+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<span class="row-actions"><button class="act-edit" data-edit="'+e.id+'" title="Szerkesztés" aria-label="'+safe(e.label)+' szerkesztése">'+uiIcon('edit')+'</button><button class="act-trash" data-delete="'+e.id+'" title="Lomtárba" aria-label="'+safe(e.label)+' lomtárba">'+uiIcon('trash')+'</button></span>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
 }
 function draw(){
- if(page!==2){filters={};filterOpen=trashOpen=false;listLimit=150}
+ if(page!==2){filters={};filterOpen=trashOpen=summing=false;listLimit=150}
  today=localDate(new Date());month=today.slice(0,7)
  $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
  refreshQueue()
@@ -97,7 +97,7 @@ function draw(){
   recent:'<section><div class="spread"><h2>Legutóbbi tranzakciók</h2>'+go(2,'Összes')+'</div>'+rows(sorted().slice(0,5))+'</section>'
  })
  if(page===1)html=accountPanel(values)
- if(page===2)html=transactionsPage()
+ if(page===2)html=trashOpen?transactionsPage():summaryTabs()+(summing?summaryView():transactionsPage())
  if(page===3)html=subscriptions()
  if(page===4)html=planTabs()+(annual?annualView():buying?purchaseView():factsView())
  if(page===5)html=backupPanel()+(typeof historyPanel==='function'&&typeof online!=='undefined'?historyPanel():'')+(typeof widgetPanel==='function'&&typeof online!=='undefined'?widgetPanel():'')+'<section><h2>Billentyűparancsok</h2><p>N – Új tranzakció</p><p>P – Összegek elrejtése</p><p>S – Sötét mód</p><p>Esc – Ablak bezárása</p><p>? – Súgó</p><p>A felhőben a mentés állapotát a fejlécben látod. Helyi módban letöltéssel menthetsz.</p></section>'
@@ -105,7 +105,7 @@ function draw(){
  if(typeof enhance==='function'&&typeof location!=='undefined')enhance()
  if(typeof sync==='function')sync()
  redrawDials()
- if(page===2&&!trashOpen)showTransactions()
+ if(page===2&&!trashOpen&&!summing)showTransactions()
 }
 function options(names){return names.map((name,i)=>'<option value="'+i+'">'+safe(name)+'</option>').join('')}
 const numberField=(key,label,value,min=1)=>'<label>'+label+' (Ft)<input name="'+key+'" type="number" min="'+min+'" max="999999999" value="'+value+'" required></label>'
@@ -243,4 +243,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.21.0')
+;(globalThis.loadedParts??=[]).push('0.22.0')
