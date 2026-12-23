@@ -19,7 +19,7 @@ The 2027 planner is separate from the ledger. Monthly net wages are rounded and 
 The application uses a single versioned JSON snapshot for a small personal ledger. Keep saves under 9 MB and below 20,000 entries per collection. A failed save requires manual backup. No automatic external backups.
 
 ## Verification
-Node 24, no package install. Run `node test.cjs`, `node smoke.cjs`, `node pocket.test.cjs`, `node session.test.cjs`, `node recovery.test.cjs`, `node save.test.cjs` and `node gateway.test.mjs`. DOM and gateway tests use mocks. These tests are separate from live provider checks.
+Node 24, no package install. Run `node test.cjs`, `node smoke.cjs`, `node pocket.test.cjs`, `node session.test.cjs`, `node recovery.test.cjs`, `node save.test.cjs`, `node history.test.cjs` and `node gateway.test.mjs`. DOM and gateway tests use mocks. These tests are separate from live provider checks.
 
 Use the separate balance CSV importer for an exact two-column header and rows such as `Account name;12000`. It matches unique account names, adjusts opening values after preview and expects balances excluding pockets. Manual category renaming updates all historical records. Run `node session.test.cjs` to check the client save queue and stale revisions with a mocked endpoint.
 
@@ -57,3 +57,9 @@ If a stored snapshot still fails validation, the owner stays signed in on a reco
 A save that fails because of the network or the server is retried after 5, 15, 45 seconds and so on, up to every 5 minutes, and when the browser comes back online. When the server reports another revision, the client loads the stored snapshot and compares values, not text, because JSONB does not keep key order. It continues only if the stored data equals a snapshot this page sent, or the one it started from. Everything else stays an explicit conflict and nothing is overwritten.
 An unchanged login no longer writes to the database. When the idle hour ends with unsaved changes, the page is hidden, one last save is attempted, and logout follows within seconds. If changes may be lost, only a timestamp is kept in localStorage, and the next login shows a warning. No financial data is stored in the browser.
 The gateway reports a busy or unavailable Supabase as 429 or 502 instead of logging the owner out, and keeps a rotated refresh token even if the request fails later. `test-client.cjs` is the shared mock client for `recovery.test.cjs` and `save.test.cjs`.
+
+## 0.9.4 — Version history
+`database/history.sql` is an additive migration. Apply it once after schema.sql and owner.sql; running it again is safe. A trigger archives each replaced snapshot in the same transaction as the save. Clients can only read their own versions. The newest 30 versions stay, plus the last one of each of the past 30 days. Above 100 MB in total the oldest are removed, except the newest 3.
+Beállítások és súgó lists the versions. Restoring one is an ordinary save with a new revision, so the current state is archived first. Until the migration is applied, the panel says that history is not enabled and everything else works as before. History lives in the same database, so downloaded full backups are still needed.
+To test the migration, run `psql -v ON_ERROR_STOP=1 -f database/history.test.sql` in an empty throwaway PostgreSQL database, never in Supabase. GitHub Actions does this on every pull request.
+To remove it: drop the trigger captain_archive on public.captain_state, then the function public.captain_archive() and the table public.captain_history.

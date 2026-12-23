@@ -83,3 +83,20 @@ const rotated=await post('load',{},cookie)
 assert.equal(rotated.status,502)
 assert.deepEqual(rotated.headers.getSetCookie().map(s=>s.split(';')[0]),['__Host-cf-access=new','__Host-cf-refresh=rotated'])
 console.log('Provider outages keep the session and rotated tokens')
+
+let historyStatus=200
+const asked=[]
+globalThis.fetch=async(url,options)=>{
+ if(!url.includes('captain_history'))return Response.json([{revision:4}])
+ asked.push([url,options.method,options.headers.Authorization])
+ return historyStatus===200?Response.json(url.includes('id=eq.')?[{payload:{n:1}}]:[{id:7,revision:3}]):new Response('',{status:historyStatus})
+}
+assert.deepEqual(await (await post('history',{},cookie)).json(),{versions:[{id:7,revision:3}]})
+assert.deepEqual(await (await post('version',{id:7},cookie)).json(),{payload:{n:1}})
+assert(asked.every(([,method,token])=>method==='GET'&&token==='Bearer test'))
+for(const id of ['7&select=*',0,-1,1.5,null])assert.equal((await post('version',{id},cookie)).status,400)
+assert.equal(asked.length,2)
+historyStatus=404
+assert.equal((await post('history',{},cookie)).status,404)
+assert.equal((await post('history')).status,401)
+console.log('Version history is read-only and needs a session')

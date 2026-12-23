@@ -21,3 +21,8 @@ jobs:
           node-version: 24
       # New *.test.cjs and *.test.mjs files in the root are picked up automatically.
       - run: node --test --test-reporter=spec test.cjs smoke.cjs "*.test.cjs" "*.test.mjs"
+      # The runner image includes PostgreSQL. This database is empty and temporary.
+      - run: |
+          sudo systemctl start postgresql.service
+          sudo cp -r database /tmp/sql && sudo chmod -R a+rX /tmp/sql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -f /tmp/sql/history.test.sql
