@@ -754,7 +754,7 @@ aside button svg *{transform-box:view-box}
 .pocket-face .pocket-icon{width:max(13px,15cqw);height:max(13px,15cqw);color:#a83f28}
 .dial-copy .pocket-icon{width:17px;height:17px;margin-right:6px;color:var(--brick)}
 @media(prefers-reduced-motion:no-preference){.icon-field svg{transition:transform .35s cubic-bezier(.3,1.9,.5,1)}.icon-field label:hover svg{transform:scale(1.18) rotate(-6deg)}}
-:root{--release:"0.15.0"}
+:root{--release:"0.16.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
@@ -762,3 +762,37 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(max-width:800px){nav{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}
 @media(min-width:801px){aside{left:calc(14px + env(safe-area-inset-left))}}
 @media(pointer:coarse){input,select,textarea{font-size:16px}}
+
+/* Quick entry on phones (quick.js) */
+dialog.quick{--key:clamp(38px,6.4dvh,50px);padding:16px 14px calc(14px + env(safe-area-inset-bottom));width:min(430px,calc(100vw - 16px));max-height:calc(100dvh - 16px);margin-bottom:8px}
+.quick form{max-height:none}
+.quick form>.spread{display:none}
+.quick #fields{display:flex;flex-direction:column;gap:11px;margin:0;padding:0;overflow:hidden}
+.quick-top{display:flex;align-items:center;gap:6px}
+.quick-top h2{margin:0 auto 0 2px!important;white-space:nowrap}
+.quick-top button{height:44px;padding:0 12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-top button[data-q=day]{flex:none;padding:0 10px}
+.quick-top button[title]{width:44px;padding:0;flex:none}
+.quick .ui-icon{width:22px;height:22px}
+.quick-dial{position:relative;width:min(326px,100%,calc(100dvh - 4*var(--key) - 200px - env(safe-area-inset-bottom)));min-width:200px;aspect-ratio:1;margin:0 auto}
+.quick-dial>svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 10px 12px var(--drop))}
+.quick-hand{transform-origin:100px 100px;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.quick button.quick-seat{--tint:#fffaf1!important;--solid:100%;--lit:#fff!important;--lit-low:#ffffffa8!important;position:absolute;width:17%;min-width:44px;aspect-ratio:1;transform:translate(-50%,-50%);padding:0;display:grid;place-items:center;border-radius:50%;color:#15120f}
+.quick button.quick-seat.on{--tint:#a33d27!important;--lit:#ffffff50!important;--lit-low:#ffffff20!important;color:#fff}
+.quick-middle{position:absolute;inset:29% 23%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#15120f;pointer-events:none}
+.quick-middle strong{font-size:30px;letter-spacing:-.03em;white-space:nowrap}
+.quick-middle strong.empty,.quick-middle span{color:#665d56}
+.quick-middle span{font-size:13px;line-height:1.25}
+.quick-shelf{position:relative;height:48px;flex:none}
+.quick-strip{display:flex;align-items:center;gap:7px;height:100%;overflow-x:auto;scrollbar-width:none}
+.quick-strip button{flex:none;height:44px;font-size:13px;white-space:nowrap}
+.quick-toast{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:2px 2px 2px 16px;border-radius:99px;background:var(--action);color:var(--on-action);font-size:13.5px;line-height:1.25}
+.quick-toast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.quick button[data-q=undo]{--tint:var(--paper)!important;--solid:100%;height:44px;color:var(--fg);flex:none}
+.quick-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.quick-keys button{height:var(--key);padding:0;border-radius:16px;font:400 23px var(--display);touch-action:manipulation}
+@media(prefers-reduced-motion:no-preference){.quick-toast{animation:quick-toast .35s cubic-bezier(.3,1.3,.5,1)}}
+@keyframes quick-toast{from{opacity:0;transform:translateY(12px)}}
+.stay{display:flex;align-items:flex-start;gap:10px;font-size:14px;margin:14px 0}
+.stay input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--brick)}
+.stay span{margin:0}.stay small{display:block}

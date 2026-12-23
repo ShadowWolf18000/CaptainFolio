@@ -232,7 +232,8 @@ if(document.body.classList?.contains){applyTheme();setMode('mask','mask',!!recal
 $('#arrange').onclick=toggleArranging
 labelArranging()
 $('#date').textContent=new Date().toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'})
-$('#add').onclick=()=>openForm('entry')
+// Phones get the quick entry dial (quick.js). The full form is one tap away from there.
+$('#add').onclick=()=>typeof openQuick==='function'&&matchMedia('(max-width:800px)').matches?openQuick():openForm('entry')
 $('#cancel').onclick=()=>dialog.close()
 $('#help').onclick=()=>{page=5;draw()}
 document.onkeydown=e=>{
@@ -241,4 +242,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.15.0')
+;(globalThis.loadedParts??=[]).push('0.16.0')

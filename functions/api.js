@@ -1,6 +1,8 @@
 // Same-origin Cloudflare Pages gateway. Only the Supabase publishable key is used.
-const ACCESS='__Host-cf-access', REFRESH='__Host-cf-refresh'
-const cookie=(key,value)=>key+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(value?3600:0)
+const ACCESS='__Host-cf-access', REFRESH='__Host-cf-refresh',STAY='__Host-cf-stay'
+// Browsers keep a cookie for 400 days at most. Every request starts the period again.
+const HOUR=3600,LONGEST=400*24*HOUR
+const cookie=(key,value,age)=>key+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(value?age:0)
 export async function onRequest({request,env}){
  const headers=new Headers({'Cache-Control':'private, no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'})
  const reply=(status,data={})=>new Response(JSON.stringify(data),{status,headers})
@@ -9,10 +11,14 @@ export async function onRequest({request,env}){
  if(!env.SUPABASE_URL||!env.SUPABASE_PUBLISHABLE_KEY||origin!==env.APP_ORIGIN)return reply(503)
  const base=env.SUPABASE_URL.replace(/\/$/,'')
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base))return reply(503)
+ // "stay" is the owner's choice for this device at login. "stayed" is what the browser has stored.
+ let stay=false,stayed=false
  const updateCookies=(a='',r='')=>{
+  const age=stay?LONGEST:HOUR
   headers.delete('Set-Cookie')
-  headers.append('Set-Cookie',cookie(ACCESS,a))
-  headers.append('Set-Cookie',cookie(REFRESH,r))
+  headers.append('Set-Cookie',cookie(ACCESS,a,age))
+  headers.append('Set-Cookie',cookie(REFRESH,r,age))
+  if(stay||stayed)headers.append('Set-Cookie',cookie(STAY,stay&&a?'1':'',age))
  }
  const expire=()=>{updateCookies();return reply(401)}
  let stage='parse-request'
@@ -21,6 +27,8 @@ export async function onRequest({request,env}){
   const data=await request.json(),action=data.action
   const cookies=Object.fromEntries((request.headers.get('Cookie')||'').split('; ').map(s=>s.split('=')))
   let access=decodeURIComponent(cookies[ACCESS]||''),refresh=decodeURIComponent(cookies[REFRESH]||'')
+  stayed=cookies[STAY]==='1'
+  stay=action==='login'?data.stay===true:stayed
   const call=async(path,method='GET',body,token='')=>{
    const h={apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}
    if(token)h.Authorization='Bearer '+token
@@ -81,7 +89,7 @@ export async function onRequest({request,env}){
   const [row]=await result.json()
   if(!row)return expire()
   updateCookies(access,refresh)
-  if(['login','load','touch'].includes(action))return reply(200,row)
+  if(['login','load','touch'].includes(action))return reply(200,{...row,stay})
   if(action==='history'||action==='version'){
    if(action==='version'&&(!Number.isSafeInteger(data.id)||data.id<1))return reply(400)
    const res=await call('/rest/v1/captain_history?'+(action==='history'?'select=id,revision,saved_at,bytes&order=id.desc&limit=100':'select=payload&id=eq.'+data.id),'GET',null,access)

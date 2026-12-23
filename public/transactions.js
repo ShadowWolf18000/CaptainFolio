@@ -134,4 +134,4 @@ document.addEventListener('click',event=>{
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&filterOpen&&page===2&&!dialog.open){filterOpen=false;$('#filterPanel').hidden=true;$('#filterButton').setAttribute('aria-expanded','false');$('#filterButton').focus()}
 })
-;(globalThis.loadedParts??=[]).push('0.15.0')
+;(globalThis.loadedParts??=[]).push('0.16.0')
