@@ -113,4 +113,4 @@ document.addEventListener('click',event=>{
  draw()
 })
 if(typeof module!=='undefined')module.exports={monthActuals,yearProgress}
-;(globalThis.loadedParts??=[]).push('0.20.0')
+;(globalThis.loadedParts??=[]).push('0.21.0')

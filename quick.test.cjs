@@ -6,7 +6,7 @@ const node=q=>nodes[q]??=make()
 const env=vm.createContext({document:{querySelector:node,querySelectorAll:()=>[],addEventListener(){},body:make()},scrollTo(){},matchMedia:()=>({matches:true}),setTimeout:fn=>timers.push(fn),clearTimeout(id){if(id)timers[id-1]=null}})
 env.window=env
 const run=s=>vm.runInContext(s,env)
-for(const name of ['ledger','forecast','planner','progress','daily','purchase','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app','quick'])run(fs.readFileSync('public/'+name+'.js','utf8'))
+for(const name of ['ledger','forecast','planner','progress','daily','purchase','summary','portfolio','subscriptions','backup','files','overview','icons','charts','transactions','features','app','quick'])run(fs.readFileSync('public/'+name+'.js','utf8'))
 const evaluate=s=>JSON.parse(JSON.stringify(run(s)))
 const tap=(q,id,turn)=>{const button={dataset:{q,id,turn},classList:make().classList};node('#fields').onclick({target:{closest:()=>button}})}
 const wait=()=>{for(const fn of timers.splice(0))fn?.()}

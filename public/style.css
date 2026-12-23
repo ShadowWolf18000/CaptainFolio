@@ -113,7 +113,7 @@ label>*{width:100%;display:block;margin-top:4px}
 .tab button{padding:6px 9px;background:transparent;border:none;font-size:12px}
 .tab .active{background:var(--action)}
 .scroll{overflow:auto;max-width:100%}
-.annual button,.hero .tools button{color:inherit;background:transparent;border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.annual button,.hero :is(.tools,.year-step) button{color:inherit;background:transparent;border-color:color-mix(in srgb,currentColor 40%,transparent)}
 .annual .metrics{border:0;padding:0;margin:12px 0 6px}
 .annual .value{font-size:clamp(19px,2vw,30px)}
 .annual small span+span{color:var(--hero-line)}
@@ -431,7 +431,7 @@ button.primary:not(.link),.watch-tools button:first-child:first-child,button.mon
 .dark button.primary:not(.link),.dark .watch-tools button:first-child:first-child,.dark button.month.active:not(.link){--lit:#fff!important;--lit-low:#c9b8a4!important}
 .hero button.primary:not(.link){--solid:97%;--tint:var(--hero-fg)!important;color:var(--hero);--lit:#fff!important;--lit-low:#8a776899!important}
 .dark .hero button.primary:not(.link){--lit:#ffffff80!important;--lit-low:#ffffff30!important}
-:is(.annual,.hero .tools) button:not(.link,.primary){--tint:transparent!important;--lit:#ffffff66!important;--lit-low:#ffffff24!important;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent)!important}
+:is(.annual,.hero .tools,.hero .year-step) button:not(.link,.primary){--tint:transparent!important;--lit:#ffffff66!important;--lit-low:#ffffff24!important;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent)!important}
 .tab .active,aside .active,aside .active:hover{background:linear-gradient(200deg,#ffffff3d,transparent 55%),color-mix(in srgb,var(--action) 90%,transparent);box-shadow:inset -1px 1px 1px #ffffff70,inset 1px -1px 1px #ffffff2e,0 4px 10px -4px var(--drop)}
 .dark :is(.tab .active,aside .active,aside .active:hover){background:linear-gradient(200deg,#fff,transparent 60%),color-mix(in srgb,var(--action) 88%,#8a7768);box-shadow:inset -1px 1px 1px #fff,inset 1px -2px 3px #8a776866,0 4px 10px -4px var(--drop)}
 .plastic{box-shadow:inset -1px 1.5px 1px #ffffff8c,inset 1px -1px 2px #ffffff38,inset -10px 14px 26px -16px #ffffff80,0 12px 26px -12px var(--drop)}
@@ -819,7 +819,13 @@ aside button svg *{transform-box:view-box}
 .stop b{display:block;font:400 16px/1.25 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stop span span{position:static;translate:none;display:inline;font-size:inherit}
 @media(max-width:620px){.purchase-form{grid-template-columns:repeat(2,minmax(0,1fr))}.purchase-form label:first-child{grid-column:1/-1}.plan-bar .tab button{padding:9px 8px}}
-:root{--release:"0.20.0"}
+/* Monthly summary */
+.cost-bar .spread small:not(:first-child){margin-left:4px}
+.cost-bar small.pos,.line>small.pos{color:var(--green)}
+.cost-bar small.neg,.line>small.neg{color:var(--red)}
+.line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
+.report .spread>em{font-style:normal;font-weight:600}
+:root{--release:"0.21.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
