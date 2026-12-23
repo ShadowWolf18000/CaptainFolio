@@ -115,7 +115,10 @@ document.addEventListener('click',event=>{
  if(button.dataset.pause!==undefined){const again=`[data-pause="${button.dataset.pause}"]`;setTimeout(()=>play(document.querySelector(again),'pressed',600),0)}
  // Each time covers the longest animation of the icon.
  if(button.closest('aside'))play(button,'played',button.matches('.brand')?1100:button.dataset.page==='3'?1900:button.closest('nav')?1350:900)
- if(button.dataset.page!==undefined||button.id==='help')setTimeout(floatIn,0)
+ if(button.dataset.page!==undefined||button.id==='help'){
+  // On phones the pages slide (pager.js). Elsewhere the parts of the new page float in.
+  if(!window.turnPage?.(button.id==='help'?5:Number(button.dataset.page)))setTimeout(floatIn,0)
+ }
 },true)
 // Glass surfaces catch the light where the pointer is. Dials lean a little towards it.
 let spot=null,frame=0
@@ -142,4 +145,4 @@ document.addEventListener('pointermove',event=>{
  frame||=requestAnimationFrame(follow)
 })
 }
-;(globalThis.loadedParts??=[]).push('0.19.0')
+;(globalThis.loadedParts??=[]).push('0.20.0')

@@ -108,6 +108,9 @@ Only the fields of a dialog scroll. The button row lies on the glass without a b
 - Below 620 px the wealth page shows the net worth dial alone, the main accounts as rows and the pockets as tiles, each with a small dial (`smallWatch` in portfolio.js). The separate slim dial scene is gone.
 - `floatIn` in motion.js lifts the parts of a page in one after the other, and those below the window when they are scrolled to.
 
+## 0.20.0 — Glass lens and sideways paging on phones
+`pager.js` moves a glass lens in the bottom menu. It glides to a tapped item, can be dragged along the menu, and follows a sideways swipe over the page. The leaving page is a still copy without ids and names, removed after the slide. Charts, scrolling tables, fields and pocket dials keep their own gestures. With reduced motion the page changes at once.
+
 ## 0.18.0 — iPhone widget
 - The widget runs in the free Scriptable app. Settings create a key and show the code (`public/widget-script.txt` with the address and the key filled in). The database stores only the hash of the key.
 - `GET /widget` (functions/widget.js) returns one small summary to the holder of the key: monthly limit, spending of the month and of today, free balance, next recurring payment. It cannot reach the snapshot. Switching the widget off or asking for a new code ends the old key at once.

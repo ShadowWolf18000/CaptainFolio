@@ -40,4 +40,4 @@ document.addEventListener('click',event=>{
  if(d.history==='list')listVersions()
  else restoreVersion(Number(d.history),d.time)
 })
-;(globalThis.loadedParts??=[]).push('0.19.0')
+;(globalThis.loadedParts??=[]).push('0.20.0')

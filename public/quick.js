@@ -39,7 +39,7 @@ window.openQuick=()=>{
  if(!payers.includes(account))account=payers[0]??0
  const [seated,others]=seats(),recent=recentExpenses(),fields=$('#fields')
  let value='',late=false,turn=0,busy=false,last=null,resetTimer,toastTimer
- fields.innerHTML=`<div class="quick-top"><h2>Új kiadás</h2><button type="button" data-q="day"></button><button type="button" data-q="account"></button><button type="button" data-q="form" title="Részletes űrlap" aria-label="Részletes űrlap: bevétel, átvezetés, más dátum">${uiIcon('edit')}</button><button type="button" data-q="close" title="Bezárás" aria-label="Bezárás">${drawing('M6 6l12 12M18 6L6 18')}</button></div>
+ fields.innerHTML=`<div class="quick-top"><h2 tabindex="-1" autofocus>Új kiadás</h2><button type="button" data-q="day"></button><button type="button" data-q="account"></button><button type="button" data-q="form" title="Részletes űrlap" aria-label="Részletes űrlap: bevétel, átvezetés, más dátum">${uiIcon('edit')}</button><button type="button" data-q="close" title="Bezárás" aria-label="Bezárás">${drawing('M6 6l12 12M18 6L6 18')}</button></div>
  <div class="quick-dial">${dialFace()}${seated.map((id,i)=>{const a=i*2*Math.PI/seated.length;return `<button type="button" class="quick-seat" data-q="category" data-id="${id}" data-turn="${i*360/seated.length}" title="${safe(categories[id])}" aria-label="${safe(categories[id])}" style="left:${(50+35.5*Math.sin(a)).toFixed(2)}%;top:${(50-35.5*Math.cos(a)).toFixed(2)}%">${mark(categories[id])}</button>`}).join('')}<div class="quick-middle"><strong id="quickAmount" aria-live="polite"></strong><span id="quickHint"></span></div></div>
  <div class="quick-shelf"><div class="quick-strip">${others.map(id=>`<button type="button" data-q="category" data-id="${id}">${safe(categories[id])}</button>`).join('')}${recent.map((e,i)=>`<button type="button" data-q="repeat" data-id="${i}" aria-label="${safe(e.label)} ismétlése">${safe(e.label)} · <span class="money">${money(e.amount)}</span></button>`).join('')||(others.length?'':'<small>Itt jelennek meg a legutóbbi kiadásaid.</small>')}</div>
  <div class="quick-toast" id="quickToast" role="status" hidden><span></span><button type="button" data-q="undo">Visszavonás</button></div></div>
@@ -48,7 +48,7 @@ window.openQuick=()=>{
  const toast=$('#quickToast'),hint=$('#quickHint'),shown=$('#quickAmount')
  const show=()=>{
   shown.textContent=money(+value)
-  shown.classList.toggle('empty',!value)
+  shown.classList.toggle('zero',!value)
   hint.textContent=value?'Koppints egy kategóriára':'Írd be az összeget'
   fields.querySelector('[data-q=day]').textContent=late?'Tegnap':'Ma'
   fields.querySelector('[data-q=account]').textContent=accounts[account].name
@@ -89,7 +89,7 @@ window.openQuick=()=>{
   repeat(id){
    if(busy)return
    const e=recent[id]
-   shown.textContent=money(e.amount);shown.classList.toggle('empty',false);hint.textContent=e.label
+   shown.textContent=money(e.amount);shown.classList.toggle('zero',false);hint.textContent=e.label
    store({label:e.label,amount:e.amount,category:e.category,account:e.account})
   },
   undo(){
@@ -114,4 +114,4 @@ window.openQuick=()=>{
  dialog.showModal()
 }
 }
-;(globalThis.loadedParts??=[]).push('0.19.0')
+;(globalThis.loadedParts??=[]).push('0.20.0')
