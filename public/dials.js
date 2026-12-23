@@ -1,7 +1,7 @@
 // Draws the clock dials as solid 3D models with WebGL2: a glass case turned on a lathe, a recessed
 // face with a raised plate, hour blocks, a bead that shows the progress and a hand above them. The
-// viewer sits in front of the middle of the screen, so a dial shows its side as it moves away from
-// there, and it swings once when its page opens. One hidden context paints all scenes and
+// viewer sits in front of the middle of the screen, so a dial shows its side as it scrolls away from
+// there. One hidden context paints all scenes and
 // copies them into plain canvases. Amounts stay HTML text that turns together with the dial.
 // Frames are painted only while something moves. Without WebGL the CSS and SVG dials remain.
 // Lengths are in units of the radius. Height 0 is the plate that carries the text.
@@ -76,12 +76,16 @@ void main(){
   vec2 see=view.xy*.55;float rim=smoothstep(.930,.918,t);
   float glow=rim*smoothstep(.905,.955,length(u+L*.045+see*.2))*smoothstep(.20,.95,side);
   float echo=rim*smoothstep(.905,.950,length(u-L*.036+see*.2))*smoothstep(.55,.98,-side);
-  // a window mirrored in the dome: a pale curved pane on the light side, which wanders as the dial turns
-  float pane=smoothstep(.0,.012,.80-length(u-L*.60+see))*smoothstep(-.25,.95,dot(u,L));
-  float low=smoothstep(.0,.03,length(u-L*.16+see*.5)-.90)*smoothstep(.35,.95,-side)*rim;
-  // the ground edge of the glass
-  float edge=smoothstep(.010,.0,abs(t-.914))*(.30+.45*abs(side)),dim=smoothstep(.012,.0,abs(t-.900))*.10;
-  float white=clamp(.62*glow+.38*echo+mix(.17,.13,night)*pane+.14*low+edge,0.,1.);
+  // the glass curves down to its edge: that slope is bright on the light side and has a clear inner bound
+  float slope=smoothstep(.756,.770,t)*rim,bend=smoothstep(.76,.925,t);
+  float swell=slope*(.06+.24*smoothstep(-.1,1.,side)*(1.-bend*.5)+.26*smoothstep(.2,1.,-side)*bend);
+  float bound=smoothstep(.007,.0,abs(t-.762))*(.45+.45*max(side,0.)+.16*max(-side,0.));
+  // a window mirrored in the dome: a broad pale pane on the light side with a thin second one below
+  float d=length(u-L*.60+see),flat_=1.-slope;
+  float pane=flat_*smoothstep(.0,.010,.80-d)*smoothstep(-.35,.95,dot(u,L));
+  float low=flat_*smoothstep(.0,.010,d-.845)*smoothstep(.0,.010,.885-d)*.12;
+  float edge=smoothstep(.010,.0,abs(t-.918))*(.34+.50*abs(side)),dim=smoothstep(.014,.0,abs(t-.773))*.17+smoothstep(.012,.0,abs(t-.905))*.12;
+  float white=clamp(.62*glow+.38*echo+mix(.20,.16,night)*pane+low+swell+bound+edge,0.,1.);
   a=clamp(white+dim*(1.-white),0.,1.);
   o=vec4(vec3(.985,.995,1.)*white+vec3(.16,.12,.10)*dim*(1.-white),a);return;
  }else{                                  // progress bead and hand
@@ -148,8 +152,7 @@ const dialMargin=1.16
 const calmMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
 let dialGl=null,dialShadow=null,dialSolid=null,dialRanges=[],dialBroken=false
 let dialViews=[],dialLight=[0,0],lightTarget=[0,0],dialLoop=0,lastFrame=0,slowFrames=0,lightAllowed=true
-const shownFills=new Map(),dialSwings=new Map()
-let dialPage=-1
+const shownFills=new Map()
 function linkDial(gl,corners,colours){
  const program=gl.createProgram()
  for(const [type,source] of [[gl.VERTEX_SHADER,corners],[gl.FRAGMENT_SHADER,colours]]){
@@ -181,12 +184,9 @@ function startDialGl(){
  canvas.addEventListener('webglcontextrestored',()=>{dialGl=null;renderDials()})
  return gl
 }
-// The angles of one dial in radians, around the level and the upright axis, as in CSS.
-function dialTurn(view,index){
- // A push that dies away. It starts and ends in the resting place.
- const time=view.since===null?0:Math.max(0,view.since-index*.07),wave=Math.exp(-1.9*time)*Math.sin(3.4*time)*(1-Math.exp(-7*time))
- return [.16+view.place[1]*.42+wave*.35,view.place[0]*.30-wave*1.15]
-}
+// The angles of a dial in radians, around the level and the upright axis, as in CSS. Dials face
+// straight ahead and tip up or down only as they scroll past the middle of the screen.
+const dialTurn=view=>[.16+view.height*.42,0]
 // The matrix that the vertex shader uses, the other way round: from the room into the dial.
 function intoDial([x,y,z],[a,b]){
  const up=y*Math.cos(a)-z*Math.sin(a),near=y*Math.sin(a)+z*Math.cos(a)
@@ -198,10 +198,9 @@ function paintView(view){
  if(!width)return
  const rect=stage.getBoundingClientRect(),still=calmMotion?.matches||!lightAllowed
  // Nothing to see: the next scroll into view paints it.
- view.seen=rect.bottom>-40&&rect.top<window.innerHeight+40
- if(view.painted&&!view.seen)return
+ if(view.painted&&(rect.bottom<-40||rect.top>window.innerHeight+40))return
  const limit=value=>Math.max(-.6,Math.min(.6,value))
- view.place=still?[0,0]:[limit((rect.x+rect.width/2)/window.innerWidth-.5),limit(.5-(rect.y+rect.height/2)/window.innerHeight)]
+ view.height=still?0:limit(.5-(rect.y+rect.height/2)/window.innerHeight)
  dialGl??=startDialGl()
  const gl=dialGl,[w,h,middle]=scene.box
  const density=Math.max(1.5,Math.min(2,window.devicePixelRatio||1))
@@ -220,7 +219,7 @@ function paintView(view){
  }
  for(const [name,color] of Object.entries(dialColors))gl.uniform3f(dialSolid.places[name],...rgb(color))
  scene.dials.forEach((dial,i)=>{
-  const turn=dialTurn(view,i)
+  const turn=dialTurn(view)
   view.faces[i]?.style.setProperty('--turn',`rotateX(${turn[0].toFixed(4)}rad) rotateY(${turn[1].toFixed(4)}rad)`)
   gl.useProgram(dialShadow.program)
   gl.uniform3f(dialShadow.places.D,...dial);gl.uniform3f(dialShadow.places.light,...light)
@@ -264,10 +263,6 @@ function dialFrame(time){
    else{view.fills[i]+=gap*Math.min(1,elapsed*5);moving=true}
   })
   shownFills.set(view.name,[...view.fills])
-  if(view.since!==null&&view.seen){
-   view.since=view.since>3.6||!lightAllowed?null:view.since+elapsed
-   dialSwings.set(view.name,view.since);moving=true
-  }
  }
  dialLight=dialLight.map((value,i)=>value+(lightTarget[i]-value)*Math.min(1,elapsed*7))
  if(Math.hypot(lightTarget[0]-dialLight[0],lightTarget[1]-dialLight[1])>.004)moving=true
@@ -283,16 +278,13 @@ const dialSizes=typeof ResizeObserver==='function'?new ResizeObserver(wakeDials)
 // Called after every redraw of the page and after a change of theme or privacy mode.
 function renderDials(){
  dialSizes?.disconnect()
- const hidden=document.body.classList.contains('mask'),ahead=!!window.drawingAhead
- // Dials swing once when their page opens, but not while the pager draws a page in advance.
- if(!ahead&&dialPage!==page){dialPage=page;dialSwings.clear()}
+ const hidden=document.body.classList.contains('mask')
  dialViews=[...document.querySelectorAll('#view canvas.dials3d')].map(canvas=>{
   const name=canvas.dataset.scene+canvas.dataset.key
   const goals=canvas.dataset.fills.split(',').map(value=>hidden?0:Number(value))
   const fills=calmMotion?.matches||hidden?[...goals]:shownFills.get(name)||goals.map(()=>0)
   const stage=canvas.parentElement
-  const since=calmMotion?.matches||!lightAllowed?null:dialSwings.has(name)?dialSwings.get(name):ahead?null:0
-  return {name,canvas,stage,scene:dialScenes[canvas.dataset.scene],goals,fills,since,place:[0,0],faces:[...stage.children].filter(child=>child.matches('.face'))}
+  return {name,canvas,stage,scene:dialScenes[canvas.dataset.scene],goals,fills,height:0,faces:[...stage.children].filter(child=>child.matches('.face'))}
  })
  for(const view of dialViews)dialSizes?.observe(view.stage)
  // The first picture must not wait for a frame, or every save would flash the simple dials.
@@ -308,4 +300,4 @@ document.addEventListener('pointermove',event=>{
  lightTarget=[event.clientX/window.innerWidth*2-1,1-event.clientY/window.innerHeight*2]
  wakeDials()
 })
-;(globalThis.loadedParts??=[]).push('0.27.0')
+;(globalThis.loadedParts??=[]).push('0.28.0')

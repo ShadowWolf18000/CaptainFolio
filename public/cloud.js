@@ -126,7 +126,7 @@ function startSession(row,replaced=false){
  ready=true;lastActive=lastPing=Date.now()
  document.body.classList.remove('locked')
  $('#gate').hidden=true
- statusText(row.payload?'Betöltve':'Első belépés · töltsd be a személyes mentésedet.')
+ statusText(row.payload?'':'Első belépés · töltsd be a személyes mentésedet.')
  if(row.payload){sync();updateWidget()}
  if(typeof dailyQuotes==='function')dailyQuotes()
 }
@@ -272,4 +272,4 @@ document.addEventListener('visibilitychange',()=>{
  if(online&&ready)refreshOnReturn()
 })
 initCloud()
-;(globalThis.loadedParts??=[]).push('0.27.0')
+;(globalThis.loadedParts??=[]).push('0.28.0')

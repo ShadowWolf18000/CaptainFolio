@@ -737,9 +737,10 @@ aside button svg *{transform-box:view-box}
 @media(prefers-reduced-motion:no-preference){
  :is(.row-actions,.act,.watch-tools) svg,:is(.row-actions,.act,.watch-tools) svg *{transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
  :is(.row-actions button,.act,.watch-tools button):is(:hover,:focus-visible){
-  .to{animation:slip-right .6s cubic-bezier(.3,1.4,.5,1)}.fro{animation:slip-left .6s cubic-bezier(.3,1.4,.5,1)}
-  .drop{animation:drop .65s cubic-bezier(.3,1.4,.5,1)}.rise{animation:rise .65s cubic-bezier(.3,1.4,.5,1)}
-  .tag{animation:swing .8s ease-in-out}.undo{transform:rotate(-360deg);transition-duration:.8s}.turn{transform:rotate(360deg);transition-duration:.8s}
+  .there,.back{animation:pass .8s both}.gust{animation:gust .4s ease-out 2}
+  .coin-in{animation:coin-in .9s cubic-bezier(.4,0,.3,1)}.coin-out{animation:coin-out .9s cubic-bezier(.4,0,.3,1)}.dart{animation:dart .75s cubic-bezier(.4,0,.3,1)}
+  .rise{animation:rise .65s cubic-bezier(.3,1.4,.5,1)}
+  .tag{animation:swing .8s ease-in-out}.undo{transform:rotate(-360deg);transition-duration:.8s}.turn{animation:turn 1.9s cubic-bezier(.45,0,.3,1)}
   .plus{transform:rotate(180deg) scale(1.15)}.ripple{animation:ripple .7s ease-out}.sheet{animation:sheet .6s cubic-bezier(.3,1.4,.5,1)}
   .card-a{transform:translateX(9.5px)}.card-b{transform:translateY(9.5px)}.card-d{transform:translateX(-9.5px)}.card-c{transform:translateY(-9.5px)}
   .blink{animation:blink .45s ease-in-out}
@@ -765,14 +766,39 @@ aside button svg *{transform-box:view-box}
 .act:is(.act-close,.act-trash):hover .ui-icon{color:var(--red)}
 .watch-tools button:not(.act){display:inline-flex;align-items:center;gap:6px}
 @media(pointer:coarse){.act{width:40px;height:40px}}
-@keyframes slip-right{45%{transform:translateX(3.5px)}}
-@keyframes slip-left{45%{transform:translateX(-3.5px)}}
-@keyframes drop{0%{transform:translateY(-6px);opacity:0}}
+@keyframes coin-in{0%{transform:none}45%{transform:translateY(8px) scale(.7);opacity:0}46%{transform:translateY(-7px);opacity:0}80%{transform:translateY(1px);opacity:1}}
+@keyframes coin-out{0%{transform:none}35%{transform:translateY(-7px);opacity:0}36%{transform:translateY(8px) scale(.7);opacity:0}80%{transform:translateY(-1px);opacity:1}}
+@keyframes dart{0%{transform:none}35%{transform:translate(4px,-4px)}60%{transform:translate(-1.5px,1.5px)}80%{transform:translate(.6px,-.6px)}}
+@keyframes turn{0%{transform:none}30%{transform:rotate(100deg) scale(1.3)}70%{transform:rotate(270deg) scale(1.3)}100%{transform:rotate(360deg)}}
+.act-move svg,.watch-tools svg{overflow:hidden}
 @keyframes rise{0%{transform:translateY(6px);opacity:0}}
 @keyframes swing{20%{transform:rotate(16deg)}45%{transform:rotate(-12deg)}70%{transform:rotate(6deg)}}
 @keyframes ripple{0%{transform:scale(.4);opacity:0}65%{transform:scale(1.1)}}
 @keyframes sheet{0%{transform:translate(-5px,-5px);opacity:0}}
-@keyframes blink{50%{transform:scaleY(.1)}}
+
+.act:is(.act-deposit,.act-withdraw,.act-target) .ui-icon{width:20px;height:20px}
+
+/* A panel whose top right corner curves round a button. The mask cuts the corner, the line redraws its edge. */
+.cornered{position:relative;display:grid;min-width:0;border-radius:var(--radius) 64px var(--radius) var(--radius);box-shadow:0 16px 40px -10px var(--drop),0 2px 6px -2px var(--drop)}
+.cornered>:first-child{
+ margin:0;
+ --cut:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cpath d='M0 0h2a18 18 0 0118 18V22a30 30 0 0030 30h4a18 18 0 0118 18v2H0z'/%3E%3C/svg%3E") 100% 0/72px 72px no-repeat,linear-gradient(#000 0 0) 0 0/calc(100% - 71.5px) 100% no-repeat,linear-gradient(#000 0 0) 100% 100%/73px calc(100% - 71.5px) no-repeat;
+ -webkit-mask:var(--cut);mask:var(--cut)
+}
+.cornered>section{box-shadow:var(--rim)}
+.cornered>.plastic{box-shadow:inset -1px 1.5px 1px #ffffff8c,inset 1px -1px 2px #ffffff38}
+:is(.cornered h2,.cornered>.plastic .spread:first-child){padding-right:58px}
+.cornered>.act{position:absolute;top:0;right:0;width:44px;height:44px;z-index:1}
+.cornered>.act .ui-icon{width:21px;height:21px}
+.corner-line{position:absolute;top:0;right:0;width:72px;height:72px;pointer-events:none;fill:none;stroke:var(--edge);stroke-width:1.2;filter:drop-shadow(.8px -.8px .7px color-mix(in srgb,var(--fg) 32%,transparent))}
+.gauge-panel{margin-top:0}
+.account-head{min-height:44px}
+.account-head small{display:block;margin-top:2px}
+.line .icon-link{flex:none;padding:0;border-radius:10px;text-decoration:none}
+.line:has(>.icon-link){flex-wrap:nowrap}
+.line:has(>.icon-link) span{min-width:0}
+.icon-link .icon{transition:transform .3s cubic-bezier(.3,1.8,.5,1),background .2s}
+.icon-link:is(:hover,:focus-visible) .icon{background:var(--action);color:var(--on-action);transform:scale(1.1)}
 
 /* Pocket icons */
 .pocket-row .spread>span{flex:1}
@@ -826,9 +852,11 @@ aside button svg *{transform-box:view-box}
 .week{display:flex;gap:7px}
 .week i{width:32px;display:grid;gap:5px;justify-items:center;font-style:normal;font-size:12px;color:var(--muted)}
 .week u{position:relative;width:12px;height:46px;border-radius:9px;background:var(--pale);overflow:hidden;box-shadow:inset 0 1px 3px #0002}
-.week u:after{content:'';position:absolute;inset:auto 0 0;height:var(--h,0);border-radius:9px;background:var(--green)}
+.week u:after{content:'';position:absolute;inset:auto 0 0;height:var(--h,0);border-radius:inherit;background:var(--green)}
 .week .over u:after{background:var(--red)}
-.week .now{color:var(--fg);font-weight:600}
+.week{align-items:flex-end}
+.week .now{width:42px;color:var(--fg);font-weight:700;font-size:15px}
+.week .now u{width:19px;height:64px;border-radius:12px}
 .week .later{opacity:.5}
 .mask .week u{filter:blur(6px)}
 .fixed-lines{border:0;padding:0;margin:14px 0 0;min-width:0}
@@ -860,7 +888,7 @@ aside button svg *{transform-box:view-box}
 .cost-bar small.neg,.line>small.neg{color:var(--red)}
 .line>small{margin:0;font-size:13px;font-weight:600;white-space:nowrap}
 .report .spread>em{font-style:normal;font-weight:600}
-:root{--release:"0.27.0"}
+:root{--release:"0.28.0"}
 
 /* Installed app and phones: stay clear of the notch and the home bar. iOS zooms the page when a
    field with letters below 16 px gets the focus. */
