@@ -82,4 +82,4 @@ function workbook(rows,title){
  const count=Object.keys(files).length
  return new Blob([...chunks,new Uint8Array([...directory,80,75,5,6,0,0,0,0,...short(count),...short(count),...long(directory.length),...long(offset),0,0])])
 }
-;(globalThis.loadedParts??=[]).push('0.18.0')
+;(globalThis.loadedParts??=[]).push('0.19.0')

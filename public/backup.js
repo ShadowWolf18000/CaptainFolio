@@ -136,7 +136,7 @@ function checkBackup(b,progress){
   requireValid(new Set(selected).size===selected.length)
  }
  b.preferences={watchPins:pins,goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue,
-  wealthGoal:integer(pref.wealthGoal)&&pref.wealthGoal>0?pref.wealthGoal:null,...cleanCards(pref)}
+  wealthGoal:integer(pref.wealthGoal)&&pref.wealthGoal>0?pref.wealthGoal:null,...(integer(pref.keep)&&pref.keep>0?{keep:pref.keep}:{}),...cleanCards(pref)}
  progress.at='Éves terv'
  b.plan=parsePlan(JSON.stringify(b.plan))
  if(b.laterPlans!==undefined){
@@ -153,6 +153,7 @@ function restoreBackup(b){
   list.length=0
   for(const item of b[key])list.push(item)
  }
+ delete preferences.keep
  Object.assign(preferences,b.preferences)
  setPlans([b.plan,...b.laterPlans||[]]);selectedMonth=0;page=0;draw()
 }
@@ -200,4 +201,4 @@ function backupAction(action){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.18.0')
+;(globalThis.loadedParts??=[]).push('0.19.0')

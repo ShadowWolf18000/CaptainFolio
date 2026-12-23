@@ -28,7 +28,7 @@ function forecastAll(list){
 // from the December amount.
 function followingPlan(plan,year){
  const reserved=plan.rows[11].reserved
- return {opening:null,first:null,...(plan.links?{links:[...plan.links]}:{}),costs:[...plan.costs],rows:plan.rows.map((row,i)=>({
+ return {opening:null,first:null,...(plan.links?{links:[...plan.links]}:{}),...(plan.fixed?{fixed:[...plan.fixed]}:{}),costs:[...plan.costs],rows:plan.rows.map((row,i)=>({
   minutes:row.minutes.map(m=>Math.min(m,daysInMonth(year,i)*1440)),rate:row.rate,extra:row.extra,costs:[...row.costs],reserved
  }))}
 }
@@ -62,7 +62,9 @@ function parsePlan(text,year=firstPlanYear){
  })
  // Optional: the cost line of each category. Without usable links the names decide.
  const links=data.links,usable=Array.isArray(links)&&links.length<=60&&links.every(n=>n===null||Number.isInteger(n)&&n>=0&&n<data.costs.length)
- return {opening:data.opening,first:data.first,costs:data.costs,rows,...(usable?{links}:{})}
+ // Optional: the cost lines that are paid once a month.
+ const fixed=Array.isArray(data.fixed)?[...new Set(data.fixed)].filter(n=>Number.isInteger(n)&&n>=0&&n<data.costs.length):[]
+ return {opening:data.opening,first:data.first,costs:data.costs,rows,...(usable?{links}:{}),...(fixed.length?{fixed}:{})}
 }
 if(typeof module!=='undefined')module.exports.parsePlan=parsePlan
-;(globalThis.loadedParts??=[]).push('0.18.0')
+;(globalThis.loadedParts??=[]).push('0.19.0')
