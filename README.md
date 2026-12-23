@@ -95,3 +95,8 @@ Pages are centred beside the menu rail on windows wider than about 1640 px.
 - `motion.js` holds movement that CSS alone cannot do: the throw into the trash, sunset and moonrise between themes (View Transitions, instant where unsupported), and light following the pointer. Reduced motion switches all of it off.
 - The planner keeps its chart. A month is picked from the chart or the tiles and edited in place while the results update; a month can be copied to the later ones. The large tables are closed until needed.
 - The logo leads to the overview. The snapshot format is unchanged.
+
+## 0.12.0 — Chart tooltips, pocket icons and icon buttons
+- `charts.js` draws the net worth chart and owns the tooltip of both charts. The pointer, a tap or the arrow keys pick a point; between two points the tooltip tells the change. Tooltips stay off while amounts are hidden.
+- `icons.js` lists the icons a pocket can have. The key is stored in `accounts[i].icon`, an optional addition to the `CaptainFolio-5` snapshot. Unknown keys are dropped on loading, and 0.11.0 ignores the field.
+- Recurring payments use icon buttons (approve, edit, skip, pause, resume). The menu icons play once and spring to rest.

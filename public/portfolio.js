@@ -38,9 +38,9 @@ function removePocket(id){
 function pocketEditor(id){
  const pocket=accounts[id]
  if(!pocket||pocket.type!==2||pocket.archived)return
- editor('Persely szerkesztése',textField('Persely neve',pocket.name)+numberField('opening','Nyitóegyenleg',pocket.opening,0)+goalField(accountGoal(id))+'<small>A nyitóegyenleg módosítása a teljes előzményre hat. Új pénzmozgáshoz használd a Betét vagy Kivét gombot.</small>',data=>{
+ editor('Persely szerkesztése',textField('Persely neve',pocket.name)+iconField(pocket.icon)+numberField('opening','Nyitóegyenleg',pocket.opening,0)+goalField(accountGoal(id))+'<small>A nyitóegyenleg módosítása a teljes előzményre hat. Új pénzmozgáshoz használd a Betét vagy Kivét gombot.</small>',data=>{
   Object.assign(pocket,{name:data.label,opening:+data.opening})
-  setAccountGoal(id,+data.goal)
+  setAccountGoal(id,+data.goal);setPocketIcon(id,data.icon)
  })
 }
 function confirmPocketRemoval(id){
@@ -83,7 +83,7 @@ function accountPanel(values){
   <div class="spread"><span class="money">${a.last?'••••　••••　'+safe(a.last):'HUF'}</span><small>${a.type?"Készpénz":"Bankszámla"}</small></div></div>`}
   <div class="line"><span>Szabadon elérhető</span>${signed(values[i])}<button data-move="${i}">Pénzmozgatás ↗</button></div>
   ${a.type?'':`<details open><summary><span>Perselyek <small>(${children.length})</small></span>${amount(held)}</summary>
-  ${children.map(p=>`<div class="pocket-row"><div class="spread"><span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions"><button data-fill="${p.id}" title="Pénz a bankszámláról a perselybe">+ Betét</button><button data-move="${p.id}" title="Pénz a perselyből a bankszámlára">− Kivét</button><button data-pocketedit="${p.id}">Szerkesztés</button><button class="danger" data-pocketdelete="${p.id}" title="Üres persely megszüntetése">Törlés</button></div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
+  ${children.map(p=>`<div class="pocket-row"><div class="spread">${pocketBadge(p)}<span>${safe(p.name)}</span>${amount(values[p.id])}</div><div class="pocket-actions"><button data-fill="${p.id}" title="Pénz a bankszámláról a perselybe">+ Betét</button><button data-move="${p.id}" title="Pénz a perselyből a bankszámlára">− Kivét</button><button data-pocketedit="${p.id}">Szerkesztés</button><button class="danger" data-pocketdelete="${p.id}" title="Üres persely megszüntetése">Törlés</button></div></div>`).join('')||'<p class="note">Még nincs persely.</p>'}
   <button class="link" data-pocket="${i}">+ Új persely</button></details>${accounts.some(p=>p.parent===i&&p.archived)?`<details class="archived"><summary>Archivált perselyek</summary>${accounts.map((p,id)=>p.parent===i&&p.archived?`<div class="line"><span>${safe(p.name)}</span><button data-pocketrestore="${id}">Visszaállítás</button></div>`:'').join('')}</details>`:''}`}</section>`
  }).join('')
  return `${watchPanel(values)}<div class="tools watch-tools"><button data-move="0">Pénzmozgatás ↗</button><button data-bank="-1">+ Számla vagy készpénz</button><button data-asset="-1">+ Deviza vagy befektetés</button></div>
@@ -138,9 +138,10 @@ function portfolioAction(d){
  if(d.pocketedit!==undefined)return pocketEditor(+d.pocketedit)
  if(d.pocketdelete!==undefined)return confirmPocketRemoval(+d.pocketdelete)
  if(d.pocketrestore!==undefined){const a=accounts[+d.pocketrestore];if(a?.type===2){a.archived=false;draw()}return}
- if(d.pocket!==undefined)return editor('Új persely',textField('Elnevezés')+'<p>Az új persely üresen indul. Feltöltéskor ugyanennyivel csökken a szabad egyenleg.</p>',data=>{
+ if(d.pocket!==undefined)return editor('Új persely',textField('Elnevezés')+iconField()+'<p>Az új persely üresen indul. Feltöltéskor ugyanennyivel csökken a szabad egyenleg.</p>',data=>{
   if(accounts.length>=500)return 'Legfeljebb 500 számlát lehet felvenni.'
   accounts.push({type:2,name:data.label,opening:0,parent:+d.pocket})
+  setPocketIcon(accounts.length-1,data.icon)
  })
  const id=+(d.fill??d.move),parent=accounts[id].parent
  openForm('entry')
@@ -224,7 +225,7 @@ function pocketDial(slot,item){
  const text=item.id===null?'+':money(item.value)
  const hint=item.id===null?'Új persely létrehozása':title+' · '+(item.goal?'':'nincs cél · ')+'kattints a módosításhoz, vagy húzd át egy másik helyre'
  return `<button type="button" class="face pocket-face slot-${slot}" style="${seatStyle('wealth',slot+3)}" data-slot="${slot}" title="${safe(hint)}">${plainArc(item.fill)}
- <span class="face-text"><span class="face-name">${safe(title)}</span><strong class="money" ${digits(text)}>${text}</strong></span></button>`
+ <span class="face-text">${accounts[item.id]?.icon?pocketIcon(accounts[item.id].icon):''}<span class="face-name">${safe(title)}</span><strong class="money" ${digits(text)}>${text}</strong></span></button>`
 }
 function watchPanel(values){
  const held=sum(availablePockets().map(i=>values[i]))
@@ -257,13 +258,13 @@ function assignWatch(slot,id){
 function editWatch(slot){
  const ids=availablePockets(),current=watchSlots(wallet())[slot]
  if(current===null)return portfolioAction({pocket:'0'})
- editor('Persely kiválasztása',choice('pin','Megjelenített persely',ids.map(id=>accounts[id].name),ids.indexOf(current))+goalField(accountGoal(current))+'<small>Ha a kiválasztott persely már látszik, a két mutató helyet cserél.</small>',data=>{
+ editor('Persely kiválasztása',choice('pin','Megjelenített persely',ids.map(id=>accounts[id].name),ids.indexOf(current))+iconField(accounts[current].icon)+goalField(accountGoal(current))+'<small>Ha a kiválasztott persely már látszik, a két mutató helyet cserél.</small>',data=>{
   const id=ids[+data.pin]
   if(id!==current)assignWatch(slot,id)
-  setAccountGoal(id,+data.goal)
+  setAccountGoal(id,+data.goal);setPocketIcon(id,data.icon)
  })
  const {pin,goal}=form.elements
- pin.onchange=()=>{goal.value=accountGoal(ids[+pin.value])}
+ pin.onchange=()=>{const id=ids[+pin.value];goal.value=accountGoal(id);form.elements.icon.value=accounts[id].icon||''}
 }
 function swapWatch(from,to){
  const slots=watchSlots(wallet())

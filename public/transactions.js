@@ -8,8 +8,11 @@ const uiIcon=(name,extra='')=>`<svg class="ui-icon ${extra}" viewBox="0 0 24 24"
  filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
  trash:'<g class="lid"><path d="M4 7h16M9 7V4h6v3"/></g><path d="M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
  more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
- edit:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+ edit:'<path class="pen" d="M4 20l1-4L16 5l3 3L8 19z"/>',
  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ check:'<path class="tick" pathLength="1" d="M5 12.5l4.5 4.5L19 7"/>',
+ pause:'<path class="bar-a" d="M9 6v12" stroke-width="2.6"/><path class="bar-b" d="M15 6v12" stroke-width="2.6"/>',
+ play:'<path class="go" d="M8 5.5v13l10.5-6.5z"/>',
  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
  copy:'<path d="M4 12h15M13 6l6 6-6 6"/>'
 }[name]}</svg>`
@@ -55,7 +58,7 @@ function dayList(items){
 function ledgerTotals(items){
  const total=kind=>sum(items.filter(e=>e.kind===kind).map(e=>e.amount))
  const income=total('income'),expense=total('expense')
- return [['Bevétel',income,'pos'],['Kiadás',-expense,'neg'],['Különbség',income-expense,'']].map(([label,n,style])=>`<div><small>${label}</small><span class="value money ${style}">${money(n)}</span></div>`).join('')+`<div><small>Tételek</small><span class="value">${items.length} db</span></div>`
+ return [['Bevétel',income,'pos'],['Kiadás',0-expense,'neg'],['Különbség',income-expense,'']].map(([label,n,style])=>`<div><small>${label}</small><span class="value money ${style}">${money(n)}</span></div>`).join('')+`<div><small>Tételek</small><span class="value">${items.length} db</span></div>`
 }
 function transactionsPage(){
  const bin=`<button type="button" id="trashButton" class="bin-button" data-ledger="trash" aria-pressed="${trashOpen}">${uiIcon('trash')}<span>Lomtár</span>${trash.length?`<b class="count">${trash.length}</b>`:''}</button>`
@@ -66,7 +69,7 @@ function transactionsPage(){
  <button type="button" id="filterButton" data-ledger="filter" aria-expanded="${filterOpen}" aria-controls="filterPanel">${uiIcon('filter')}<span>Szűrők</span><b class="count" id="filterCount" hidden></b></button>${bin}
  <details class="menu"><summary aria-label="További műveletek" title="További műveletek">${uiIcon('more')}</summary><div>${featureButton('csv','CSV mentése')}${featureButton('import','CSV beolvasása')}</div></details>
  <div id="filterPanel" class="filter-panel" ${filterOpen?'':'hidden'}>
- <div class="filter-group"><h3>Típus</h3><div class="tab" id="kindTabs"></div></div>
+ <div class="filter-group"><h3>Típus</h3><div class="tab sliding" id="kindTabs"><i aria-hidden="true"></i>${entryKinds.map(([key,label])=>`<button type="button" data-kind="${key}">${label}</button>`).join('')}</div></div>
  <div class="filter-group"><h3>Időszak</h3><div class="chips">${periods.map(([key,label])=>`<button type="button" class="chip" data-period="${key}">${label}</button>`).join('')}</div>
  <div class="pair"><label>Ettől<input id="since" type="date"></label><label>Eddig<input id="until" type="date"></label></div></div>
  <div class="filter-group pair"><label>Számla<select id="bankFilter"><option value="">Minden számla</option>${options(accounts.map(a=>a.name))}</select></label>
@@ -86,7 +89,12 @@ function showTransactions(){
  }
  const items=filtered(),active=activeFilters(),count=$('#filterCount')
  count.textContent=active.length;count.hidden=!active.length
- $('#kindTabs').innerHTML=entryKinds.map(([key,label])=>`<button type="button" data-kind="${key}" aria-pressed="${(filters.filter||'')===key}" class="${(filters.filter||'')===key?'active':''}">${label}</button>`).join('')
+ // The buttons stay in place, so that the slider can move between them.
+ $('#kindTabs').style?.setProperty('--at',entryKinds.findIndex(([key])=>key===(filters.filter||'')))
+ for(const button of document.querySelectorAll('#kindTabs button')){
+  const on=button.dataset.kind===(filters.filter||'')
+  button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on))
+ }
  $('#chips').innerHTML=active.map(([keys,label])=>`<button type="button" class="chip" data-unfilter="${keys}" title="Szűrő törlése">${safe(label)}${uiIcon('close')}</button>`).join('')
  $('#totals').innerHTML=ledgerTotals(items)
  $('#list').innerHTML=dayList(items)

@@ -28,11 +28,12 @@ function logo(label){
  if(mark.includes('google'))return '<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke-width="6" aria-hidden="true"><path d="M8 16A10 10 0 0 1 21 8" stroke="#ea4335"/><path d="M21 8Q28 10 28 16C36 20 32 29 26 29H18" stroke="#4285f4"/><path d="M18 29H11L7 28" stroke="#34a853"/><path d="M7 28A7 7 0 1 1 16 17" stroke="#fbbc04"/></svg>'
  return badge(3)
 }
+const rowButton=(action,id,name,title,label)=>`<button class="act-${name}" data-${action}="${id}" title="${title}" aria-label="${title}: ${safe(label)}">${uiIcon(name)}</button>`
 function due(){
  const pending=queue.map((e,i)=>({...e,i})).filter(e=>!e.status).sort((a,b)=>a.date.localeCompare(b.date))
- return `<section><div class="spread"><h2>Jóváhagyásra váró tételek (${pending.length})</h2>${page===0?go(3,'Megnyitás'):amount(sum(pending.map(e=>e.amount)))}</div>
+ return `<section><div class="spread"><h2>Jóváhagyásra váró tételek (${pending.length})</h2>${page===0?go(3,'Megnyitás'):amount(sum(pending.map(e=>e.amount)))}</div><div class="due-list">
  ${pending.slice(0,page===0?4:pending.length).map(e=>`<div class="line">${logo(e.label)}<span>${safe(e.label)}<small>${e.date} · ${safe(accounts[e.account].name)}</small></span>${amount(e.amount)}
- ${page===3?`<button data-accept="${e.i}">Jóváhagyás</button><button data-adjust="${e.i}">Módosítás</button><button data-skip="${e.i}">Kihagyás</button>`:''}</div>`).join('')||'<p>Minden tételt feldolgoztál.</p>'}</section>`
+ ${page===3?`<span class="row-actions steady">${rowButton('accept',e.i,'check','Jóváhagyás',e.label)}${rowButton('adjust',e.i,'edit','Módosítás',e.label)}${rowButton('skip',e.i,'close','Kihagyás',e.label)}</span>`:''}</div>`).join('')||'<p>Minden tételt feldolgoztál.</p>'}</div></section>`
 }
 function calendarLink(label,date){
  const end=new Date(date+'T12:00:00')
@@ -50,7 +51,7 @@ function subscriptions(){
   const next=occurrences(s,today).at(-1)
   return `<div class="line">${logo(s.label)}<span>${safe(s.label)}<small>${safe(accounts[s.account].name)} · ${s.interval===1?'Havonta':'Évente'}</small>
   <small>${s.paused?'Szünetel':s.end&&next>s.end?'Nincs további terhelés':'Következő · '+next+' · '+calendarLink(s.label,next)}</small></span>${amount(s.amount)}
-  <button data-sub="${i}">Szerkesztés</button><button data-pause="${i}">${s.paused?'Folytatás':'Szüneteltetés'}</button></div>`
+  <span class="row-actions steady">${rowButton('sub',i,'edit','Szerkesztés',s.label)}${rowButton('pause',i,s.paused?'play':'pause',s.paused?'Folytatás':'Szüneteltetés',s.label)}</span></div>`
  }).join('')}
  <p class="note">Csak a jóváhagyott díj kerül a tranzakciók közé. Szüneteltetéskor a már esedékes tételek megmaradnak. A folytatás napjától új számlázási ciklus indul.</p></section>
  <section><h2>Feldolgozott tételek</h2>${queue.filter(e=>e.status).slice().reverse().map(e=>`<div class="line"><span>${safe(e.label)}<small>${e.date} · ${e.status===1?'Jóváhagyva':'Kihagyva'}</small></span>${amount(e.amount)}</div>`).join('')||'<p>Még nincs feldolgozott tétel.</p>'}</section></div>`

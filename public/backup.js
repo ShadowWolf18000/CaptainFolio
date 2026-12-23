@@ -89,6 +89,8 @@ function checkBackup(b,progress){
  requireValid(b.accounts.length>=2&&b.accounts.length<=500&&b.schedules.length<=200)
  each('Számlák',b.accounts,(a,i)=>{
   requireValid(name(a.name)&&integer(a.opening)&&integer(a.type,2)&&(a.goal===undefined||integer(a.goal)&&a.goal>0))
+  // An icon this version does not know is dropped. It must not keep the owner out.
+  if(a.type!==2||!isPocketIcon(a.icon))delete a.icon
   if(i<2)requireValid(a.type===[0,1][i])
   requireValid(a.archived===undefined||a.type===2&&typeof a.archived==='boolean')
   if(a.type===2)requireValid(integer(a.parent,i-1)&&b.accounts[a.parent].type===0)
