@@ -12,10 +12,11 @@ function validateBackup(text){
  requireValid(b.format==='CaptainFolio-4')
  for(const key of ['accounts','assets','entries','queue','schedules','targets','trash'])requireValid(Array.isArray(b[key])&&b[key].length<=20000)
  requireValid(b.targets.length===3&&b.targets.every(v=>integer(v)&&v>0))
- requireValid(b.accounts.length>=4&&b.accounts.length<=500&&b.schedules.length<=200)
+ requireValid(b.accounts.length>=2&&b.accounts.length<=500&&b.schedules.length<=200)
  b.accounts.forEach((a,i)=>{
   requireValid(name(a.name)&&integer(a.opening)&&integer(a.type,2))
-  if(i<4)requireValid(a.type===[0,1,2,2][i])
+  if(i<2)requireValid(a.type===[0,1][i])
+  requireValid(a.archived===undefined||a.type===2&&typeof a.archived==='boolean')
   if(a.type===2)requireValid(integer(a.parent,i-1)&&b.accounts[a.parent].type===0)
   else requireValid(a.parent===undefined&&integer(a.shade,4)&&typeof a.last==='string'&&/^(\d{4})?$/.test(a.last))
  })
@@ -38,7 +39,10 @@ function validateBackup(text){
  requireValid(Array.isArray(b.debts)&&b.debts.every(d=>name(d.name)&&integer(d.amount)))
  const pref=b.preferences||{}
  requireValid(!pref.avatar||typeof pref.avatar==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(pref.avatar)&&pref.avatar.length<150000)
- b.preferences={name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
+ const legacyGoals=[2,3].map(i=>b.accounts[i]?.type===2&&!b.accounts[i].archived?i:null)
+ const goals=pref.goalAccounts??legacyGoals
+ requireValid(Array.isArray(goals)&&goals.length===2&&goals.every(i=>i===null||integer(i,b.accounts.length-1)&&b.accounts[i].type===2&&!b.accounts[i].archived))
+ b.preferences={goalAccounts:goals,name:name(pref.name)?pref.name:'',avatar:pref.avatar||'',hideGauges:!!pref.hideGauges,hideQueue:!!pref.hideQueue}
  for(const a of b.assets)requireValid(!a.code||codes.includes(a.code))
  for(const e of [...b.entries,...b.trash])requireValid(!e.url||documentLink(e.url))
  b.plan=parsePlan(JSON.stringify(b.plan))

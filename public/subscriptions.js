@@ -30,7 +30,7 @@ function logo(label){
 }
 function due(){
  const pending=queue.map((e,i)=>({...e,i})).filter(e=>!e.status).sort((a,b)=>a.date.localeCompare(b.date))
- return `<section><div class="spread"><h2>Jóváhagyásra vár (${pending.length})</h2>${page===0?go(3,'Megnyitás'):amount(sum(pending.map(e=>e.amount)))}</div>
+ return `<section><div class="spread"><h2>Jóváhagyásra váró tételek (${pending.length})</h2>${page===0?go(3,'Megnyitás'):amount(sum(pending.map(e=>e.amount)))}</div>
  ${pending.slice(0,page===0?4:pending.length).map(e=>`<div class="line">${logo(e.label)}<span>${safe(e.label)}<small>${e.date} · ${safe(accounts[e.account].name)}</small></span>${amount(e.amount)}
  ${page===3?`<button data-accept="${e.i}">Jóváhagyás</button><button data-adjust="${e.i}">Módosítás</button><button data-skip="${e.i}">Kihagyás</button>`:''}</div>`).join('')||'<p>Minden tételt feldolgoztál.</p>'}</section>`
 }
@@ -67,7 +67,7 @@ function subscriptionAction(d){
  const cycle=single?'':choice('interval','Gyakoriság',['Havonta','Évente'],item.interval===1?0:1).replace('<select ',locked?'<select disabled ':'<select ')+
  `<label>Első terhelés<input type="date" name="start" min="2000-01-01" max="2099-12-31" required value="${item.start}" ${locked?'disabled':''}></label><label>Utolsó nap (opcionális)<input type="date" name="end" max="2099-12-31" value="${item.end||''}"></label><small>A már esedékes sorokat külön szerkesztheted.</small>`
  editor(single?'Esedékes díj':'Előfizetés',textField('Szolgáltató',item.label)+numberField('amount','Díj',item.amount)+cycle+
- choice('account','Terhelt számla',accounts.map(a=>a.name),item.account)+choice('category','Kategória',categories,item.category),data=>{
+ accountChoice('account','Melyik számláról vonják le?',item.account)+choice('category','Kategória',categories,item.category),data=>{
   if(!single&&data.end&&data.end<(data.start||item.start))return 'A záródátum korábbi a kezdésnél.'
   if(!single){
    if(!locked){

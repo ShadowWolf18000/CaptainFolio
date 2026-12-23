@@ -1,7 +1,7 @@
 const online=location.protocol!=='file:'
 let ready=false,revision=0,saved='',saving=false,blocked=false,lastActive=Date.now(),lastPing=Date.now()
 const statusLine=$('#sync')
-const statusText=t=>statusLine.textContent=t
+const statusText=t=>{statusLine.textContent=t;$('#retry').hidden=!t.startsWith('A mentés sikertelen')}
 let chain=Promise.resolve()
 function api(action,args={}){
  const run=async()=>{
@@ -49,6 +49,7 @@ function startSession(row){
   restoreBackup(b)
  }else{
   entries.length=schedules.length=queue.length=0
+  accounts.splice(2);preferences.goalAccounts=[null,null]
   accounts.forEach(a=>{a.opening=0;if(a.type!==2)a.last=''})
   plan={opening:0,first:0,costs:[...samplePlan.costs],rows:months.map(()=>({minutes:[0,0],rate:0,extra:0,reserved:0,costs:samplePlan.costs.map(()=>0)}))}
   page=5;draw();saved=JSON.stringify(snapshot())

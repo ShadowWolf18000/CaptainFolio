@@ -16,7 +16,8 @@ env.fetch=async (url,params)=>{
  }
  throw Error('Unexpected request')
 }
-for(const [,file] of html.matchAll(/<script src="(.*?)">/g)){
+for(const [,src] of html.matchAll(/<script src="(.*?)">/g)){
+ const file=src.split("?")[0]
  if(file==='cloud.js'){
   const payload=JSON.parse(run('JSON.stringify(snapshot())'))
   delete payload.categories

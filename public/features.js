@@ -1,4 +1,4 @@
-const preferences={name:'',avatar:'',hideGauges:false,hideQueue:false}
+const preferences={name:'',avatar:'',hideGauges:false,hideQueue:false,goalAccounts:[2,3]}
 const debts=[]
 const debtTotal=()=>sum(debts.map(d=>d.amount))
 const documentLink=s=>typeof s==='string'&&/^https:\/\/[^\s]+$/i.test(s)?s:''
@@ -11,7 +11,7 @@ function featureButton(id,label){return '<button data-feature="'+id+'">'+label+'
 function enhance(){
  const view=$('#view')
  if(page===0){
-  if(preferences.hideGauges)view.querySelector('.dials')?.remove()
+  if(preferences.hideGauges)view.querySelector('.gauge-panel')?.remove()
   if(preferences.hideQueue){const grid=view.querySelector('.grid:last-child');grid.lastElementChild.remove();grid.style.gridTemplateColumns='1fr'}
  }
  if(page===1){
@@ -26,7 +26,7 @@ function enhance(){
   view.querySelector('#detail').insertAdjacentHTML('beforeend',featureButton('shifts','Műszakokból számolok'))
   view.querySelector('.tools').insertAdjacentHTML('beforeend',featureButton('excel','Excel')+featureButton('pdf','Nyomtatás / PDF')+featureButton('cost','＋ Kiadási sor'))
   const report=annualTable()
-  view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és az átvezetések nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
+  view.insertAdjacentHTML('beforeend','<section class="report"><h2>Terv és tény · 2027</h2><p class="note">Havi pénzmozgás a nyitóegyenleg és a számlák közötti pénzmozgások nélkül. A gondolatjel könyvelés nélküli hónapot jelöl.</p><div class="scroll"><table>'+report.slice(1).map((r,i)=>'<tr><th>'+months[i]+'</th>'+[r[9],r[10],r[11]].map((n,j)=>'<td>'+(i===0?'<small>'+report[0][9+j]+'</small><br>':'')+(n===''?'—':signed(n))+'</td>').join('')+'</tr>').join('')+'</table></div></section>')
  }
  if(page===5){
   view.insertAdjacentHTML('afterbegin','<section class="backup"><h2>Profil és áttekintés</h2><div class="tools">'+featureButton('profile','Testreszabás')+featureButton('categories','Kategóriák')+featureButton('photo','Profilkép feltöltése')+featureButton('clear','Kép törlése')+'</div>'+(location.protocol==='https:'?'<label>Új jelszó<input id="passwordChange" autocomplete="new-password" type="password" minlength="12" required></label>'+featureButton('password','Jelszó módosítása'):'')+'</section>')
@@ -121,13 +121,13 @@ document.addEventListener('click',e=>{
   const index=id==='debt'?debts.length:+id.slice(4)
   editor('Tartozás',textField('Megnevezés',debts[index]?.name)+numberField('amount','Hátralévő összeg',debts[index]?.amount||0,0),d=>{debts[index]={name:d.label,amount:+d.amount}})
  }
- if(id==='profile')editor('Testreszabás',textField('Megjelenített név',preferences.name)+choice('gauges','Műszerek',['Megjelenítés','Elrejtés'],+preferences.hideGauges)+choice('queue','Jóváhagyási lista',['Megjelenítés','Elrejtés'],+preferences.hideQueue),d=>{
+ if(id==='profile')editor('Testreszabás',textField('Megjelenített név',preferences.name)+choice('gauges','Körmutatók',['Megjelenítés','Elrejtés'],+preferences.hideGauges)+choice('queue','Jóváhagyási lista',['Megjelenítés','Elrejtés'],+preferences.hideQueue),d=>{
   Object.assign(preferences,{name:d.label,hideGauges:!!+d.gauges,hideQueue:!!+d.queue})
  })
 })
 function sale(i){
  const a=assets[i]
- editor('Részleges vagy teljes eladás','<label>Mennyiség<input type="number" step="any" min="0" max="'+a.units+'" name="sold" required value="'+a.units+'"></label>'+numberField('proceeds','Jóváírt nettó összeg',Math.round(a.units*a.price))+choice('account','Jóváírás helye',accounts.map(a=>a.name),0)+'<small>Az eladás csökkenti a mennyiséget és a megadott forintösszeget bevételként könyveli. A tranzakció utólagos törlésekor a mennyiséget kézzel állítsd vissza.</small>',d=>{
+ editor('Részleges vagy teljes eladás','<label>Mennyiség<input type="number" step="any" min="0" max="'+a.units+'" name="sold" required value="'+a.units+'"></label>'+numberField('proceeds','Jóváírt nettó összeg',Math.round(a.units*a.price))+accountChoice('account','Melyik számlára érkezik?',0)+'<small>Az eladás csökkenti a mennyiséget és a megadott forintösszeget bevételként könyveli. A tranzakció utólagos törlésekor a mennyiséget kézzel állítsd vissza.</small>',d=>{
   if(+d.sold<=0||+d.sold>a.units)return 'Ellenőrizd a mennyiséget.'
   a.units-=+d.sold
   entries.push({kind:'income',date:today,label:('Eladás · '+a.name).slice(0,60),amount:+d.proceeds,category:7,account:+d.account})
@@ -177,7 +177,7 @@ function balanceCsv(){
    if(header.length!==2)throw Error('Két oszlop szükséges. Számlanév és aktuális egyenleg, fejlécsorral.')
    const current=wallet(),seen=new Set()
    const changes=data.map(([name,value],i)=>{
-    const matches=accounts.filter(a=>a.name===name)
+    const matches=accounts.filter(a=>!a.archived&&a.name===name)
     const index=accounts.indexOf(matches[0])
     const target=Number(value?.replace(/\s|Ft/gi,'').replace(',','.'))
     const opening=accounts[index]?.opening+target-current[index]

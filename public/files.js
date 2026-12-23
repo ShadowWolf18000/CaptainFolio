@@ -28,15 +28,15 @@ function importCsv(){
    if(file.files[0].size>3000000)throw Error('A fájl legfeljebb 3 MB lehet.')
    const [columns,...data]=csvRows(await file.files[0].text())
    const map=(label,key,pattern)=>choice(key,label,['—',...columns],columns.findIndex(v=>pattern.test(v))+1)
-   editor('CSV-import · '+data.length+' sor',map('Dátum','date',/dátum|date/i)+map('Leírás','text',/megnevezés|leírás|name|description/i)+map('Előjeles forintösszeg','value',/összeg|amount/i)+choice('account','Alapértelmezett számla',accounts.map(a=>a.name),0)+map('Számlanév','accountName',/^számla$/i)+map('Célszámla','destination',/^célszámla$/i)+map('Kategória','group',/^kategória$/i)+map('Dokumentum','link',/^dokumentum$/i)+'<small>UTF-8 · ÉÉÉÉ-HH-NN · negatív összeg a kiadás. Azonos tételeket kihagyunk.</small>',d=>{
+   editor('CSV-import · '+data.length+' sor',map('Dátum','date',/dátum|date/i)+map('Leírás','text',/megnevezés|leírás|name|description/i)+map('Előjeles forintösszeg','value',/összeg|amount/i)+accountChoice('account','Alapértelmezett számla',0)+map('Számlanév','accountName',/^számla$/i)+map('Célszámla','destination',/^célszámla$/i)+map('Kategória','group',/^kategória$/i)+map('Dokumentum','link',/^dokumentum$/i)+'<small>UTF-8 · ÉÉÉÉ-HH-NN · negatív összeg a kiadás. Azonos tételeket kihagyunk.</small>',d=>{
     const fingerprint=e=>JSON.stringify([e.date,e.label,e.amount,e.kind,e.account,e.kind==='transfer'?e.target:null])
     const seen=new Set(entries.map(fingerprint)),items=[]
     for(const [i,row] of data.entries()){
      const get=k=>row[+d[k]-1]||''
      const date=get('date').replace(/[./]/g,'-').replace(/-$/,'').replaceAll(' ','')
      const label=get('text'),value=Number(get('value').replace(/\s|Ft/gi,'').replace(',','.'))
-     const account=get('accountName')?accounts.findIndex(a=>a.name===get('accountName')):+d.account
-     const target=accounts.findIndex(a=>a.name===get('destination'))
+     const account=get('accountName')?accounts.findIndex(a=>!a.archived&&a.name===get('accountName')):+d.account
+     const target=accounts.findIndex(a=>!a.archived&&a.name===get('destination'))
      const url=get('link')
      if(account<0||get('destination')&&(target<0||target===account)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today||localDate(new Date(date+'T12:00:00'))!==date||!label||label.length>60||!Number.isSafeInteger(value)||!value||Math.abs(value)>999999999||url&&!documentLink(url))return 'Ellenőrizd az oszlopokat és a(z) '+(i+2)+'. sort.'
      const group=categories.indexOf(get('group'))

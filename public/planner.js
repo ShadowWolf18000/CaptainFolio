@@ -1,5 +1,5 @@
 let plan=samplePlan,annual=true,selectedMonth=0
-const planTabs=()=>`<div class="tools"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv · 2027</button><button class="${annual?'':'active'}" data-plan="current">Aktuális havi keret</button></div>${annual?'<button data-plan="save">Terv mentése</button><button data-plan="load">Betöltés</button>':''}</div>`
+const planTabs=()=>`<div class="tools"><div class="tab"><button class="${annual?'active':''}" data-plan="year">Éves terv · 2027</button><button class="${annual?'':'active'}" data-plan="current">Aktuális havi keret</button></div>${annual?'<button data-plan="save">Terv exportálása</button><button data-plan="load">Terv importálása</button>':''}</div>`
 const hours=m=>Math.floor(m/60)+' ó '+String(m%60).padStart(2,'0')+' p'
 const signed=n=>amount(n,n<0?'neg':'pos')
 function trend(data){
@@ -53,7 +53,7 @@ function planAction(action){
  if(['year','current'].includes(action)){annual=action==='year';draw();return}
  if(!isNaN(Number(action))){
   selectedMonth=Number(action);draw()
-  if(window.innerWidth<=1300)$('#detail').scrollIntoView()
+  if(window.innerWidth<=1150)$('#detail').scrollIntoView()
   else document.querySelector('[data-plan="'+action+'"]')?.focus?.({preventScroll:true})
   return
  }
