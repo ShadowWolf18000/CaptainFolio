@@ -63,12 +63,12 @@ function gauge(name,value,target,index,mark=''){
 function dashboardGauges(spent,values){
  const goals=preferences.goalAccounts.map((id,i)=>({name:accounts[id]?.name||labels[i+1],value:id===null?0:values[id]||0,mark:accounts[id]?.icon}))
  const items=[{name:labels[0],value:spent},...goals]
- return `<section class="gauge-panel"><div class="spread"><h2>Keret és megtakarítások</h2>${iconButton('target','Célok beállítása','data-action="limits"')}</div><div class="dials">${items.map(({name,value,mark},i)=>gauge(name,value,targets[i],i,mark)).join('')}</div></section>`
+ return cornered(`<section class="gauge-panel"><h2>Keret és megtakarítások</h2><div class="dials">${items.map(({name,value,mark},i)=>gauge(name,value,targets[i],i,mark)).join('')}</div></section>`,iconButton('target','Célok beállítása','data-action="limits"'))
 }
 function accountsView(){
  const active=accounts.map((a,i)=>({...a,i})).filter(a=>!a.archived)
  const values=wallet()
- return '<section class="account-summary"><div class="spread"><h2>Számláim</h2>'+go(1,'Összes ('+active.length+')')+'</div><div class="account-list">'+active.map(a=>'<div class="line">'+(a.type===2?pocketBadge(a):badge(a.type===0?8:1))+'<span>'+safe(a.name)+'<small>'+(a.type===2?safe(accounts[a.parent].name)+' · Persely':a.type===1?'Készpénz':'Szabad egyenleg')+'</small></span>'+amount(values[a.i])+'</div>').join('')+'</div></section>'
+ return '<section class="account-summary"><div class="spread"><h2>Számláim</h2>'+go(1,'Összes ('+active.length+')')+'</div><div class="account-list">'+active.map(a=>'<div class="line"><button type="button" class="link icon-link" data-page="1" title="Megnyitás a Vagyon és számlák oldalon" aria-label="'+safe(a.name)+' megnyitása">'+(a.type===2?pocketBadge(a):badge(a.type===0?8:1))+'</button><span>'+safe(a.name)+'<small>'+(a.type===2?safe(accounts[a.parent].name)+' · Persely':a.type===1?'Készpénz':'Szabad egyenleg')+'</small></span>'+amount(values[a.i])+'</div>').join('')+'</div></section>'
 }
 function rows(items){
  return items.map(e=>'<div class="line">'+badge(e.kind==='transfer'?2:e.kind==='income'?6:5)+'<span>'+safe(e.label)+(documentLink(e.url)?' <a target="_blank" rel="noopener noreferrer" href="'+safe(e.url)+'">Dokumentum ↗</a>':'')+'<small>'+(page===2?'':e.date.replaceAll('-','.')+'. · ')+safe(accounts[e.account].name)+(e.kind==='transfer'?' → '+safe(accounts[e.target].name):' · '+safe(categories[e.category]))+'</small></span>'+amount(e.kind==='transfer'?e.amount:net(e),e.kind==='income'?'pos':e.kind==='expense'?'neg':'')+(page===2?'<span class="row-actions"><button class="act-edit" data-edit="'+e.id+'" title="Szerkesztés" aria-label="'+safe(e.label)+' szerkesztése">'+uiIcon('edit')+'</button><button class="act-trash" data-delete="'+e.id+'" title="Lomtárba" aria-label="'+safe(e.label)+' lomtárba">'+uiIcon('trash')+'</button></span>':'')+'</div>').join('')||'<p>Nincs találat.</p>'
@@ -253,4 +253,4 @@ document.onkeydown=e=>{
  if(id)$('#'+id).click()
 }
 draw()
-;(globalThis.loadedParts??=[]).push('0.27.0')
+;(globalThis.loadedParts??=[]).push('0.28.0')

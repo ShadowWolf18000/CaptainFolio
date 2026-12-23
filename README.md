@@ -191,3 +191,8 @@ The blur over hidden amounts grows with the size of the text, so large figures c
 - `dials.js` draws each dial as a solid model (case, face, raised plate, hour blocks, progress bead, hand) under a clear watch glass. The same model is used on the wealth page, the overview, the planner and on phones.
 - Dials no longer lean towards the mouse. They are seen from the middle of the screen, so scrolling shows their side, and they swing once when their page opens. `prefers-reduced-motion` keeps them still. The text turns with the dial through `--turn`.
 - Panels, buttons, menus and dialogs let more of the ground through and blur it less (`--cloud`, `--blur`).
+
+## 0.28.0 — Buttons set into corners
+- `cornered(panel, button)` in `transactions.js` curves the top right corner of a panel round a button. It is used for the goals, the accounts and the month of the plan. A mask cuts the corner, so the shadow sits on the wrapper.
+- Dials face straight ahead and no longer swing when a page opens. Only scrolling tips them. The watch glass has a curved, clearly visible edge.
+- Deposit and withdraw show a coin going into or out of a pocket. The account icons on the overview open the accounts page. The header no longer says that the data was loaded.

@@ -76,12 +76,12 @@ function annualView(){
  <div id="planChart">${parts.planChart}</div><small><span>━━ A terv</span>　<span>┅┅ B terv</span>　·　ezer Ft, a félretett pénz nélkül</small></section>
  <p class="note plan-hint">Az A és a B terv két munkaidő-változat, minden más közös bennük. Válassz egy hónapot, és írd át a számait: az eredmény azonnal változik.</p>
  <div class="months" id="planMonths" role="group" aria-label="Hónap">${parts.planMonths}</div>
- <div class="grid plan-grid" id="detail"><section id="planForm"><div class="spread"><h2>${months[selectedMonth]}</h2>${iconButton('sheets','Másolás a következő hónapokra','data-plan="copy"'+(selectedMonth<11?'':' disabled'))}</div>
+ <div class="grid plan-grid" id="detail">${cornered(`<section id="planForm"><h2>${months[selectedMonth]}</h2>
  <h3>Munka és bevétel</h3>${work(0,'Munkaidő az A tervben')}${work(1,'Munkaidő a B tervben')}${field('rate','Nettó órabér',row.rate,'Ft')}${field('extra','Egyéb bevétel',row.extra,'Ft')}
  ${featureButton('shifts','Munkaidő számolása műszakokból')}
  <h3>Kiadások <span id="planSpent">${parts.planSpent}</span></h3>${row.costs.map((v,i)=>field('cost'+i,plan.costs[i],v,'Ft')).join('')}
  ${featureButton('cost','+ Új kiadási sor')}
- <h3>Félretett pénz</h3>${field('reserved','Összesen félretéve hó végén',row.reserved,'Ft')}<p role="alert" id="planError"></p></section>
+ <h3>Félretett pénz</h3>${field('reserved','Összesen félretéve hó végén',row.reserved,'Ft')}<p role="alert" id="planError"></p></section>`,iconButton('sheets','Másolás a következő hónapokra','data-plan="copy"'+(selectedMonth<11?'':' disabled')))}
  <section class="plan-outcome"><h2>Így alakul a hónapod</h2><div class="scroll" id="planOutcome">${parts.planOutcome}</div></section></div>
  ${more('Minden hónap egy táblázatban','Mennyi marad szabadon hó végén.','planTable')}${more('Éves összesítés','A fizetés egy hónappal követi a munkát.','planYear')}${more('Terv és tény','A könyvelt havi pénzmozgás a tervhez képest. A gondolatjel könyvelés nélküli hónapot jelöl.','planFacts')}`
 }
@@ -192,4 +192,4 @@ function importPlan(){
  }
  input.click()
 }
-;(globalThis.loadedParts??=[]).push('0.27.0')
+;(globalThis.loadedParts??=[]).push('0.28.0')

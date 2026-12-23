@@ -446,7 +446,7 @@ function prepare(){
  const now=picture(),next=[page-1,page+1,0,1,2,3,4].find(i=>i>=0&&i<=last&&i!==front&&panes[i].key!==now&&panes[i].parked)
  if(next===undefined)return
  const pane=panes[next],mine=panes[front].content,at=page,state={filters,filterOpen,trashOpen,summing,listLimit}
- aside=window.drawingAhead=true
+ aside=true
  mine.removeAttribute('id');pane.content.id='view'
  page=next
  try{keepHeight(pane);draw()}finally{
@@ -460,7 +460,7 @@ function prepare(){
   $('#title').textContent=pages[page];$('#arrange').hidden=page!==0
   markActive(page)
   redrawDials()
-  aside=window.drawingAhead=false
+  aside=false
  }
  later(120)
 }
@@ -480,4 +480,4 @@ window.restLens=rest
 fit()
 rest()
 })()
-;(globalThis.loadedParts??=[]).push('0.27.0')
+;(globalThis.loadedParts??=[]).push('0.28.0')
